@@ -2,6 +2,46 @@
 ![title](https://github.com/JHGuitarFreak/UQM-MegaMod/assets/104330805/d6f09a02-5eec-4bb7-81d6-4e5e049fd856)
 ___
 
+## Project 6014 port (this fork)
+
+This fork ports **Project 6014** (`jorisvddonk/project6014`, archived 2013 SVN
+history) onto **UQM-MegaMod 0.8.5**. It is based on the `0.8.5` tag rather than
+`master` so the code matches the publicly released content packs (master's
+gamestrings/layout and a few resources differ, which garbles menus when mixed
+with 0.8.5 content).
+
+Ported so far:
+
+- p6014 races/species/conversation enums and per-race tables, with existing
+  MegaMod values kept stable and p6014 values appended.
+- Six p6014 ships (`Baul`, `Foon-Foon`, `Lurg`, `ISD`, `Slylandro-Kohrah`,
+  `Transport`) with 1x/2x/4x descriptors, melee roster entries and HD art via
+  p6014's `hires4x` assets. The Super Melee picker grew from 5x5 to 6x5 so all
+  30 ships stay selectable.
+- Active parts of the p6014 subsystem damage/aux model (auxiliary counters,
+  damaged-thruster visuals, `GASSY_SUBSTANCE` collision rules).
+- p6014 comm modules: androsynth, human, lurg, transport, shofixticolony,
+  slaverace, syreenbase, syreenhome, yehatpkunk. The story-heavy ones still
+  need the full p6014 game-state/story port to be reachable in the campaign.
+
+Not ported yet: the p6014 campaign/story flow (game states and triggers),
+4x-specific content polish outside the ships, and content packaging.
+
+### Running with p6014 content
+
+Plain MegaMod 0.8.5 content works out of the box. The p6014-unique ships and
+comm assets are loaded from a dev content overlay:
+
+1. Put `mm-0.8.5-content.uqm` in `content/packages/` and
+   `mm-0.8.5-hd-content.uqm` in `content/addons/` (zips in `content/addons/`
+   are mounted as `addons/<zip-inner-dir>`; do not nest them one level deeper).
+2. Add the p6014 overlay: `p6014-extra.rmp` (base ids), plus
+   `addons/mm-hd/p6014-hd-extra.rmp` and the `hires4x` ship dirs for HD.
+3. Do **not** pass `--addon mm-hd`; MegaMod auto-loads the HD pack when the
+   resolution setting is HD. Forcing it breaks SD mode.
+
+___
+
 <h4 align="center">A fork of The Ur-Quan Masters + HD-mod that remasters the HD graphics with a veritable smorgasbord of extra features, options, QoL improvements, and much more...</h4>
 
 <p align="center">
