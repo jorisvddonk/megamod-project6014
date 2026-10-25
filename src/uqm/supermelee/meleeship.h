@@ -7,15 +7,21 @@
 extern "C" {
 #endif
 
+/* Indexes into the master ship list (sorted by race name). Keep this in the
+ * same order as the master list sort, including the p6014 additions. */
 typedef enum MeleeShip {
 	MELEE_ANDROSYNTH,
 	MELEE_ARILOU,
+	MELEE_BAUL,				// p6014
 	MELEE_CHENJESU,
 	MELEE_CHMMR,
 	MELEE_DRUUGE,
 	MELEE_EARTHLING,
+	MELEE_FOONFOON,			// p6014
+	MELEE_ISD,				// p6014
 	MELEE_ILWRATH,
 	MELEE_KOHR_AH,
+	MELEE_LURG,				// p6014
 	MELEE_MELNORME,
 	MELEE_MMRNMHRM,
 	MELEE_MYCON,
@@ -23,6 +29,7 @@ typedef enum MeleeShip {
 	MELEE_PKUNK,
 	MELEE_SHOFIXTI,
 	MELEE_SLYLANDRO,
+	MELEE_SLYLANDRO_KOHRAH,	// p6014
 	MELEE_SPATHI,
 	MELEE_SUPOX,
 	MELEE_SYREEN,
@@ -33,7 +40,7 @@ typedef enum MeleeShip {
 	MELEE_VUX,
 	MELEE_YEHAT,
 	MELEE_ZOQFOTPIK,
-	
+
 	MELEE_UNSET = ((BYTE) ~0) - 1,
 			// Used with the Update protocol, to register in the sentTeam
 	MELEE_NONE = (BYTE) ~0
@@ -52,4 +59,3 @@ MeleeShip_valid (MeleeShip ship)
 #endif
 
 #endif  /* MELEESHIP_H */
-

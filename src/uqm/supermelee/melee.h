@@ -50,7 +50,7 @@ extern FRAME PickMeleeFrame;
 		// in SuperMelee.
 
 #define MAX_TEAM_CHARS 30
-#define NUM_PICK_COLS 5
+#define NUM_PICK_COLS 6
 #define NUM_PICK_ROWS 5
 
 typedef BYTE MELEE_OPTIONS;
