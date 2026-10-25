@@ -36,7 +36,12 @@ extern "C" {
 		&& (!(((e1)->state_flags & (e0)->state_flags) & COLLISION) \
 		&& ((!(((e1)->state_flags & (e0)->state_flags) & IGNORE_SIMILAR) \
 		|| (e1)->pParent != (e0)->pParent)) \
-		&& ((e1)->mass_points || (e0)->mass_points)))
+		&& ((e1)->mass_points || (e0)->mass_points) \
+		&& ((((e1)->state_flags & GASSY_SUBSTANCE) == ((e0)->state_flags & GASSY_SUBSTANCE)) \
+			||(!((e1)->state_flags & GASSY_SUBSTANCE) && ((e0)->state_flags & GASSY_SUBSTANCE) && ((e0)->mass_points == 10)) \
+			||(!((e0)->state_flags & GASSY_SUBSTANCE) && ((e1)->state_flags & GASSY_SUBSTANCE) && ((e1)->mass_points == 10)) \
+			||(((e1)->state_flags & (GASSY_SUBSTANCE | IGNORE_VELOCITY)) && ((e0)->state_flags & PLAYER_SHIP)) \
+			||(((e0)->state_flags & (GASSY_SUBSTANCE | IGNORE_VELOCITY)) && ((e1)->state_flags & PLAYER_SHIP))) ))
 
 #define InitIntersectStartPoint(eptr) \
 { \

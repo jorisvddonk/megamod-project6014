@@ -82,6 +82,7 @@ extern const char *phraseIdNumToStr (RESPONSE_REF response);
 
 extern LOCDATA* init_race (CONVERSATION comm_id);
 
+extern LOCDATA* init_androsynth_comm (void);	// p6014
 extern LOCDATA* init_arilou_comm (void);
 
 extern LOCDATA* init_blackurq_comm (void);
@@ -91,8 +92,10 @@ extern LOCDATA* init_chmmr_comm (void);
 extern LOCDATA* init_commander_comm (void);
 
 extern LOCDATA* init_druuge_comm (void);
+extern LOCDATA* init_human_comm (void);	// p6014
 
 extern LOCDATA* init_ilwrath_comm (void);
+extern LOCDATA* init_lurg_comm (void);	// p6014
 
 extern LOCDATA* init_melnorme_comm (void);
 
@@ -105,6 +108,7 @@ extern LOCDATA* init_pkunk_comm (void);
 extern LOCDATA* init_rebel_yehat_comm (void);
 
 extern LOCDATA* init_shofixti_comm (void);
+extern LOCDATA* init_shofixticolony_comm (void);	// p6014
 
 extern LOCDATA* init_slyland_comm (void);
 
@@ -123,6 +127,7 @@ extern LOCDATA* init_syreen_comm (void);
 extern LOCDATA* init_talkpet_comm (void);
 
 extern LOCDATA* init_thradd_comm (void);
+extern LOCDATA* init_transport_comm (void);	// p6014
 
 extern LOCDATA* init_umgah_comm (void);
 

@@ -279,7 +279,7 @@ ip_group_preprocess (ELEMENT *ElementPtr)
 			if (group_loc != 0) /* if in planetary views */
 			{
 				detect_dist *= (MAX_ZOOM_RADIUS / MIN_ZOOM_RADIUS);
-				if (GroupPtr->race_id == URQUAN_DRONE_SHIP)
+				if (GroupPtr->race_id == TRANSPORT_SHIP)
 					detect_dist <<= 1;
 			}
 			vdx = GLOBAL (ip_location.x) - GroupPtr->loc.x;
@@ -325,7 +325,7 @@ ip_group_preprocess (ELEMENT *ElementPtr)
 		COUNT angle;
 		FRAME suggestedFrame;
 		BOOLEAN FilthyCheater =
-			(GroupPtr->race_id == URQUAN_DRONE_SHIP
+			(GroupPtr->race_id == TRANSPORT_SHIP
 			&& (optBubbleWarp
 			|| CountSISPieces (FUSION_THRUSTER) > 6));
 

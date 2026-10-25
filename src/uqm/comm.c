@@ -2084,7 +2084,7 @@ InitCommunication (CONVERSATION which_comm)
 
 	if (which_comm == URQUAN_DRONE_CONVERSATION)
 	{
-		status = URQUAN_DRONE_SHIP;
+		status = TRANSPORT_SHIP;
 		which_comm = URQUAN_CONVERSATION;
 	}
 	else

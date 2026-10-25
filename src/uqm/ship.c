@@ -368,6 +368,9 @@ ship_postprocess (ELEMENT *ElementPtr)
 	if (StarShipPtr->special_counter)
 		--StarShipPtr->special_counter;
 
+	if (StarShipPtr->auxiliary_counter)	// p6014
+		--StarShipPtr->auxiliary_counter;
+
 	if (RDPtr->postprocess_func)
 		(*RDPtr->postprocess_func) (ElementPtr);
 
@@ -436,6 +439,7 @@ spawn_ship (STARSHIP *StarShipPtr)
 	StarShipPtr->energy_counter = 0;
 	StarShipPtr->weapon_counter = 0;
 	StarShipPtr->special_counter = 0;
+	StarShipPtr->auxiliary_counter = 0;	// p6014
 
 	hShip = StarShipPtr->hShip;
 	if (hShip == 0)
