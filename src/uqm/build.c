@@ -430,6 +430,14 @@ GetRaceKnownSize (RACE_ID race)
  * flag == TRUE: start an alliance
  * flag == FALSE: end an alliance
  */
+// p6014: number of free escort slots (used by story conversations).
+COUNT
+GetFreeEscortSlots (void)
+{
+	COUNT used = CountLinks (&GLOBAL (built_ship_q));
+	return (used >= MAX_BUILT_SHIPS) ? 0 : (MAX_BUILT_SHIPS - used);
+}
+
 BOOLEAN
 SetRaceAllied (RACE_ID race, BOOLEAN flag)
 {

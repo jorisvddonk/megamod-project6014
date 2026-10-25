@@ -123,6 +123,8 @@ extern LOCDATA* init_starbase_comm (void);
 extern LOCDATA* init_supox_comm (void);
 
 extern LOCDATA* init_syreen_comm (void);
+extern LOCDATA* init_syreenbase_comm (void);	// p6014
+extern LOCDATA* init_syreenhome_comm (void);	// p6014
 
 extern LOCDATA* init_talkpet_comm (void);
 
@@ -138,6 +140,7 @@ extern LOCDATA* init_utwig_comm (void);
 extern LOCDATA* init_vux_comm (void);
 
 extern LOCDATA* init_yehat_comm (void);
+extern LOCDATA* init_yehatpkunk_comm (void);	// p6014
 
 extern LOCDATA* init_zoqfot_comm (void);
 

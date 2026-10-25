@@ -261,7 +261,7 @@ ExitConversation (RESPONSE_REF R)
 		yi = (BYTE)(GLOBAL (GameClock.year_index) - START_YEAR) + 1;
 		SET_GAME_STATE (SYREEN_SHIP_YEAR, yi);
 		
-		ActivateStarShip (SYREEN_SHIP, 1);
+		AddEscortShips (SYREEN_SHIP, 1);
 		SET_GAME_STATE (SYREEN_WILL_GIVE_VESSEL, 0);
 	}
 	
@@ -281,7 +281,7 @@ AskMenu1 (RESPONSE_REF R)
 	{
 		NPCPhrase (NO_INFORMATION);
 		
-		if (ActivateStarShip (SYREEN_SHIP, FEASIBILITY_STUDY))
+		if (GetFreeEscortSlots())
 		{
 			if (ShipsReadySyreen)
 			{
@@ -297,7 +297,7 @@ AskMenu1 (RESPONSE_REF R)
 	{
 		NPCPhrase (REFUEL_AT_STARBASE);
 		
-		if (ActivateStarShip (SYREEN_SHIP, FEASIBILITY_STUDY))
+		if (GetFreeEscortSlots())
 		{
 			if (ShipsReadySyreen)
 			{
