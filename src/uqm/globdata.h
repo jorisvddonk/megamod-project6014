@@ -988,6 +988,10 @@ START_GAME_STATE
 
 	/* end rev 6, MegaMod v0.8.6 */
 
+	/* p6014 story states */
+	ADD_GAME_STATE (SYREEN_MET, 2)
+	ADD_GAME_STATE (SYREEN_WILL_GIVE_VESSEL, 1)
+
 END_GAME_STATE
 
 // Values for GAME_STATE.glob_flags:

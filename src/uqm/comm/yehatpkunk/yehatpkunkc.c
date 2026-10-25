@@ -217,8 +217,9 @@ static int LastAlien;
 static FONT PkunkFont, YehatFont;
 
 static void
-SelectAlienYEHAT (void)
+SelectAlienYEHAT (CallbackArg arg)
 {
+	(void)arg;
 	if (LastAlien != YEHAT_ALIEN)
 	{
 		// XXX: This should hold the GraphicsLock to block comm anims and
@@ -247,8 +248,9 @@ SelectAlienYEHAT (void)
 }
 
 static void
-SelectAlienPKUNK (void)
+SelectAlienPKUNK (CallbackArg arg)
 {
+	(void)arg;
 	if (LastAlien != PKUNK_ALIEN)
 	{
 		// XXX: This should hold the GraphicsLock to block comm anims and
@@ -281,7 +283,7 @@ static void
 YPTalkSegue (COUNT wait_track)
 {
 	LastAlien = PKUNK_ALIEN;
-	SelectAlienYEHAT ();
+	SelectAlienYEHAT (0);
 	AlienTalkSegue (wait_track);
 }
 
@@ -333,7 +335,7 @@ ExitConversation (RESPONSE_REF R)
 		NPCPhrase_cb (WE_ALLY4, &SelectAlienZOQ);
 		NPCPhrase_cb (WE_ALLY5, &SelectAlienPIK);
 		ZFPTalkSegue ((COUNT)~0);
-		ActivateStarShip (ZOQFOTPIK_SHIP, SET_ALLIED);
+		SetRaceAllied (ZOQFOTPIK_SHIP, TRUE);
 		AddEvent (RELATIVE_EVENT, 3, 0, 0, ZOQFOT_DISTRESS_EVENT);
 		SET_GAME_STATE (ZOQFOT_HOME_VISITS, 0);
 	}

@@ -641,10 +641,10 @@ init_race (CONVERSATION comm_id)
 			return init_supox_comm ();
 		case SYREEN_CONVERSATION:
 			return init_syreen_comm ();
-//		case SYREENBASE_CONVERSATION:	// p6014: needs p6014 story state port
-//			return init_chmmr_comm (); // TODO p6014: init_syreenbase_comm ()
-//		case SYREENHOME_CONVERSATION:	// p6014: needs p6014 story state port
-//			return init_chmmr_comm (); // TODO p6014: init_syreenhome_comm ()
+		case SYREENBASE_CONVERSATION:	// p6014
+			return init_syreenbase_comm ();
+		case SYREENHOME_CONVERSATION:	// p6014
+			return init_syreenhome_comm ();
 		case TALKING_PET_CONVERSATION:
 			return init_talkpet_comm ();
 		case THRADD_CONVERSATION:
@@ -663,8 +663,8 @@ init_race (CONVERSATION comm_id)
 			return init_rebel_yehat_comm ();
 		case YEHAT_CONVERSATION:
 			return init_yehat_comm ();
-//		case YEHATPKUNK_CONVERSATION:	// p6014: needs p6014 story state port
-//			return init_chmmr_comm (); // TODO p6014: init_yehatpkunk_comm ()
+		case YEHATPKUNK_CONVERSATION:	// p6014
+			return init_yehatpkunk_comm ();
 		case ZOQFOTPIK_CONVERSATION:
 			return init_zoqfot_comm ();
 		default:

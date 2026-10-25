@@ -57,6 +57,7 @@ extern COUNT CalculateEscortsPoints (void);
 extern BOOLEAN CanBuyPoints (HFLEETINFO hFleet);
 extern BOOLEAN ShipsReady (RACE_ID race);
 extern void PrepareShip (RACE_ID race);
+extern COUNT GetFreeEscortSlots (void);	// p6014
 extern BOOLEAN SetRaceAllied (RACE_ID race, BOOLEAN flag);
 extern COUNT StartSphereTracking (RACE_ID race);
 extern BOOLEAN CheckSphereTracking (RACE_ID race);
