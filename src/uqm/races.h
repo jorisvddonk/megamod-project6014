@@ -124,8 +124,8 @@ typedef enum
 	LURG_ID,				// p6014
 	ISD_ID,					// p6014
 	SLYLANDRO_KOHRAH_ID,	// p6014
+	LAST_MELEE_ID = SLYLANDRO_KOHRAH_ID,
 	SIS_SHIP_ID,			// p6014
-	LAST_MELEE_ID = SIS_SHIP_ID,
 	SA_MATRA_ID,
 	TRANSPORT_ID,			// p6014: replaces the Ur-Quan probe
 	NUM_SPECIES_ID
