@@ -23,6 +23,7 @@
 #include "displist.h"
 #include "fmv.h"
 #include "supermelee/melee.h"
+#include "libs/log.h"
 
 
 QUEUE master_q;
@@ -69,6 +70,13 @@ LoadMasterShipList (void (* YieldProcessing)(void))
 
 		builtName = GetStringAddress (SetAbsStringTableIndex (
 				BuiltPtr->ShipInfo.race_strings, 2));
+		if (builtName == NULL)
+		{
+			log_add (log_Warning, "Master ship species %d (%s) has no race strings",
+					BuiltPtr->SpeciesID, BuiltPtr->ShipInfo.idStr ?
+					BuiltPtr->ShipInfo.idStr : "?");
+			builtName = "";
+		}
 		UnlockMasterShip (&master_q, hBuiltShip);
 
 		// Insert the ship in the master queue in the right location
@@ -83,6 +91,8 @@ LoadMasterShipList (void (* YieldProcessing)(void))
 			hNextShip = _GetSuccLink (MasterPtr);
 			curName = GetStringAddress (SetAbsStringTableIndex (
 					MasterPtr->ShipInfo.race_strings, 2));
+			if (curName == NULL)
+				curName = "";
 			UnlockMasterShip (&master_q, hStarShip);
 
 			if (strcmp (builtName, curName) < 0)
