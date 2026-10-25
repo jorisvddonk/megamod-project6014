@@ -70,7 +70,14 @@ typedef enum
 
 	SAMATRA_CODE_RES,
 	SIS_CODE_RES,
-	PROBE_CODE_RES
+	PROBE_CODE_RES,
+
+	BAUL_CODE_RES,
+	FOONFOON_CODE_RES,
+	LURG_CODE_RES,
+	ISD_CODE_RES,
+	SLYKOHR_CODE_RES,
+	TRANSPORT_CODE_RES
 } ShipCodeRes;
 
 typedef RACE_DESC *(*RaceDescInitFunc)(void);
@@ -108,6 +115,12 @@ CodeResToInitFunc(ShipCodeRes res)
 		case SAMATRA_CODE_RES: return &init_samatra;
 		case SIS_CODE_RES: return &init_sis;
 		case PROBE_CODE_RES: return &init_probe;
+		case BAUL_CODE_RES: return &init_baul;
+		case FOONFOON_CODE_RES: return &init_foonfoon;
+		case LURG_CODE_RES: return &init_lurg;
+		case ISD_CODE_RES: return &init_isd;
+		case SLYKOHR_CODE_RES: return &init_slylandro_kohrah;
+		case TRANSPORT_CODE_RES: return &init_transport;
 		default:
 		{
 			log_add (log_Warning, "Unknown SHIP identifier '%d'", res);
