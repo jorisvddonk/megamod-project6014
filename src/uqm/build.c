@@ -189,12 +189,16 @@ static RaceIdMap raceIdMap[] = {
 	// Sorted on the name, for the binary search.
 	{ /* .idStr = */ "androsynth",  /* .id = */ ANDROSYNTH_SHIP },
 	{ /* .idStr = */ "arilou",      /* .id = */ ARILOU_SHIP },
+	{ /* .idStr = */ "baul",        /* .id = */ BAUL_SHIP },
 	{ /* .idStr = */ "chenjesu",    /* .id = */ CHENJESU_SHIP },
 	{ /* .idStr = */ "chmmr",       /* .id = */ CHMMR_SHIP },
 	{ /* .idStr = */ "druuge",      /* .id = */ DRUUGE_SHIP },
+	{ /* .idStr = */ "foonfoon",    /* .id = */ FOONFOON_SHIP },
 	{ /* .idStr = */ "human",       /* .id = */ HUMAN_SHIP },
 	{ /* .idStr = */ "ilwrath",     /* .id = */ ILWRATH_SHIP },
+	{ /* .idStr = */ "isd",         /* .id = */ ISD_SHIP },
 	{ /* .idStr = */ "kohrah",      /* .id = */ BLACK_URQUAN_SHIP },
+	{ /* .idStr = */ "lurg",        /* .id = */ LURG_SHIP },
 	{ /* .idStr = */ "melnorme",    /* .id = */ MELNORME_SHIP },
 	{ /* .idStr = */ "mmrnmhrm",    /* .id = */ MMRNMHRM_SHIP },
 	{ /* .idStr = */ "mycon",       /* .id = */ MYCON_SHIP },
@@ -202,20 +206,20 @@ static RaceIdMap raceIdMap[] = {
 	{ /* .idStr = */ "pkunk",       /* .id = */ PKUNK_SHIP },
 	{ /* .idStr = */ "samatra",     /* .id = */ SAMATRA_SHIP },
 	{ /* .idStr = */ "shofixti",    /* .id = */ SHOFIXTI_SHIP },
+	{ /* .idStr = */ "slykohr",     /* .id = */ SLYLANDRO_KOHRAH_SHIP },
 	{ /* .idStr = */ "slylandro",   /* .id = */ SLYLANDRO_SHIP },
-	{ /* .idStr = */ "spathi",      /* .id = */ SPATHI_SHIP },
 	{ /* .idStr = */ "supox",       /* .id = */ SUPOX_SHIP },
 	{ /* .idStr = */ "syreen",      /* .id = */ SYREEN_SHIP },
 	{ /* .idStr = */ "thraddash",   /* .id = */ THRADDASH_SHIP },
+	{ /* .idStr = */ "transport",   /* .id = */ TRANSPORT_SHIP }, // p6014
 	{ /* .idStr = */ "umgah",       /* .id = */ UMGAH_SHIP },
-	{ /* .idStr = */ "urquandrone", /* .id = */ URQUAN_DRONE_SHIP },
+	{ /* .idStr = */ "urquandrone", /* .id = */ TRANSPORT_SHIP }, // p6014: the Ur-Quan probe
 	{ /* .idStr = */ "urquan",      /* .id = */ URQUAN_SHIP },
 	{ /* .idStr = */ "utwig",       /* .id = */ UTWIG_SHIP },
 	{ /* .idStr = */ "vux",         /* .id = */ VUX_SHIP },
 	{ /* .idStr = */ "yehat",       /* .id = */ YEHAT_SHIP },
 	{ /* .idStr = */ "yehatrebel",  /* .id = */ YEHAT_REBEL_SHIP },
 	{ /* .idStr = */ "zoqfotpik",   /* .id = */ ZOQFOTPIK_SHIP },
-			// Same as URQUAN_DRONE_SHIP
 };
 
 static int

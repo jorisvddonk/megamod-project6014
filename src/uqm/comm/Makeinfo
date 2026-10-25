@@ -1,4 +1,5 @@
-uqm_SUBDIRS="arilou blackur chmmr comandr druuge ilwrath melnorm mycon
-		orz pkunk rebel shofixt slyhome slyland spahome spathi starbas supox
-		syreen talkpet thradd umgah urquan utwig vux yehat zoqfot"
+uqm_SUBDIRS="androsynth arilou blackur chmmr comandr druuge human ilwrath lurg melnorm mycon
+		orz pkunk rebel shofixt shofixticolony slaverace slyhome slyland spahome spathi starbas supox
+		syreen talkpet thradd transport umgah urquan utwig vux yehat
+		zoqfot"
 uqm_HFILES="commall.h"

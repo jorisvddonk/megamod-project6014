@@ -435,7 +435,7 @@ LoadFleetInfo (void)
 		else if (i == num_ships - 2)
 			ship_ref = YEHAT_ID;
 		else  /* (i == num_ships - 1) */
-			ship_ref = UR_QUAN_PROBE_ID;
+			ship_ref = TRANSPORT_ID;
 
 		hFleet = AllocLink (&GLOBAL (avail_race_q));
 		if (!hFleet)

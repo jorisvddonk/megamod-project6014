@@ -105,6 +105,8 @@ extern int CanvasHeight;
 #define SIS_SCREEN_HEIGHT (SPACE_HEIGHT - RES_SCALE (13))
 /* Height of the usable part of the space "window" */
 
+#define RES_SIS_SCALE(a) ((SIZE)(a) * SIS_SCREEN_WIDTH / 242)	// p6014
+
 #define ORIG_SIS_SCREEN_WIDTH (RES_DESCALE (SIS_SCREEN_WIDTH))
 #define ORIG_SIS_SCREEN_HEIGHT (RES_DESCALE (SIS_SCREEN_HEIGHT))
 #define DOS_SIS_SCREEN_WIDTH (243)

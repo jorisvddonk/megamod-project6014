@@ -595,6 +595,8 @@ init_race (CONVERSATION comm_id)
 {
 	switch (comm_id)
 	{
+		case ANDROSYNTH_CONVERSATION:	// p6014
+			return init_androsynth_comm ();
 		case ARILOU_CONVERSATION:
 			return init_arilou_comm ();
 		case BLACKURQ_CONVERSATION:
@@ -608,8 +610,12 @@ init_race (CONVERSATION comm_id)
 				return init_starbase_comm ();
 		case DRUUGE_CONVERSATION:
 			return init_druuge_comm ();
+		case HUMAN_CONVERSATION:	// p6014
+			return init_human_comm ();
 		case ILWRATH_CONVERSATION:
 			return init_ilwrath_comm ();
+		case LURG_CONVERSATION:	// p6014
+			return init_lurg_comm ();
 		case MELNORME_CONVERSATION:
 			return init_melnorme_comm ();
 		case MYCON_CONVERSATION:
@@ -620,6 +626,8 @@ init_race (CONVERSATION comm_id)
 			return init_pkunk_comm ();
 		case SHOFIXTI_CONVERSATION:
 			return init_shofixti_comm ();
+		case SHOFIXTICOLONY_CONVERSATION:	// p6014
+			return init_shofixticolony_comm ();
 		case SLYLANDRO_CONVERSATION:
 			return init_slyland_comm ();
 		case SLYLANDRO_HOME_CONVERSATION:
@@ -633,10 +641,16 @@ init_race (CONVERSATION comm_id)
 			return init_supox_comm ();
 		case SYREEN_CONVERSATION:
 			return init_syreen_comm ();
+//		case SYREENBASE_CONVERSATION:	// p6014: needs p6014 story state port
+//			return init_chmmr_comm (); // TODO p6014: init_syreenbase_comm ()
+//		case SYREENHOME_CONVERSATION:	// p6014: needs p6014 story state port
+//			return init_chmmr_comm (); // TODO p6014: init_syreenhome_comm ()
 		case TALKING_PET_CONVERSATION:
 			return init_talkpet_comm ();
 		case THRADD_CONVERSATION:
 			return init_thradd_comm ();
+		case TRANSPORT_CONVERSATION:	// p6014
+			return init_transport_comm ();
 		case UMGAH_CONVERSATION:
 			return init_umgah_comm ();
 		case URQUAN_CONVERSATION:
@@ -649,6 +663,8 @@ init_race (CONVERSATION comm_id)
 			return init_rebel_yehat_comm ();
 		case YEHAT_CONVERSATION:
 			return init_yehat_comm ();
+//		case YEHATPKUNK_CONVERSATION:	// p6014: needs p6014 story state port
+//			return init_chmmr_comm (); // TODO p6014: init_yehatpkunk_comm ()
 		case ZOQFOTPIK_CONVERSATION:
 			return init_zoqfot_comm ();
 		default:

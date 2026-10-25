@@ -72,6 +72,20 @@ typedef UWORD STATUS_FLAGS;
 #define SHIP_AT_MAX_SPEED      (1 << 7)
 #define SHIP_IN_GRAVITY_WELL   (1 << 8)
 #define PLAY_VICTORY_DITTY     (1 << 9)
+// p6014: input state that maps a "down" key (see JMS_KEYS in p6014 sources)
+#define DOWN                   (1 << 10)
+
+// p6014: ship subsystem damage flags (used by the p6014 ships)
+#define SHIP_IS_NOT_DAMAGED		(1 << 0)
+#define DAMAGE_GAUGE_ENERGY		(1 << 1)
+#define DAMAGE_GAUGE_CREW		(1 << 2)
+#define DAMAGE_GAUGE_CAPTAIN	(1 << 3)
+#define DAMAGE_THRUST			(1 << 4)
+#define DAMAGE_TEMP_WEAPON		(1 << 5)
+#define DAMAGE_TEMP_SPECIAL		(1 << 6)
+#define DAMAGE_TEMP_TURN		(1 << 7)
+#define DAMAGE_8				(1 << 8)
+#define DAMAGE_9				(1 << 9)
 
 #define SHOFIXTI_EXPLOSION	   (1 << 10)
 #define ANDROSYN_COMET_TOGGLE  (1 << 11)
@@ -105,10 +119,15 @@ typedef enum
 	ANDROSYNTH_ID,
 	CHENJESU_ID,
 	MMRNMHRM_ID,
-	LAST_MELEE_ID = MMRNMHRM_ID,
-	SIS_SHIP_ID,
+	BAUL_ID,				// p6014
+	FOONFOON_ID,			// p6014
+	LURG_ID,				// p6014
+	ISD_ID,					// p6014
+	SLYLANDRO_KOHRAH_ID,	// p6014
+	SIS_SHIP_ID,			// p6014
+	LAST_MELEE_ID = SIS_SHIP_ID,
 	SA_MATRA_ID,
-	UR_QUAN_PROBE_ID,
+	TRANSPORT_ID,			// p6014: replaces the Ur-Quan probe
 	NUM_SPECIES_ID
 } SPECIES_ID;
 
@@ -132,6 +151,7 @@ typedef enum
 	PURSUE = 0,
 	AVOID,
 	ENTICE,
+	IN_GAS,		// p6014: Lurg gas cloud interaction
 	NO_MOVEMENT
 } MOVEMENT_STATE;
 
@@ -185,6 +205,8 @@ typedef struct
 	STRING race_strings;
 	FRAME icons;
 	FRAME melee_icon;
+
+	UWORD damage_flags;	// p6014: ship subsystem damage bitmask
 } SHIP_INFO;
 
 typedef struct
@@ -279,6 +301,9 @@ struct STARSHIP
 			// In battle: frames left before special can be used
 	BYTE energy_counter;
 			// In battle: frames left before energy regeneration
+
+	BYTE auxiliary_counter;
+			// In battle: frames left before auxiliary features can be used (p6014)
 
 	BYTE ship_input_state;
 	STATUS_FLAGS cur_status_flags;
@@ -442,10 +467,15 @@ typedef enum
 	ANDROSYNTH_SHIP,
 	CHENJESU_SHIP,
 	MMRNMHRM_SHIP,
+	BAUL_SHIP,				// p6014
+	FOONFOON_SHIP,			// p6014
+	LURG_SHIP,				// p6014
+	ISD_SHIP,				// p6014
+	SLYLANDRO_KOHRAH_SHIP,	// p6014
 	NUM_BUILDABLE_SHIPS,
 	YEHAT_REBEL_SHIP = NUM_BUILDABLE_SHIPS,
-	URQUAN_DRONE_SHIP,
-	SAMATRA_SHIP = URQUAN_DRONE_SHIP,
+	TRANSPORT_SHIP,			// p6014: replaces the Ur-Quan probe
+	SAMATRA_SHIP = TRANSPORT_SHIP,
 
 	NUM_AVAILABLE_RACES
 } RACE_ID;
@@ -453,7 +483,7 @@ typedef enum
 #define RACE_COMMUNICATION \
 		ARILOU_CONVERSATION,       /* ARILOU_SHIP */ \
 		CHMMR_CONVERSATION,        /* CHMMR_SHIP */ \
-		INVALID_CONVERSATION,      /* HUMAN_SHIP */ \
+		HUMAN_CONVERSATION,        /* HUMAN_SHIP (p6014) */ \
 		ORZ_CONVERSATION,          /* ORZ_SHIP */ \
 		PKUNK_CONVERSATION,        /* PKUNK_SHIP */ \
 		SHOFIXTI_CONVERSATION,     /* SHOFIXTI_SHIP */ \
@@ -471,13 +501,22 @@ typedef enum
 		UMGAH_CONVERSATION,        /* UMGAH_SHIP */ \
 		URQUAN_CONVERSATION,       /* URQUAN_SHIP */ \
 		ZOQFOTPIK_CONVERSATION,    /* ZOQFOTPIK_SHIP */ \
-		INVALID_CONVERSATION,      /* SYREEN_SHIP */ \
+		SYREEN_CONVERSATION,       /* SYREEN_SHIP */ \
 		BLACKURQ_CONVERSATION,     /* BLACK_URQUAN_SHIP */ \
-		INVALID_CONVERSATION,      /* ANDROSYNTH_SHIP */ \
+		ANDROSYNTH_CONVERSATION,   /* ANDROSYNTH_SHIP (p6014) */ \
 		INVALID_CONVERSATION,      /* CHENJESU_SHIP */ \
 		INVALID_CONVERSATION,      /* MMRNMHRM_SHIP */ \
+		INVALID_CONVERSATION,      /* BAUL_SHIP */ \
+		INVALID_CONVERSATION,      /* FOONFOON_SHIP */ \
+		LURG_CONVERSATION,         /* LURG_SHIP */ \
+		INVALID_CONVERSATION,      /* ISD_SHIP */ \
+		SLYLANDRO_HOME_CONVERSATION, /* SLYLANDRO_KOHRAH_SHIP */ \
 		YEHAT_REBEL_CONVERSATION,  /* YEHAT_REBEL_SHIP */ \
-		URQUAN_DRONE_CONVERSATION, /* URQUAN_DRONE_SHIP */
+		TRANSPORT_CONVERSATION,    /* TRANSPORT_SHIP */ \
+		SYREENBASE_CONVERSATION,   /* p6014 comm extras (conv-enum offsets; no ship slot) */ \
+		SYREENHOME_CONVERSATION, \
+		YEHATPKUNK_CONVERSATION, \
+		SHOFIXTICOLONY_CONVERSATION
 
 #define RACE_SHIP_FOR_COMM \
 	ARILOU_SHIP,       /* ARILOU_CONVERSATION */ \
@@ -502,14 +541,21 @@ typedef enum
 	ZOQFOTPIK_SHIP,    /* ZOQFOTPIK_CONVERSATION */ \
 	SYREEN_SHIP,       /* SYREEN_CONVERSATION */ \
 	BLACK_URQUAN_SHIP, /* BLACKURQ_CONVERSATION */ \
-	ANDROSYNTH_SHIP,   /* ANDROSYNTH_CONVERSATION */ \
-	CHENJESU_SHIP,	   /* CHENJESU_CONVERSATION */ \
-	MMRNMHRM_SHIP,	   /* MMRNMHRM_CONVERSATION */ \
 	UMGAH_SHIP,        /* TALKING_PET_CONVERSATION */ \
 	SLYLANDRO_SHIP,    /* SLYLANDRO_HOME_CONVERSATION */ \
-	URQUAN_DRONE_SHIP, /* URQUAN_DRONE_CONVERSATION */ \
+	TRANSPORT_SHIP,    /* URQUAN_DRONE_CONVERSATION */ \
 	YEHAT_SHIP,        /* YEHAT_REBEL_CONVERSATION */ \
-	HUMAN_SHIP         /* INVALID_CONVERSATION */
+	HUMAN_SHIP,        /* INVALID_CONVERSATION */ \
+	ANDROSYNTH_SHIP,   /* ANDROSYNTH_CONVERSATION (p6014) */ \
+	BAUL_SHIP,         /* BAUL_CONVERSATION */ \
+	FOONFOON_SHIP,     /* FOONFOON_CONVERSATION */ \
+	LURG_SHIP,         /* LURG_CONVERSATION */ \
+	HUMAN_SHIP,        /* HUMAN_CONVERSATION */ \
+	TRANSPORT_SHIP,    /* TRANSPORT_CONVERSATION */ \
+	SYREEN_SHIP,       /* SYREENBASE_CONVERSATION */ \
+	SYREEN_SHIP,       /* SYREENHOME_CONVERSATION */ \
+	YEHAT_SHIP,        /* YEHATPKUNK_CONVERSATION */ \
+	SHOFIXTI_SHIP      /* SHOFIXTICOLONY_CONVERSATION */
 
 #define LOG_TO_IP(s) ((s) << 1)
 #define RACE_IP_SPEED \
@@ -538,8 +584,13 @@ typedef enum
 		LOG_TO_IP (24),  /* ANDROSYNTH_SHIP */ \
 		LOG_TO_IP (27),  /* CHENJESU_SHIP */ \
 		LOG_TO_IP (50),  /* MMRNMHRM_SHIP */ \
+		LOG_TO_IP (33),  /* BAUL_SHIP (p6014) */ \
+		LOG_TO_IP (44),  /* FOONFOON_SHIP (p6014) */ \
+		LOG_TO_IP (28),  /* LURG_SHIP (p6014) */ \
+		LOG_TO_IP (20),  /* ISD_SHIP (p6014) */ \
+		LOG_TO_IP (30),  /* SLYLANDRO_KOHRAH_SHIP (p6014) */ \
 		LOG_TO_IP (30),  /* YEHAT_REBEL_SHIP */ \
-		LOG_TO_IP (90),  /* URQUAN_DRONE_SHIP */
+		LOG_TO_IP (24),  /* TRANSPORT_SHIP (p6014) */
 
 #define LOG_TO_HYPER(s) (WORLD_TO_VELOCITY (s) >> 1)
 #define RACE_HYPER_SPEED \
@@ -568,7 +619,13 @@ typedef enum
 		LOG_TO_HYPER (RES_SCALE (45)),  /* ANDROSYNTH_SHIP */ \
 		LOG_TO_HYPER (RES_SCALE (27)),  /* CHENJESU_SHIP */ \
 		LOG_TO_HYPER (RES_SCALE (50)),  /* MMRNMHRM_SHIP */ \
-		LOG_TO_HYPER (RES_SCALE (30)),  /* YEHAT_REBEL_SHIP */
+		LOG_TO_HYPER (RES_SCALE (33)),  /* BAUL_SHIP (p6014) */ \
+		LOG_TO_HYPER (RES_SCALE (44)),  /* FOONFOON_SHIP (p6014) */ \
+		LOG_TO_HYPER (RES_SCALE (28)),  /* LURG_SHIP (p6014) */ \
+		LOG_TO_HYPER (RES_SCALE (20)),  /* ISD_SHIP (p6014) */ \
+		LOG_TO_HYPER (RES_SCALE (30)),  /* SLYLANDRO_KOHRAH_SHIP (p6014) */ \
+		LOG_TO_HYPER (RES_SCALE (30)),  /* YEHAT_REBEL_SHIP */ \
+		LOG_TO_HYPER (RES_SCALE (24)),  /* TRANSPORT_SHIP (p6014) */
 
 #define RACE_HYPERSPACE_PERCENT \
 		20,  /* ARILOU_SHIP */ \
@@ -596,8 +653,13 @@ typedef enum
 		 0,  /* ANDROSYNTH_SHIP */ \
 		 0,  /* CHENJESU_SHIP */ \
 		 0,  /* MMRNMHRM_SHIP */ \
+		25,  /* BAUL_SHIP (p6014) */ \
+		17,  /* FOONFOON_SHIP (p6014) */ \
+		45,  /* LURG_SHIP (p6014) */ \
+		 0,  /* ISD_SHIP (p6014) */ \
+		12,  /* SLYLANDRO_KOHRAH_SHIP (p6014) */ \
 		60,  /* YEHAT_REBEL_SHIP */ \
-		 0,  /* URQUAN_DRONE_SHIP */
+		 0,  /* TRANSPORT_SHIP (p6014) */
 
 #define RACE_INTERPLANETARY_PERCENT \
 		 2,  /* ARILOU_SHIP */ \
@@ -625,8 +687,13 @@ typedef enum
 		 0,  /* ANDROSYNTH_SHIP */ \
 		 0,  /* CHENJESU_SHIP */ \
 		 0,  /* MMRNMHRM_SHIP */ \
+		35,  /* BAUL_SHIP (p6014) */ \
+		25,  /* FOONFOON_SHIP (p6014) */ \
+		45,  /* LURG_SHIP (p6014) */ \
+		 0,  /* ISD_SHIP (p6014) */ \
+		12,  /* SLYLANDRO_KOHRAH_SHIP (p6014) */ \
 		40,  /* YEHAT_REBEL_SHIP */ \
-		 0,  /* URQUAN_DRONE_SHIP */
+		 0,  /* TRANSPORT_SHIP (p6014) */
 
 #define RACE_MUSIC_BOOL \
 		1,  /* ARILOU_SHIP */ \
@@ -651,11 +718,16 @@ typedef enum
 		1,  /* ZOQFOTPIK_SHIP */ \
 		1,  /* SYREEN_SHIP */ \
 		1,  /* BLACK_URQUAN_SHIP */ \
-		0,  /* ANDROSYNTH_SHIP */ \
-		0,  /* CHENJESU_SHIP */ \
-		0,  /* MMRNMHRM_SHIP */ \
-		1,  /* YEHAT_REBEL_SHIP */ \
-		0,  /* URQUAN_DRONE_SHIP */
+		 0,  /* ANDROSYNTH_SHIP */ \
+		 0,  /* CHENJESU_SHIP */ \
+		 0,  /* MMRNMHRM_SHIP */ \
+		 1,  /* BAUL_SHIP (p6014) */ \
+		 1,  /* FOONFOON_SHIP (p6014) */ \
+		 1,  /* LURG_SHIP (p6014) */ \
+		 0,  /* ISD_SHIP (p6014) */ \
+		 1,  /* SLYLANDRO_KOHRAH_SHIP (p6014) */ \
+		 1,  /* YEHAT_REBEL_SHIP */ \
+		 0,  /* TRANSPORT_SHIP (p6014) */
 
 #define HOMEWORLD_LOC \
 		0,                  /* ARILOU_SHIP */ \
@@ -683,7 +755,13 @@ typedef enum
 		0,                  /* ANDROSYNTH_SHIP */ \
 		0,                  /* CHENJESU_SHIP */ \
 		0,                  /* MMRNMHRM_SHIP */ \
+		0,                  /* BAUL_SHIP (p6014) */ \
+		0,                  /* FOONFOON_SHIP (p6014) */ \
+		0,                  /* LURG_SHIP (p6014) */ \
+		0,                  /* ISD_SHIP (p6014) */ \
+		0,                  /* SLYLANDRO_KOHRAH_SHIP (p6014) */ \
 		0,                  /* YEHAT_REBEL_SHIP */ \
+		0                   /* TRANSPORT_SHIP (p6014) */
 
 // How many ships will an encounter consist of.
 // The first number specifies the minimum, the second the maximum.
@@ -714,7 +792,13 @@ typedef enum
 		0,                 /* ANDROSYNTH_SHIP*/ \
 		0,                 /* CHENJESU_SHIP */\
 		0,                 /* MMRNMHRM_SHIP */\
-		MAKE_BYTE (1, 5),  /* YEHAT_REBEL_SHIP */
+		MAKE_BYTE (1, 5),  /* BAUL_SHIP (p6014) */ \
+		MAKE_BYTE (1, 5),  /* FOONFOON_SHIP (p6014) */ \
+		MAKE_BYTE (1, 5),  /* LURG_SHIP (p6014) */ \
+		MAKE_BYTE (1, 1),  /* ISD_SHIP (p6014) */ \
+		MAKE_BYTE (1, 2),  /* SLYLANDRO_KOHRAH_SHIP (p6014), max 2 ships */ \
+		MAKE_BYTE (1, 5),  /* YEHAT_REBEL_SHIP */ \
+		MAKE_BYTE (1, 1)   /* TRANSPORT_SHIP (p6014) */
 
 #define RACE_COLORS \
 		BUILD_COLOR (MAKE_RGB15_INIT (0x00, 0x00, 0x10), 0x53),  /* ARILOU_SHIP */ \
@@ -742,7 +826,13 @@ typedef enum
 		BUILD_COLOR (MAKE_RGB15_INIT (0x12, 0x10, 0x1F), 0x00),  /* ANDROSYNTH_SHIP */ \
 		BUILD_COLOR (MAKE_RGB15_INIT (0x00, 0x15, 0x1C), 0x00),  /* CHENJESU_SHIP */ \
 		BUILD_COLOR (MAKE_RGB15_INIT (0x18, 0x18, 0x18), 0x00),  /* MMRNMHRM_SHIP */ \
-		BUILD_COLOR (MAKE_RGB15_INIT (0x14, 0x07, 0x1F), 0x39),  /* YEHAT_REBEL_SHIP */
+		BUILD_COLOR (MAKE_RGB15_INIT (0x07, 0x00, 0x01), 0x4D),  /* BAUL_SHIP (p6014) */ \
+		BUILD_COLOR (MAKE_RGB15_INIT (0x0A, 0x00, 0x09), 0x4D),  /* FOONFOON_SHIP (p6014) */ \
+		BUILD_COLOR (MAKE_RGB15_INIT (0x00, 0x1B, 0x02), 0x4D),  /* LURG_SHIP (p6014) */ \
+		BUILD_COLOR (MAKE_RGB15_INIT (0x00, 0x1B, 0x02), 0x4D),  /* ISD_SHIP (p6014) */ \
+		BUILD_COLOR (MAKE_RGB15_INIT (0x02, 0x02, 0x02), 0x39),  /* SLYLANDRO_KOHRAH_SHIP (p6014) */ \
+		BUILD_COLOR (MAKE_RGB15_INIT (0x2A, 0x00, 0x00), 0x39),  /* YEHAT_REBEL_SHIP */ \
+		BUILD_COLOR (MAKE_RGB15_INIT (0x00, 0x03, 0x1F), 0x39)   /* TRANSPORT_SHIP (p6014) */
 
 // JMS: For showing the SC1-era situation in starmap
 #define WAR_ERA_STRENGTHS \
@@ -771,7 +861,13 @@ typedef enum
 		504,  /* ANDROSYNTH_SHIP */ \
 		657,  /* CHENJESU_SHIP */ \
 		482,  /* MMRNMHRM_SHIP */ \
-		0,	  /* YEHAT_REBEL_SHIP */
+		0,    /* BAUL_SHIP (p6014) */ \
+		0,    /* FOONFOON_SHIP (p6014) */ \
+		0,    /* LURG_SHIP (p6014) */ \
+		0,    /* ISD_SHIP (p6014) */ \
+		0,    /* SLYLANDRO_KOHRAH_SHIP (p6014) */ \
+		0,	  /* YEHAT_REBEL_SHIP */ \
+		0     /* TRANSPORT_SHIP (p6014) */
 
 // JMS: For showing the SC1-era situation in starmap
 #define WAR_ERA_LOCATIONS \
@@ -800,7 +896,13 @@ typedef enum
 		{3676,2619}, /* ANDROSYNTH_SHIP */ \
 		{701,2137}, /* CHENJESU_SHIP */ \
 		{672,2930},	 /* MMRNMHRM_SHIP */ \
-		{0,0},		 /* YEHAT_REBEL_SHIP */
+		{0,0},		 /* BAUL_SHIP (p6014) */ \
+		{0,0},		 /* FOONFOON_SHIP (p6014) */ \
+		{0,0},		 /* LURG_SHIP (p6014) */ \
+		{0,0},		 /* ISD_SHIP (p6014) */ \
+		{0,0},		 /* SLYLANDRO_KOHRAH_SHIP (p6014) */ \
+		{0,0},		 /* YEHAT_REBEL_SHIP */ \
+		{0,0}		 /* TRANSPORT_SHIP (p6014) */
 
 typedef enum
 {

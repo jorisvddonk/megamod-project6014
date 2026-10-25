@@ -34,7 +34,10 @@ extern "C" {
 typedef HLINK HELEMENT;
 
 // Bits for ELEMENT_FLAGS:
-// bits 0 and 1 are now available
+// bit 0 is now available
+#define GASSY_SUBSTANCE (1 << 1)
+		// p6014: used for Baul gas / spray clouds (gas element marker)
+
 #define PLAYER_SHIP (1 << 2)
 		// The ELEMENT is a player controlable ship, and not some bullet,
 		// crew, asteroid, fighter, etc. This does not mean that the ship
@@ -165,6 +168,14 @@ struct element
 	void *pParent;
 			// The ship this element belongs to.
 	HELEMENT hTarget;
+
+	union
+	{
+		BYTE creature_arr_index;
+			// populated by lander.c planetside when creature dies
+		BYTE weapon_element_index;
+			// p6014: lets e.g. the Baul ship track its own gas clouds
+	};
 };
 
 #define NEUTRAL_PLAYER_NUM  -1

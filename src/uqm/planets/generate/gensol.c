@@ -81,7 +81,7 @@ GenerateSol_initNpcs (SOLARSYS_STATE *solarSys)
 	if (GLOBAL (BattleGroupRef) == 0 &&
 			!GET_GAME_STATE (PROBE_MESSAGE_DELIVERED))
 	{
-		CloneShipFragment (URQUAN_DRONE_SHIP,
+		CloneShipFragment (TRANSPORT_SHIP,
 				&GLOBAL (npc_built_ship_q), 0);
 		GLOBAL (BattleGroupRef) = PutGroupInfo (GROUPS_ADD_NEW, 1);
 		ReinitQueue (&GLOBAL (npc_built_ship_q));
@@ -832,7 +832,7 @@ check_probe (void)
 	GroupPtr = LockIpGroup (&GLOBAL (ip_group_q), hGroup);
 	// REFORM_GROUP was set in ipdisp.c:ip_group_collision()
 	// during a collision with the flagship.
-	if (GroupPtr->race_id == URQUAN_DRONE_SHIP
+	if (GroupPtr->race_id == TRANSPORT_SHIP
 			&& (GroupPtr->task & REFORM_GROUP))
 	{
 		// We just want the probe to take off as fast as possible,
