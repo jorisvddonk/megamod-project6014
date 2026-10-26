@@ -292,6 +292,8 @@ uqmanimationtool.conf
 *.uqm
 UrQuanMasters
 UrQuanMastersDebug
+Project6014
+Project6014Debug
 cmake-debug
 cmake-release
 cmake-build
