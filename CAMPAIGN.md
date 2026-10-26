@@ -145,9 +145,9 @@ opt-in until it compiles and boots, so the default MegaMod build stays green.
   `campaign6014/gendef.h` so the MegaMod plot/seeding code still compiles; the
   plot system itself is not meaningful for p6014 and must be replaced/disabled
   at runtime in the story phase.
-- Three generators need API porting before enabling: `genshocrash`, `genhint1`,
-  `genhint2` (old planet API: `PLANET_INFO.CurPt/CurType/CurDensity`,
-  `SOLARSYS_STATE.CurNode`, old `GenerateEnergyFunction` signature).
+- `genshocrash` enabled (ported to the node-based energy API). `genhint1` and
+  `genhint2` still need the same port (old `PLANET_INFO.CurPt/CurType/
+  CurDensity`, `SOLARSYS_STATE.CurNode`, old `GenerateEnergyFunction`).
 - Default MegaMod build remains green and unchanged.
 - The remaining campaign sources (plandata/gendef/encount/gameev/comm/
   globdata + the seven generators) are staged in `campaign6014/` but not
