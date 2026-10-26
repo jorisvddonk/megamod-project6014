@@ -225,3 +225,11 @@ Swapping `restart.c` needs more content shims than expected: p6014 uses
 `FALLBACK_TO1X/2X/4X_FONT`, and the `resFactorWasChanged` global. Reverted for
 now; port it together with the content packaging pass.
 
+## Recent attempt: p6014 hyper.c
+
+Swapping `hyper.c` needs a wider shim set first: p6014 hyperspace resource ids
+(`graphics.hyperholes`, `graphics.npcbubble`, `graphics.orzspace`, their color
+tables), fixed quasispace endpoint tables (`QUASISPACE_PORTALS_HYPERSPACE_ENDPOINTS`),
+`ARILOU_SPACE_X/Y`, and the p6014 `hyperspacesuns` frame global owned by
+`setup.c`. Reverted for now; this belongs with the plot/seeding replacement.
+
