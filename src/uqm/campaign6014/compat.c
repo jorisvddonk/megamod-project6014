@@ -259,3 +259,7 @@ p6014_init_starseed (void)
 	optSeedType = 0;
 	return TRUE;
 }
+
+
+/* p6014 resolution-factor-changed flag (MegaMod setupmenu has no equivalent). */
+BOOLEAN resFactorWasChanged = FALSE;

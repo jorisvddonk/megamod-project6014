@@ -54,6 +54,14 @@ extern "C" {
 #define PRECURSOR_SERVICE_VEHICLE 1
 #define PRECURSOR_BATTLESHIP 2
 
+/* p6014 restart/font resources */
+#define RESTART_PMAP_ANIM2X "graphics.newgame2x"
+#define RESTART_PMAP_ANIM4X "graphics.newgame4x"
+#define FALLBACK_TO1X_FONT "font.fallbackto1x"
+#define FALLBACK_TO2X_FONT "font.fallbackto2x"
+#define FALLBACK_TO4X_FONT "font.fallbackto4x"
+extern BOOLEAN resFactorWasChanged;
+
 /* p6014 hyperspace/nav resources */
 #define HYPERHOLES_MASK_PMAP_ANIM "graphics.hyperholes"
 #define HYPERSUNS_MASK_PMAP_ANIM "graphics.hypersuns"
