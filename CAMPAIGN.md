@@ -137,10 +137,14 @@ opt-in until it compiles and boots, so the default MegaMod build stays green.
   ship-cost table). None of it is in the build yet; `campaign6014/Makeinfo` is
   intentionally empty so `-DP6014_CAMPAIGN=ON` currently produces the same
   engine as the default build.
-- Next concrete step: flip `src/uqm/gendef.h` to the campaign enum under
-  `P6014_CAMPAIGN`, add `campaign6014/plandata.c` to the source list, and start
-  the caller-swap/guard pass (hyper/galaxy/build/gameev/starmap). Expect a
-  compile-error-driven port; keep the default build green at every commit.
+- First campaign-layer file is now live in the P6014 build: **galaxy.c** (p6014
+  starfield, plus MegaMod link-compat stubs). `campaign6014/galaxy.c` is
+  compiled instead of the engine one when `P6014_CAMPAIGN=ON`; the default
+  build is unchanged.
+- Next: flip `src/uqm/gendef.h` to the campaign enum and add
+  `campaign6014/plandata.c`, then tackle the caller-swap/guard pass
+  (hyper/build/gameev/starmap). Expect a compile-error-driven port; keep the
+  default build green at every commit.
 
 
 ## Campaign-layer diff inventory
