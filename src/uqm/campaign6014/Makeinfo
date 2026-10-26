@@ -1,5 +1,8 @@
 # Project 6014 campaign-specific sources (P6014_CAMPAIGN builds only).
-# Populated as the campaign port progresses; the MegaMod campaign build
-# never enters this directory.
+#
+# Nothing is compiled yet: the campaign layer is staged and gets enabled
+# incrementally once the MegaMod-only star/plot dependencies are handled.
+# See README.md and CAMPAIGN.md.
+uqm_SUBDIRS=""
 uqm_CFILES=""
-uqm_HFILES=""
+uqm_HFILES="gendef.h"
