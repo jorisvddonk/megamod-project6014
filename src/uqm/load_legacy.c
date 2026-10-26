@@ -1377,5 +1377,12 @@ LoadLegacyGame (COUNT which_game, SUMMARY_DESC *SummPtr, BOOLEAN try_vanilla)
 	SET_GAME_STATE (SEED_TYPE, optSeedType = OPTVAL_PRIME);
 	GLOBAL_SIS (Seed) = optCustomSeed = PrimeA;
 
+#ifdef P6014_CAMPAIGN
+	{
+		extern BOOLEAN p6014_init_starseed (void);
+		return p6014_init_starseed ();
+	}
+#else
 	return InitStarseed (FALSE);
+#endif
 }

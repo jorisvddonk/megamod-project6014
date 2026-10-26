@@ -11,6 +11,8 @@
 
 #include "../build.h"
 #include "../globdata.h"
+#include "../starmap.h"
+#include "../planets/planets.h"
 #include "../sis.h"
 #include "../setup.h"
 #include "libs/log.h"
@@ -230,3 +232,30 @@ ActivateStarShip (COUNT which_ship, SIZE state)
 
 /* p6014 hyperspace sun frames (loaded by init.c under P6014_CAMPAIGN). */
 FRAME hyperspacesuns = 0;
+
+
+/*
+ * Campaign replacement for MegaMod's InitStarseed(): copy the p6014 starmap
+ * into the mutable star_array and reset the shared tables, without running
+ * MegaMod's seeded plot placement (p6014 uses fixed homeworlds).
+ */
+extern STAR_DESC starmap_array[];
+extern const BYTE element_array[];
+extern const PlanetFrame planet_array[];
+extern POINT constell_array[];
+
+BOOLEAN
+p6014_init_starseed (void)
+{
+	COUNT i;
+
+	for (i = 0; i < NUM_SOLAR_SYSTEMS + 1 + NUM_HYPER_VORTICES + 1 + 1; ++i)
+		star_array[i] = starmap_array[i];
+
+	Elements = element_array;
+	PlanData = planet_array;
+	constel_array = constell_array;
+	optShipSeed = false;
+	optSeedType = 0;
+	return TRUE;
+}
