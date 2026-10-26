@@ -221,10 +221,10 @@ Still MegaMod-side in campaign builds (next work):
 
 ## Recent attempt: p6014 restart.c
 
-Swapping `restart.c` needs more content shims than expected: p6014 uses
-`RESTART_PMAP_ANIM2X/4X` (no such resource ids in the campaign overlay yet),
-`FALLBACK_TO1X/2X/4X_FONT`, and the `resFactorWasChanged` global. Reverted for
-now; port it together with the content packaging pass.
+Still deferred: beyond the resource/global shims (now defined), p6014
+restart.c needs the p6014 version macros, `MAINMENU_MUSIC`, and the
+`hires2xPackPresent`/`hires4xPackPresent` globals (MegaMod uses
+`HDPackPresent`). Port it with the presentation/content-packaging pass.
 
 ## p6014 hyper.c (enabled)
 
