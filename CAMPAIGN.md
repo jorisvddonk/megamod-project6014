@@ -211,8 +211,10 @@ Still MegaMod-side in campaign builds (next work):
   behaviour must be replaced with p6014 fixed placements)
 - `build.c`, `globdata.c`, `hyper.c`, `save.c`/`load.c`
 - ~~`encount.c`~~ done (p6014 envelope/encounter logic enabled)
-- `globdata.c` (needs real porting: p6014 uses the legacy `GAME_STATE.GameState[]`
-  byte array and older SIS fields; must be adapted to the bitmap-based state)
+- `globdata.c`: **InitGameStructures now uses the p6014 version** (new-game fleet
+  roster/loadout, allied races, sphere tracking, Procyon start), adapted via
+  compat defines. The legacy state-array helpers in that file remain unused;
+  the rest of globdata stays MegaMod-side.
 - generators `genshocrash`, `genhint1`, `genhint2` (old planet API)
 - the ~150 p6014 story states and p6014 `InitProps` equivalent
 
