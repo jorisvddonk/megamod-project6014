@@ -45,6 +45,10 @@ extern "C" {
 #define GET_GAME_STATE_32(n) getGameStateUint (#n)
 #define SET_GAME_STATE_32(n,v) setGameStateUint (#n, (DWORD)(v))
 
+/* p6014 explorer capacities */
+#define EXPLORER_CREW_CAPACITY 50
+#define EXPLORER_FUEL_CAPACITY (200 * FUEL_TANK_SCALE)
+
 /* p6014 WHICH_SHIP_PLAYER_HAS values */
 #define CHMMR_EXPLORER_SHIP 0
 #define PRECURSOR_SERVICE_VEHICLE 1
@@ -53,6 +57,8 @@ extern "C" {
 /* p6014 Sol coordinates (from project6014 hyper.h) */
 #define SOL_X  6752
 #define SOL_Y  7450
+#define PROCYON_X  5742
+#define PROCYON_Y  8268
 
 extern COUNT ActivateStarShip (COUNT which_ship, SIZE state);
 extern void p6014_selftest (void);

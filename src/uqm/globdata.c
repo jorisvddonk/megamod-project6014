@@ -17,6 +17,10 @@
  */
 
 #include "globdata.h"
+#ifdef P6014_CAMPAIGN
+#include "campaign6014/compat.h"
+static BOOLEAN initedGameStructs = FALSE;
+#endif
 
 #include "coderes.h"
 #include "encount.h"
@@ -530,6 +534,7 @@ LoadFleetInfo (void)
 	}
 }
 
+#ifndef P6014_CAMPAIGN
 BOOLEAN
 InitGameStructures (void)
 {
@@ -728,6 +733,241 @@ InitGameStructures (void)
 
 	return (TRUE);
 }
+#else
+BOOLEAN
+InitGameStructures (void)
+{
+	COUNT i;
+
+	InitGlobData ();
+
+	PlayFrame = CaptureDrawable (LoadGraphic (PLAYMENU_ANIM));
+	
+	{
+		COUNT num_ships;
+		SPECIES_ID s_id = ARILOU_ID;
+
+		num_ships = LAST_MELEE_ID - s_id + 2; /* Yehat Rebels and Transport ship */
+		
+		InitQueue (&GLOBAL (avail_race_q), num_ships, sizeof (FLEET_INFO));
+		for (i = 0; i < num_ships; ++i)
+		{
+			SPECIES_ID ship_ref;
+			HFLEETINFO hFleet;
+			FLEET_INFO *FleetPtr;
+
+			if (i < num_ships - 2)
+				ship_ref = s_id++;
+			else if (i == num_ships - 2)
+				ship_ref = YEHAT_ID;
+			else  /* (i == num_ships - 1) */
+				ship_ref = TRANSPORT_ID;
+			
+			hFleet = AllocLink (&GLOBAL (avail_race_q));
+			if (!hFleet)
+				continue;
+			FleetPtr = LockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+			FleetPtr->SpeciesID = ship_ref;
+
+			if (i < num_ships - 1)
+			{
+				HMASTERSHIP hMasterShip;
+				MASTER_SHIP_INFO *MasterPtr;
+				
+				hMasterShip = FindMasterShip (ship_ref);
+				MasterPtr = LockMasterShip (&master_q, hMasterShip);
+				// Grab a copy of loaded icons and strings (not owned)
+				copyFleetInfo (FleetPtr, &MasterPtr->ShipInfo,
+						&MasterPtr->Fleet);
+				UnlockMasterShip (&master_q, hMasterShip);
+			}
+			else
+			{
+				// Transport ship.
+				RACE_DESC *RDPtr = load_ship (FleetPtr->SpeciesID,
+						FALSE);
+				if (RDPtr)
+				{	// Grab a copy of loaded icons and strings
+					copyFleetInfo (FleetPtr, &RDPtr->ship_info,
+							&RDPtr->fleet);
+					// avail_race_q owns these resources now
+					free_ship (RDPtr, FALSE, FALSE);
+				}
+			}
+			FleetPtr->allied_state = BAD_GUY;
+			FleetPtr->known_strength = 0;
+			FleetPtr->loc = FleetPtr->known_loc;
+			// XXX: Hack: Rebel special case 
+			if (i == YEHAT_REBEL_SHIP)
+				FleetPtr->actual_strength = 0;
+			FleetPtr->growth = 0;
+			FleetPtr->growth_fract = 0;
+			FleetPtr->growth_err_term = 255 >> 1;
+			FleetPtr->days_left = 0;
+			FleetPtr->func_index = ~0;
+
+			UnlockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+			PutQueue (&GLOBAL (avail_race_q), hFleet);
+		}
+	}
+
+	InitSISContexts ();
+	LoadSC2Data ();
+
+	InitPlanetInfo ();
+	InitGroupInfo (TRUE);
+
+	GLOBAL (glob_flags) = 0;
+
+	GLOBAL (ElementWorth[COMMON]) = 1;
+	GLOBAL_SIS (ElementAmounts[COMMON]) = 0;
+	GLOBAL (ElementWorth[CORROSIVE]) = 2;
+	GLOBAL_SIS (ElementAmounts[CORROSIVE]) = 0;
+	GLOBAL (ElementWorth[BASE_METAL]) = 3;
+	GLOBAL_SIS (ElementAmounts[BASE_METAL]) = 0;
+	GLOBAL (ElementWorth[NOBLE]) = 4;
+	GLOBAL_SIS (ElementAmounts[NOBLE]) = 0;
+	GLOBAL (ElementWorth[RARE_EARTH]) = 5;
+	GLOBAL_SIS (ElementAmounts[RARE_EARTH]) = 0;
+	GLOBAL (ElementWorth[PRECIOUS]) = 6;
+	GLOBAL_SIS (ElementAmounts[PRECIOUS]) = 0;
+	GLOBAL (ElementWorth[RADIOACTIVE]) = 8;
+	GLOBAL_SIS (ElementAmounts[RADIOACTIVE]) = 0;
+	GLOBAL (ElementWorth[EXOTIC]) = 25;
+	GLOBAL_SIS (ElementAmounts[EXOTIC]) = 0;
+
+	for (i = 0; i < NUM_DRIVE_SLOTS; ++i)
+		GLOBAL_SIS (DriveSlots[i]) = EMPTY_SLOT + 0;
+	GLOBAL_SIS (DriveSlots[0]) =  // JMS
+	GLOBAL_SIS (DriveSlots[1]) =  // JMS
+	GLOBAL_SIS (DriveSlots[2]) =  // JMS
+	GLOBAL_SIS (DriveSlots[3]) =
+	GLOBAL_SIS (DriveSlots[4]) = // JMS
+	GLOBAL_SIS (DriveSlots[5]) = // JMS
+	GLOBAL_SIS (DriveSlots[6]) = // JMS
+			GLOBAL_SIS (DriveSlots[7]) = FUSION_THRUSTER;
+	for (i = 0; i < NUM_JET_SLOTS; ++i)
+		GLOBAL_SIS (JetSlots[i]) = EMPTY_SLOT + 1;
+	GLOBAL_SIS (JetSlots[0]) =
+	GLOBAL_SIS (JetSlots[1]) = // JMS
+	GLOBAL_SIS (JetSlots[2]) = // JMS
+	GLOBAL_SIS (JetSlots[3]) = // JMS
+	GLOBAL_SIS (JetSlots[4]) = // JMS
+	GLOBAL_SIS (JetSlots[5]) = // JMS
+	GLOBAL_SIS (JetSlots[6]) = // JMS
+		GLOBAL_SIS (JetSlots[7]) = TURNING_JETS;
+
+	if (GET_GAME_STATE(WHICH_SHIP_PLAYER_HAS) != CHMMR_EXPLORER_SHIP)
+		for (i = 0; i < NUM_MODULE_SLOTS; ++i)
+			GLOBAL_SIS (ModuleSlots[i]) = EMPTY_SLOT + 2;
+	
+	/*GLOBAL_SIS (ModuleSlots[15]) = GUN_WEAPON;
+	GLOBAL_SIS (ModuleSlots[2]) = CREW_POD;
+	GLOBAL_SIS (ModuleSlots[1]) = FUEL_TANK;*/
+	
+	GLOBAL_SIS (ModuleSlots[0]) = STORAGE_BAY; // BW: no storage if commented
+	GLOBAL_SIS (CrewEnlisted) = EXPLORER_CREW_CAPACITY;
+	GLOBAL_SIS (FuelOnBoard) = EXPLORER_FUEL_CAPACITY;
+
+	InitQueue (&GLOBAL (built_ship_q),
+			MAX_BUILT_SHIPS, sizeof (SHIP_FRAGMENT));
+	InitQueue (&GLOBAL (npc_built_ship_q), MAX_SHIPS_PER_SIDE,
+			sizeof (SHIP_FRAGMENT));
+	InitQueue (&GLOBAL (ip_group_q), MAX_BATTLE_GROUPS,
+			sizeof (IP_GROUP));
+	InitQueue (&GLOBAL (encounter_q), MAX_ENCOUNTERS, sizeof (ENCOUNTER));
+
+	// DN 27FEB11 INITIALIZE BETA_NAOS FLAG 
+	SET_GAME_STATE (PLAYER_VISITED_BETA_NAOS, 0);
+	
+	// JMS: Starbase is available right from the start!
+	SET_GAME_STATE (STARBASE_AVAILABLE, 1);
+	// BW: Lander is fully shielded from the start
+	SET_GAME_STATE (LANDER_SHIELDS,
+			(1 << EARTHQUAKE_DISASTER) |
+			(1 << BIOLOGICAL_DISASTER) |
+			(1 << LIGHTNING_DISASTER) |
+			(1 << LAVASPOT_DISASTER));
+	
+	// JMS: Lander currently has "stronger" shot from the beginning. 
+	// Currently it does nothing else than enables killing the critters marked with INVULNERABLE_TO_BASIC_WEAPON.
+	SET_GAME_STATE (STRONGER_LANDER_SHOT, 1);
+	
+	SET_GAME_STATE (IMPROVED_LANDER_SHOT, 1);
+	SET_GAME_STATE (IMPROVED_LANDER_SPEED, 1);
+	
+	GLOBAL (CurrentActivity) = IN_INTERPLANETARY | START_INTERPLANETARY;
+
+	GLOBAL_SIS (ResUnits) = 6500;
+	GLOBAL (CrewCost) = 5;
+	GLOBAL (FuelCost) = 20;
+	GLOBAL (ModuleCost[PLANET_LANDER]) = 500 / MODULE_COST_SCALE;
+	GLOBAL (ModuleCost[FUSION_THRUSTER]) = 500 / MODULE_COST_SCALE;
+	GLOBAL (ModuleCost[TURNING_JETS]) = 500 / MODULE_COST_SCALE;
+	GLOBAL (ModuleCost[CREW_POD]) = 2000 / MODULE_COST_SCALE;
+	GLOBAL (ModuleCost[STORAGE_BAY]) = 750 / MODULE_COST_SCALE;
+	GLOBAL (ModuleCost[FUEL_TANK]) = 500 / MODULE_COST_SCALE;
+	GLOBAL (ModuleCost[DYNAMO_UNIT]) = 2000 / MODULE_COST_SCALE;
+	GLOBAL (ModuleCost[GUN_WEAPON]) = 2000 / MODULE_COST_SCALE;
+
+	GLOBAL_SIS (NumLanders) = 1;
+
+	utf8StringCopy (GLOBAL_SIS (ShipName), sizeof (GLOBAL_SIS (ShipName)),
+			GAME_STRING (NAMING_STRING_BASE + 2));
+	utf8StringCopy (GLOBAL_SIS (CommanderName),
+			sizeof (GLOBAL_SIS (CommanderName)),
+			GAME_STRING (NAMING_STRING_BASE + 3));
+
+	// BW: all NAFS ships available but no ship allocated by default
+	// JMS: Except Utwig. They're all pacifists now!
+	ActivateStarShip (ZOQFOTPIK_SHIP, SET_ALLIED);
+	ActivateStarShip (HUMAN_SHIP, SET_ALLIED);
+	ActivateStarShip (SYREEN_SHIP, SET_ALLIED);
+	ActivateStarShip (YEHAT_SHIP, SET_ALLIED);
+	ActivateStarShip (SHOFIXTI_SHIP, SET_ALLIED);
+	ActivateStarShip (CHMMR_SHIP, SET_ALLIED);
+	ActivateStarShip (SUPOX_SHIP, SET_ALLIED);
+	// ActivateStarShip (UTWIG_SHIP, SET_ALLIED);
+	ActivateStarShip (ORZ_SHIP, SET_ALLIED);
+	//	CloneShipFragment (HUMAN_SHIP, &GLOBAL (built_ship_q), 0);
+	
+	// JMS: Show human and Chmmr SoIs right from the start
+	ActivateStarShip (CHMMR_SHIP, SPHERE_TRACKING);
+	ActivateStarShip (HUMAN_SHIP, SPHERE_TRACKING);
+	
+	// JMS: Show where other known races' home planets are, not the whole SoIs.
+	ActivateStarShip (ORZ_SHIP, SPHERE_INITIAL);
+	ActivateStarShip (SHOFIXTI_SHIP, SPHERE_INITIAL);
+	ActivateStarShip (SPATHI_SHIP, SPHERE_INITIAL);
+	ActivateStarShip (SYREEN_SHIP, SPHERE_INITIAL);
+	ActivateStarShip (VUX_SHIP, SPHERE_INITIAL);
+	ActivateStarShip (YEHAT_SHIP, SPHERE_INITIAL);
+
+	// JMS: Start at Procyon
+	GLOBAL_SIS (log_x) = UNIVERSE_TO_LOGX (PROCYON_X);
+	GLOBAL_SIS (log_y) = UNIVERSE_TO_LOGY (PROCYON_Y);
+	CurStarDescPtr = 0;
+	GLOBAL (autopilot.x) = ~0;
+	GLOBAL (autopilot.y) = ~0;
+	
+	// JMS: Vary the possible location of the ones that left in hurry
+	SET_GAME_STATE(HINT_WORLD_LOCATION, ((COUNT)TFB_Random () % 3));
+	log_add (log_Debug, "Hint world location randomly set to %d.", GET_GAME_STATE(HINT_WORLD_LOCATION));
+
+	/* In case the program is exited before the full game is terminated,
+	 * make sure that the temporary files are deleted.
+	 * This can be removed if we make sure if the full game is terminated
+	 * before the game is exited.
+	 * The initedSIS variable is added so the uninit won't happen more
+	 * than once, as you can't remove the atexit function (when the full game
+	 * ends).
+	 */
+	initedGameStructs = TRUE;
+	atexit (UninitGameStructures);
+
+	return (TRUE);
+}
+#endif
 
 void
 FreeSC2Data (void)
