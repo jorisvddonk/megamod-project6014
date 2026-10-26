@@ -1,0 +1,226 @@
+/*
+ * p6014 compatibility layer — ActivateStarShip() and helpers.
+ *
+ * Ported from project6014/sc2/src/uqm/build.c. MegaMod replaced this API with
+ * AddEscortShips()/SetRaceAllied()/etc.; the p6014 campaign sources (planet
+ * generators, game events) still speak the old API, so we keep a campaign-local
+ * implementation instead of rewriting every call site.
+ */
+
+#include "compat.h"
+
+#include "../build.h"
+#include "../globdata.h"
+#include "../sis.h"
+#include "../setup.h"
+#include "libs/log.h"
+#include "libs/mathlib.h"
+
+/* RU price per ship, indexed by RACE_ID order (see races.h). */
+static const COUNT race_ship_cost[] =
+{
+	1600,	/* ARILOU_SHIP */
+	3000,	/* CHMMR_SHIP */
+	1100,	/* HUMAN_SHIP */
+	2300,	/* ORZ_SHIP */
+	2000,	/* PKUNK_SHIP */
+	 500,	/* SHOFIXTI_SHIP */
+	1800,	/* SPATHI_SHIP */
+	1600,	/* SUPOX_SHIP */
+	1000,	/* THRADDASH_SHIP */
+	2200,	/* UTWIG_SHIP */
+	1200,	/* VUX_SHIP */
+	2300,	/* YEHAT_SHIP */
+	3600,	/* MELNORME_SHIP */
+	1700,	/* DRUUGE_SHIP */
+	1000,	/* ILWRATH_SHIP */
+	2100,	/* MYCON_SHIP */
+	4400,	/* SLYLANDRO_SHIP */
+	 700,	/* UMGAH_SHIP */
+	3000,	/* URQUAN_SHIP */
+	 600,	/* ZOQFOTPIK_SHIP */
+	1300,	/* SYREEN_SHIP */
+	3000,	/* BLACK_URQUAN_SHIP */
+	1900,	/* ANDROSYNTH_SHIP */
+	2800,	/* CHENJESU_SHIP */
+	1800,	/* MMRNMHRM_SHIP */
+	2200,	/* BAUL_SHIP (p6014) */
+	1600,	/* FOONFOON_SHIP (p6014) */
+	2000,	/* LURG_SHIP (p6014) */
+	3000,	/* ISD_SHIP (p6014) */
+	3000,	/* SLYLANDRO_KOHRAH_SHIP (p6014) */
+	2300,	/* YEHAT_REBEL_SHIP */
+	   0	/* TRANSPORT_SHIP (p6014) */
+};
+
+COUNT
+ActivateStarShip (COUNT which_ship, SIZE state)
+{
+	HFLEETINFO hFleet;
+
+	hFleet = GetStarShipFromIndex (&GLOBAL (avail_race_q), which_ship);
+	if (!hFleet)
+		return 0;
+
+	switch (state)
+	{
+		case SPHERE_TRACKING:
+		case SPHERE_KNOWN:
+		case SPHERE_INITIAL:
+		{
+			FLEET_INFO *FleetPtr;
+
+			FleetPtr = LockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+			if (state == SPHERE_KNOWN)
+				which_ship = FleetPtr->known_strength;
+			else if (state == SPHERE_INITIAL)
+			{
+				FleetPtr->known_strength = -10;
+				FleetPtr->known_loc = FleetPtr->loc;
+			}
+			else if (FleetPtr->actual_strength == 0)
+			{
+				if (FleetPtr->allied_state == DEAD_GUY)
+					which_ship = 0;
+			}
+			else if (FleetPtr->known_strength <= 0
+					&& FleetPtr->actual_strength != INFINITE_RADIUS)
+			{
+				FleetPtr->known_strength = 1;
+				FleetPtr->known_loc = FleetPtr->loc;
+			}
+			UnlockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+			return which_ship;
+		}
+		case ESCORT_WORTH:
+		{
+			COUNT total = 0;
+			HSHIPFRAG hStarShip, hNextShip;
+
+			for (hStarShip = GetHeadLink (&GLOBAL (built_ship_q));
+					hStarShip; hStarShip = hNextShip)
+			{
+				SHIP_FRAGMENT *StarShipPtr;
+
+				StarShipPtr = LockShipFrag (&GLOBAL (built_ship_q), hStarShip);
+				hNextShip = _GetSuccLink (StarShipPtr);
+				if (StarShipPtr->race_id < ARRAY_SIZE (race_ship_cost))
+					total += race_ship_cost[StarShipPtr->race_id];
+				UnlockShipFrag (&GLOBAL (built_ship_q), hStarShip);
+			}
+			return total;
+		}
+		case ESCORTING_FLAGSHIP:
+		{
+			HSHIPFRAG hStarShip, hNextShip;
+
+			for (hStarShip = GetHeadLink (&GLOBAL (built_ship_q));
+					hStarShip; hStarShip = hNextShip)
+			{
+				BYTE ship_type;
+				SHIP_FRAGMENT *StarShipPtr;
+
+				StarShipPtr = LockShipFrag (&GLOBAL (built_ship_q), hStarShip);
+				hNextShip = _GetSuccLink (StarShipPtr);
+				ship_type = StarShipPtr->race_id;
+				UnlockShipFrag (&GLOBAL (built_ship_q), hStarShip);
+				if (ship_type == which_ship)
+					return 1;
+			}
+			return 0;
+		}
+		case FEASIBILITY_STUDY:
+			return (MAX_BUILT_SHIPS - CountLinks (&GLOBAL (built_ship_q)));
+		case CHECK_ALLIANCE:
+		{
+			UWORD flags;
+			FLEET_INFO *FleetPtr = LockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+			flags = FleetPtr->allied_state;
+			UnlockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+			return flags;
+		}
+		case SET_ALLIED:
+		case SET_NOT_ALLIED:
+		{
+			FLEET_INFO *FleetPtr = LockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+
+			if (FleetPtr->allied_state != DEAD_GUY)
+				FleetPtr->allied_state = (state == SET_ALLIED) ? GOOD_GUY : BAD_GUY;
+			UnlockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+			break;
+		}
+		case REMOVE_BUILT:
+		{
+			HSHIPFRAG hStarShip, hNextShip;
+			BOOLEAN ship_removed = FALSE;
+
+			for (hStarShip = GetHeadLink (&GLOBAL (built_ship_q));
+					hStarShip; hStarShip = hNextShip)
+			{
+				BOOLEAN remove_ship;
+				SHIP_FRAGMENT *StarShipPtr;
+
+				StarShipPtr = LockShipFrag (&GLOBAL (built_ship_q), hStarShip);
+				hNextShip = _GetSuccLink (StarShipPtr);
+				remove_ship = (StarShipPtr->race_id == which_ship);
+				UnlockShipFrag (&GLOBAL (built_ship_q), hStarShip);
+
+				if (remove_ship)
+				{
+					ship_removed = TRUE;
+					RemoveQueue (&GLOBAL (built_ship_q), hStarShip);
+					FreeShipFrag (&GLOBAL (built_ship_q), hStarShip);
+				}
+			}
+
+			if (ship_removed)
+				DeltaSISGauges (UNDEFINED_DELTA, UNDEFINED_DELTA, UNDEFINED_DELTA);
+			break;
+		}
+		default:
+		{
+			BYTE which_window;
+			COUNT i;
+
+			if (state <= 0)
+				break;
+
+			which_window = 0;
+			for (i = 0; i < (COUNT)state; i++)
+			{
+				HSHIPFRAG hStarShip;
+				HSHIPFRAG hOldShip;
+				SHIP_FRAGMENT *StarShipPtr;
+
+				hStarShip = CloneShipFragment (which_ship,
+						&GLOBAL (built_ship_q), 0);
+				if (!hStarShip)
+					break;
+
+				RemoveQueue (&GLOBAL (built_ship_q), hStarShip);
+
+				while ((hOldShip = GetStarShipFromIndex (&GLOBAL (built_ship_q),
+						which_window++)))
+				{
+					BYTE win_loc;
+
+					StarShipPtr = LockShipFrag (&GLOBAL (built_ship_q), hOldShip);
+					win_loc = StarShipPtr->index;
+					UnlockShipFrag (&GLOBAL (built_ship_q), hOldShip);
+					if (which_window <= win_loc)
+						break;
+				}
+
+				StarShipPtr = LockShipFrag (&GLOBAL (built_ship_q), hStarShip);
+				StarShipPtr->index = which_window - 1;
+				UnlockShipFrag (&GLOBAL (built_ship_q), hStarShip);
+
+				InsertQueue (&GLOBAL (built_ship_q), hStarShip, hOldShip);
+			}
+
+			DeltaSISGauges (UNDEFINED_DELTA, UNDEFINED_DELTA, UNDEFINED_DELTA);
+		}
+	}
+
+	return 0;
+}
