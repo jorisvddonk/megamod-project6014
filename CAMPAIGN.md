@@ -225,11 +225,13 @@ Swapping `restart.c` needs more content shims than expected: p6014 uses
 `FALLBACK_TO1X/2X/4X_FONT`, and the `resFactorWasChanged` global. Reverted for
 now; port it together with the content packaging pass.
 
-## Recent attempt: p6014 hyper.c
+## p6014 hyper.c (enabled)
 
-Swapping `hyper.c` needs a wider shim set first: p6014 hyperspace resource ids
-(`graphics.hyperholes`, `graphics.npcbubble`, `graphics.orzspace`, their color
-tables), fixed quasispace endpoint tables (`QUASISPACE_PORTALS_HYPERSPACE_ENDPOINTS`),
-`ARILOU_SPACE_X/Y`, and the p6014 `hyperspacesuns` frame global owned by
-`setup.c`. Reverted for now; this belongs with the plot/seeding replacement.
+`hyper.c` is now p6014 code in campaign builds. Prerequisites imported:
+hyperspace/nav resource ids (`hyperholes`, `hypersuns`, `npcbubble`,
+`orzspace`, `orzspaceportal`, `segue_orzspaceportal`, quasispace/orzspace
+colortables), the fixed quasispace endpoint table, `ARILOU_SPACE_X/Y`, and a
+campaign `hyperspacesuns` frame loaded in `init.c`. MegaMod's plot-seeding
+`EraseRadar` is replaced by the p6014 behaviour.
+
 
