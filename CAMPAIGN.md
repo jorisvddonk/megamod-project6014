@@ -210,7 +210,9 @@ Still MegaMod-side in campaign builds (next work):
 - `starmap.c` plot/seeding/quasispace/war-era code (aliases keep it compiling;
   behaviour must be replaced with p6014 fixed placements)
 - `build.c`, `globdata.c`, `hyper.c`, `save.c`/`load.c`
-- `encount.c` (p6014 ENCOUNTER extras are already added behind the flag)
+- ~~`encount.c`~~ done (p6014 envelope/encounter logic enabled)
+- `globdata.c` (needs real porting: p6014 uses the legacy `GAME_STATE.GameState[]`
+  byte array and older SIS fields; must be adapted to the bitmap-based state)
 - generators `genshocrash`, `genhint1`, `genhint2` (old planet API)
 - the ~150 p6014 story states and p6014 `InitProps` equivalent
 
