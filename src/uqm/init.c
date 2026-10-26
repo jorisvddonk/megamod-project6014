@@ -122,6 +122,13 @@ InitSpace (void)
 			&& LOBYTE (GLOBAL (CurrentActivity)) <= IN_ENCOUNTER)
 			|| optRequiresReload)
 	{
+#ifdef P6014_CAMPAIGN
+		{
+			extern FRAME hyperspacesuns;
+			hyperspacesuns = CaptureDrawable (
+					LoadGraphic ("graphics.hypersuns"));
+		}
+#endif
 		stars_in_space = CaptureDrawable (
 				LoadGraphic (STAR_MASK_PMAP_ANIM));
 		if (stars_in_space == NULL)
@@ -177,6 +184,12 @@ UninitSpace (void)
 
 		DestroyDrawable (ReleaseDrawable (stars_in_space));
 		stars_in_space = 0;
+#ifdef P6014_CAMPAIGN
+		{
+			extern FRAME hyperspacesuns;
+			hyperspacesuns = 0;
+		}
+#endif
 
 		DestroyDrawable (ReleaseDrawable (scenery));
 		scenery = 0;
