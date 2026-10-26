@@ -251,3 +251,13 @@ p6014 4x ship art (61 ids). It boots the campaign build cleanly with no
 undefined p6014 resources. Remaining polish: p6014 2x/4x *non-ship* HD content
 and voice packs.
 
+## Runtime validation status
+
+Starting a new game (windowed, `--skipintro`, assembled content dir) reaches
+gameplay without crashing, but emits many `Non-existent image to
+TFB_Prim_Stamp()` warnings: p6014 presentation resources (UI/newgame/star map
+art) are missing from the merged content overlay. Next step is to identify
+those ids from the log and extend `tools/assemble-campaign-content.py` (or
+prefer p6014 1x art for the campaign UI). Save/load and battle validation
+still need an interactive session.
+
