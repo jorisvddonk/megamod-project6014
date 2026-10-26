@@ -253,9 +253,13 @@ and voice packs.
 
 ## Runtime validation status
 
-Starting a new game (windowed, `--skipintro`, assembled content dir) reaches
-gameplay without crashing, but emits many `Non-existent image to
-TFB_Prim_Stamp()` warnings. No `undefined resource` lines accompany them, so
+**Verified live (SD):** campaign main menu (v0.2.1), p6014 intro slides, new
+game starting at Procyon with the p6014 loadout, and the p6014 starmap with
+Spathi/Ur-Quan/Yehat SOIs. Screenshots pushed to the feed.
+
+In HD the menu renders black with the current overlay (p6014 1x menu art vs
+MegaMod HD) — the remaining art issue. New game also emits many
+`Non-existent image to TFB_Prim_Stamp()` warnings. No `undefined resource` lines accompany them, so
 the resource ids resolve but frame images are null. Instrumentation showed
 the failing frames' parent drawables are not among `LoadGraphicInstance`
 resources (they are created/derived drawables, not loaded indices), and
@@ -264,6 +268,7 @@ reduced warnings from 761 to 562. Remaining warnings are index-0 frames of
 several derived drawables — next step is to trace `CreateDrawable`/mask
 creation in the p6014 galaxy/hyper paths vs what MegaMod's init provides.
 Save/load and battle validation still need an interactive session.
+
 
 
 
