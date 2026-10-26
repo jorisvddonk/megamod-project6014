@@ -1043,11 +1043,13 @@ upgradeSwitch (int upgrade, int val)
 void
 loadGameCheats (void)
 {
+#ifndef P6014_CAMPAIGN
 	if (EXTENDED && !StarSeed)
 	{
 		plot_map[MELNORME0_DEFINED].star->Type =
 				MAKE_STAR (SUPER_GIANT_STAR, ORANGE_BODY, -1);
 	}
+#endif
 
 	if(optInfiniteRU)
 		oldRU = GlobData.SIS_state.ResUnits;
