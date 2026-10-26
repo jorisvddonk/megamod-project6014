@@ -74,3 +74,57 @@ the bridge until the campaign's own content packaging exists.
 - Story prerequisites: `syreenbase`, `syreenhome`, `yehatpkunk` comms enabled
   with adapted MegaMod build APIs; two story states appended.
 - Next: phase 1 (star map + planets).
+
+## Phase 1 findings (star map + planets)
+
+Scoping the star-map swap surfaced the real dependency chain. Data to port from
+`project6014/sc2/src/uqm` (the archive tree is the source of truth; do not
+vendor copies into this repo):
+
+| p6014 file | replaces | notes |
+|---|---|---|
+| `plandata.c` | `src/uqm/plandata.c` | different `starmap_array` (503 vs 502 stars, no two coordinates equal), no `constell_array` |
+| `encount.h` star enum | `src/uqm/gendef.h` enum | 53 vs 70 entries; common names keep the same relative order, values diverge after the Melnorme block |
+| `gendef.c` | `src/uqm/gendef.c` | different system index -> generator dispatch |
+| `planets/generate/gen{lurg,shocrash,shofixticolony,slaverace,hint1,hint2,orzspaceportal}.c` | new | extra systems; use `ActivateStarShip`, `SPHERE_TRACKING`, `InitCommunication` and p6014-only states |
+| `starmap.c` | `src/uqm/starmap.c` | p6014 only has `FindStar` + `GetClusterName`; MegaMod's file carries the whole plot/seeding/quasispace/war-era machinery |
+
+Hard blockers discovered:
+
+- MegaMod's `starmap.c` plot layer (`plot_map[NUM_PLOTS]`, `InitPlot`,
+  `SeedStarmap`, `SeedPlot`, `portalmap_array`, `PlotIdMap`) is keyed to
+  MegaMod's star ids and constellation data. p6014 has none of it, so the
+  campaign build cannot keep that file as-is: the callers (`hyper.c`,
+  `galaxy.c`, `build.c` seeding, `globdata.c`, `gameev.c`) have to switch to
+  p6014 behaviour too. This is the bulk of the campaign-layer swap.
+- 27 MegaMod-only star ids are referenced from 5-8 engine files each
+  (`ARILOU_DEFINED`, `RAINBOW0..9`, `URQUAN0..2`, `KOHRAH0..2`,
+  `MOTHER_ARK_DEFINED`, `ZOO_*`, `ALGOLITES_DEFINED`,
+  `SPATHI_MONUMENT_DEFINED`, `EXCAVATION_SITE_DEFINED`,
+  `DESTROYED_STARBASE_DEFINED`). All of those references must be guarded or
+  remapped for the p6014 build.
+- p6014-only systems (`LURG_DEFINED`, `SHOFIXTI_CRASH_SITE_DEFINED`,
+  `SHOFIXTI_COLONY_DEFINED`, `SLAVERACE_DEFINED`, `MELNORME_HOME_DEFINED`,
+  `ORZ_SPACE_PORTAL_DEFINED`, `HINT_DEFINED`, `HINT2_DEFINED`,
+  `RAINBOW_DEFINED`, `RAINBOW_KNOWN_DEFINED`) need their story/state
+  dependencies, which is phase 2.
+- p6014 has no `constell_array`; `restart.c`'s constel assignment needs a
+  campaign guard (point it at an empty array).
+
+Practical consequence: phase 1 is not a self-contained file swap; it lands
+together with the story layer because `hyper.c`, `build.c`, `galaxy.c` and
+`gameev.c` are entangled with the plot/seeding API. The campaign build will be
+developed by replacing those files as a group and keeping `P6014_CAMPAIGN`
+opt-in until it compiles and boots, so the default MegaMod build stays green.
+
+### Suggested execution order
+
+1. Add the campaign enum + `plandata.c` + a stub `starmap.c` that provides the
+   functions the swapped callers need (`FindStar`, `GetClusterName`, and no-op
+   plot/portal APIs), so the rest of the engine can link.
+2. Swap `gendef`, the 7 generators and the campaign versions of
+   `hyper.c`/`galaxy.c`/`build.c`/`gameev.c`, guarding MegaMod-only ids.
+3. Add the p6014 states used by those files (append to the enum, bump the
+   save-state revision), and the p6014 `InitProps` equivalent.
+4. Boot the campaign build against the p6014 content directory and validate
+   the starmap, Sol, and one new system (e.g. Lurg) before touching comms.
