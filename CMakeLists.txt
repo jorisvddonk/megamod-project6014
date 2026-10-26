@@ -403,6 +403,8 @@ if (UQM_DEBUG AND NOT ANDROID)
 endif ()
 
 if (P6014_CAMPAIGN)
+	target_include_directories (UrQuanMasters PRIVATE
+			${CMAKE_SOURCE_DIR}/src/uqm)
 	if (UQM_DEBUG AND NOT ANDROID)
 		set_target_properties (UrQuanMasters PROPERTIES OUTPUT_NAME
 				"Project6014Debug")
