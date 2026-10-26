@@ -28,6 +28,13 @@ extern "C" {
 #define FEASIBILITY_STUDY   -8
 #define SPHERE_INITIAL      -9
 
+/* RU ship cost table indexed by RACE_ID (p6014 values). */
+#define RACE_SHIP_COST \
+	1600, 3000, 1100, 2300, 2000, 500, 1800, 1600, 1000, 2200, \
+	1200, 2300, 3600, 1700, 1000, 2100, 4400, 700, 3000, 600, \
+	1300, 3000, 1900, 2800, 1800, 2200, 1600, 2000, 3000, 3000, \
+	2300, 0
+
 #ifndef RES_CASE
 #define RES_CASE(a,b,c) (RESOLUTION_FACTOR == 0 ? (a) : (RESOLUTION_FACTOR == 1 ? (b) : (c)))
 #endif

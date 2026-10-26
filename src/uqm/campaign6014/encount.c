@@ -34,6 +34,9 @@
 #include "gameopt.h"
 #include "gamestr.h"
 #include "globdata.h"
+#include "campaign6014/compat.h"
+
+#define SEGUE_ORZSPACEPORTAL_ANIM "graphics.segue_orzspaceportal"
 #include "sis.h" // for DrawStatusMessage(), SetStatusMessageMode()
 #include "init.h"
 #include "pickship.h"
@@ -82,9 +85,7 @@ DoSelectAction (MENU_STATE *pMS)
 				if (!GameOptions ())
 					return FALSE;
 				DrawMenuStateStrings (PM_CONVERSE, pMS->CurState);
-				LockMutex (GraphicsLock);
-				SetFlashRect (SFR_MENU_3DO);
-				UnlockMutex (GraphicsLock);
+				SetFlashRect (SFR_MENU_3DO, FALSE);
 				break;
 			default:
 				printf ("Unknown option: %d\n", pMS->CurState);
@@ -276,7 +277,6 @@ InitEncounter (void)
 	extern FRAME planet[];
 	MUSIC_REF MR;
 
-	LockMutex (GraphicsLock);
 
 	SetContext (SpaceContext);
 	SetContextFont (TinyFont);
@@ -284,11 +284,9 @@ InitEncounter (void)
 	MR = LoadMusic (REDALERT_MUSIC);
 	PlayMusic (MR, FALSE, 1);
 	SegueFrame = CaptureDrawable (LoadGraphic (SEGUE_PMAP_ANIM));
-	UnlockMutex (GraphicsLock);
 	WaitForSoundEnd (TFBSOUND_WAIT_ALL);
 	StopMusic ();
 	DestroyMusic (MR);
-	LockMutex (GraphicsLock);
 	s.origin.x = s.origin.y = 0;
 
 	SetTransitionSource (NULL);
@@ -430,7 +428,6 @@ InitEncounter (void)
 	DestroyDrawable (ReleaseDrawable (SegueFrame));
 	ScreenTransition (3, NULL);
 
-	UnlockMutex (GraphicsLock);
 
 	{
 		MENU_STATE MenuState;
@@ -439,15 +436,11 @@ InitEncounter (void)
 		MenuState.Initialized = FALSE;
 
 		DrawMenuStateStrings (PM_CONVERSE, MenuState.CurState = HAIL);
-		LockMutex (GraphicsLock);
-		SetFlashRect (SFR_MENU_3DO);
-		UnlockMutex (GraphicsLock);
+		SetFlashRect (SFR_MENU_3DO, FALSE);
 
 		DoInput (&MenuState, TRUE);
 
-		LockMutex (GraphicsLock);
-		SetFlashRect (NULL);
-		UnlockMutex (GraphicsLock);
+		SetFlashRect (NULL, FALSE);
 
 		return (MenuState.CurState);
 	}
@@ -488,10 +481,8 @@ DrawFadeText (const UNICODE *str1, const UNICODE *str2, BOOLEAN fade_in, RECT *p
 	{
 		for (i = 0; i < (SIZE) NUM_FADES; ++i)
 		{
-			UnlockMutex (GraphicsLock);
 			if (AnyButtonPress (TRUE))
 				i = NUM_FADES - 1;
-			LockMutex (GraphicsLock);
 
 			SetContextForeGroundColor (fade_cycle[i]);
 			font_DrawText (&t1);
@@ -504,10 +495,8 @@ DrawFadeText (const UNICODE *str1, const UNICODE *str2, BOOLEAN fade_in, RECT *p
 	{
 		for (i = NUM_FADES - 1; i >= 0; --i)
 		{
-			UnlockMutex (GraphicsLock);
 			if (AnyButtonPress (TRUE))
 				i = 0;
-			LockMutex (GraphicsLock);
 
 			SetContextForeGroundColor (fade_cycle[i]);
 			font_DrawText (&t1);
@@ -534,7 +523,6 @@ UninitEncounter (void)
 
 	ships_killed = 0;
 
-	LockMutex (GraphicsLock);
 	free_gravity_well ();
 
 	if ((GLOBAL (CurrentActivity) & (CHECK_ABORT | CHECK_LOAD))
@@ -765,10 +753,8 @@ UninitEncounter (void)
 								TimeCount Time = GetTimeCounter ();
 								for (j = 0; j < NUM_SHIP_FADES; ++j)
 								{
-									UnlockMutex (GraphicsLock);
 									Sleepy = (BOOLEAN)!AnyButtonPress (TRUE) &&
 											!(GLOBAL (CurrentActivity) & CHECK_ABORT);
-									LockMutex (GraphicsLock);
 									if (!Sleepy)
 										break;
 
@@ -801,9 +787,7 @@ UninitEncounter (void)
 			DestroyDrawable (ReleaseDrawable (s.frame));
 #endif /* NEVER */
 
-			UnlockMutex (GraphicsLock);
 			WaitForAnyButton (TRUE, ONE_SECOND * 3, FALSE);
-			LockMutex (GraphicsLock);
 			if (!CurrentInputState.key[PlayerControls[0]][KEY_ESCAPE])
 			{
 				DrawFadeText (str1, str2, FALSE, &scavenge_r);
@@ -833,9 +817,7 @@ UninitEncounter (void)
 						DrawStamp (&saveMetallicFrame);
 					
 					DrawFadeText (str1, str2, TRUE, &scavenge_r);
-					UnlockMutex (GraphicsLock);
 					WaitForAnyButton (TRUE, ONE_SECOND * 2, FALSE);
-					LockMutex (GraphicsLock);
 					if (!CurrentInputState.key[PlayerControls[0]][KEY_ESCAPE])
 						DrawFadeText (str1, str2, FALSE, &scavenge_r);
 					
@@ -858,7 +840,6 @@ UninitEncounter (void)
 		}
 	}
 ExitUninitEncounter:
-	UnlockMutex (GraphicsLock);
 
 	return (ships_killed);
 }
@@ -870,7 +851,6 @@ EncounterBattle (void)
 	extern UWORD nth_frame;
 	InputContext *savedPlayerInput = NULL;
 
-	LockMutex (GraphicsLock);
 
 	SET_GAME_STATE (BATTLE_SEGUE, 1);
 
@@ -909,9 +889,7 @@ EncounterBattle (void)
 
 	GameSounds = CaptureSound (LoadSound (GAME_SOUNDS));
 
-	UnlockMutex (GraphicsLock);
 	Battle (NULL);
-	LockMutex (GraphicsLock);
 
 	DestroySound (ReleaseSound (GameSounds));
 	GameSounds = 0;
@@ -935,6 +913,25 @@ EncounterBattle (void)
 
 	GLOBAL (CurrentActivity) = OldActivity;
 
-	UnlockMutex (GraphicsLock);
 }
 
+
+
+/* MegaMod helper: pick the hyperspace battle planet type (used by hyper.c). */
+void
+SetBattlePlanet (void)
+{
+	BYTE selector;
+
+	selector = (BYTE)((COUNT)TFB_Random () % NUMBER_OF_PLANET_TYPES);
+
+	if (EXTENDED && (selector == RAINBOW_WORLD || selector == SHATTERED_WORLD))
+	{
+		if (selector == RAINBOW_WORLD)
+			selector--;
+		if (selector == SHATTERED_WORLD)
+			selector++;
+	}
+
+	SET_GAME_STATE (BATTLE_PLANET, selector);
+}
