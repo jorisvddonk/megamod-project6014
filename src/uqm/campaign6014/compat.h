@@ -28,6 +28,10 @@ extern "C" {
 #define FEASIBILITY_STUDY   -8
 #define SPHERE_INITIAL      -9
 
+#ifndef RES_CASE
+#define RES_CASE(a,b,c) (RESOLUTION_FACTOR == 0 ? (a) : (RESOLUTION_FACTOR == 1 ? (b) : (c)))
+#endif
+
 /* p6014 Sol coordinates (from project6014 hyper.h) */
 #define SOL_X  6752
 #define SOL_Y  7450

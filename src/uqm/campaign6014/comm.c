@@ -34,6 +34,8 @@
 //#include "libs/graphics/gfxintrn.h"
 //#include "libs/graphics/gfx_common.h"
 #include "comm.h"
+#include "save.h"
+#include "campaign6014/compat.h"
 
 #include "build.h"
 #include "commanim.h"
@@ -46,7 +48,7 @@
 #include "endian_uqm.h"
 #include "gamestr.h"
 #include "options.h"
-#include "load.h"
+
 #include "oscill.h"
 #include "settings.h"
 #include "setup.h"
@@ -770,13 +772,11 @@ DoTalkSegue (TALKING_STATE *pTS)
 		CheckSubtitles ();
 	}
 
-	LockMutex (GraphicsLock);
 	// XXX: When seeking, all animations (talking and ambient) stop
 	// progressing. This is an original 3DO behavior, and I see no
 	// reason why the animations cannot continue while seeking.
 	UpdateAnimations (pTS->seeking);
 	UpdateSpeechGraphics ();
-	UnlockMutex (GraphicsLock);
 
 	curTrack = PlayingTrack ();
 	pTS->ended = !pTS->seeking && !curTrack;
@@ -791,9 +791,7 @@ DoTalkSegue (TALKING_STATE *pTS)
 static void
 runCommAnimFrame (void)
 {
-	LockMutex (GraphicsLock);
 	UpdateCommGraphics ();
-	UnlockMutex (GraphicsLock);
 	SleepThread (COMM_ANIM_RATE);
 }
 
@@ -902,7 +900,6 @@ AlienTalkSegue (COUNT wait_track)
 	if (!pCurInputState->Initialized)
 	{
 		InitSpeechGraphics ();
-		LockMutex (GraphicsLock);
 		SetColorMap (GetColorMapAddress (CommData.AlienColorMap));
 		SetContext (AnimContext);
 		
@@ -912,7 +909,6 @@ AlienTalkSegue (COUNT wait_track)
 		
 		UpdateSpeechGraphics ();
 		CommIntroTransition ();
-		UnlockMutex (GraphicsLock);
 		
 		pCurInputState->Initialized = TRUE;
 
@@ -1018,7 +1014,6 @@ DoConvSummary (SUMMARY_STATE *pSS)
 		r.extent.width = SIS_SCREEN_WIDTH;
 		r.extent.height = SLIDER_Y; //SIS_SCREEN_HEIGHT - SLIDER_Y - SLIDER_HEIGHT + (2 << RESOLUTION_FACTOR) + 16 * RESOLUTION_FACTOR; // JMS_GFX
 
-		LockMutex (GraphicsLock);
 		SetContext (AnimContext);
 		SetContextForeGroundColor (COMM_HISTORY_BACKGROUND_COLOR);
 		DrawFilledRectangle (&r);
@@ -1091,7 +1086,6 @@ DoConvSummary (SUMMARY_STATE *pSS)
 			font_DrawText (&mt);
 		}
 
-		UnlockMutex (GraphicsLock);
 
 		pSS->PrintNext = FALSE;
 	}
@@ -1119,9 +1113,7 @@ SelectResponse (ENCOUNTER_STATE *pES)
 			&pES->response_list[pES->cur_response].response_text;
 	utf8StringCopy (pES->phrase_buf, sizeof pES->phrase_buf,
 			response_text->pStr);
-	LockMutex (GraphicsLock);
 	FeedbackPlayerPhrase (pES->phrase_buf);
-	UnlockMutex (GraphicsLock);
 	StopTrack ();
 	ClearSubtitles ();
 	SetSliderImage (SetAbsFrameIndex (ActivityFrame, 2));
@@ -1140,29 +1132,23 @@ SelectConversationSummary (ENCOUNTER_STATE *pES)
 {
 	SUMMARY_STATE SummaryState;
 	
-	LockMutex (GraphicsLock);
 	if (pES)
 		FeedbackPlayerPhrase (pES->phrase_buf);
-	UnlockMutex (GraphicsLock);
 
 	SummaryState.Initialized = FALSE;
 	DoConvSummary (&SummaryState);
 
-	LockMutex (GraphicsLock);
 	if (pES)
 		RefreshResponses (pES);
 	clear_subtitles = TRUE;
-	UnlockMutex (GraphicsLock);
 }
 
 static void
 SelectReplay (ENCOUNTER_STATE *pES)
 {
 	FadeMusic (BACKGROUND_VOL, ONE_SECOND);
-	LockMutex (GraphicsLock);
 	if (pES)
 		FeedbackPlayerPhrase (pES->phrase_buf);
-	UnlockMutex (GraphicsLock);
 
 	TalkSegue (0);
 }
@@ -1175,9 +1161,7 @@ PlayerResponseInput (ENCOUNTER_STATE *pES)
 	if (pES->top_response == (BYTE)~0)
 	{
 		pES->top_response = 0;
-		LockMutex (GraphicsLock);
 		RefreshResponses (pES);
-		UnlockMutex (GraphicsLock);
 	}
 
 	if (PulsedInputState.menu[KEY_MENU_SELECT])
@@ -1198,9 +1182,7 @@ PlayerResponseInput (ENCOUNTER_STATE *pES)
 
 			if (!(GLOBAL (CurrentActivity) & CHECK_ABORT))
 			{
-				LockMutex (GraphicsLock);
 				RefreshResponses (pES);
-				UnlockMutex (GraphicsLock);
 				FadeMusic (FOREGROUND_VOL, ONE_SECOND);
 			}
 		}
@@ -1214,7 +1196,6 @@ PlayerResponseInput (ENCOUNTER_STATE *pES)
 		{
 			COORD y;
 
-			LockMutex (GraphicsLock);
 			BatchGraphics ();
 			add_text (-2, &pES->response_list[pES->cur_response].response_text);
 
@@ -1234,12 +1215,9 @@ PlayerResponseInput (ENCOUNTER_STATE *pES)
 			}
 			RefreshResponses (pES);
 			UnbatchGraphics ();
-			UnlockMutex (GraphicsLock);
 		}
 
-		LockMutex (GraphicsLock);
 		UpdateCommGraphics ();
-		UnlockMutex (GraphicsLock);
 
 		SleepThreadUntil (pES->NextTime);
 		pES->NextTime = GetTimeCounter () + COMM_ANIM_RATE;
@@ -1279,9 +1257,7 @@ DoLastReplay (LAST_REPLAY_STATE *pLRS)
 		pLRS->TimeOut = FadeMusic (0, ONE_SECOND * 2) + ONE_SECOND / 60;
 	}
 
-	LockMutex (GraphicsLock);
 	UpdateCommGraphics ();
-	UnlockMutex (GraphicsLock);
 	
 	SleepThreadUntil (pLRS->NextTime);
 	pLRS->NextTime = GetTimeCounter () + COMM_ANIM_RATE;
@@ -1320,11 +1296,9 @@ DoCommunication (ENCOUNTER_STATE *pES)
 		return TRUE;
 	}
 
-	LockMutex (GraphicsLock);
 	SetContext (SpaceContext);
 	DestroyContext (AnimContext);
 	AnimContext = NULL;
-	UnlockMutex (GraphicsLock);
 
 	FlushColorXForms ();
 	ClearSubtitles ();
@@ -1410,9 +1384,8 @@ HailAlien (void)
 	CommData.AlienFont = LoadFont (CommData.AlienFontRes);
 	CommData.AlienColorMap = CaptureColorMap (
 			LoadColorMap (CommData.AlienColorMapRes));
-	if ((CommData.AlienSongFlags & LDASF_USE_ALTERNATE)
-			&& CommData.AlienAltSongRes)
-		SongRef = LoadMusic (CommData.AlienAltSongRes);
+	if (CommData.AltRes.AlienSongRes)
+		SongRef = LoadMusic (CommData.AltRes.AlienSongRes);
 	if (SongRef)
 		CommData.AlienSong = SongRef;
 	else
@@ -1422,24 +1395,12 @@ HailAlien (void)
 	  CommData.ConversationPhrases = CaptureStringTable (
 	  		LoadStringTable (CommData.ConversationPhrasesRes));
 
-	// BW: choose the features for the captain
-	// When available, EncounterGroup is used as a seed
-	// so that the same ship always gets the same captain
-	if(LOBYTE (GLOBAL (CurrentActivity)) == IN_INTERPLANETARY)
-		tmpseed = TFB_SeedRandom(EncounterGroup);
-	for (i = 0 ; i < CommData.NumFeatures ; i++)
-		{
-			CommData.AlienFeatureChoice[i] = CommData.AlienFeatureArray[i].StartIndex;
-			CommData.AlienFeatureChoice[i] += (COUNT)TFB_Random () % CommData.AlienFeatureArray[i].NumFrames ;
-		}
-	if(LOBYTE (GLOBAL (CurrentActivity)) == IN_INTERPLANETARY)
 		TFB_SeedRandom(tmpseed);
 	
 	
 	SubtitleText.baseline = CommData.AlienTextBaseline;
 	SubtitleText.align = CommData.AlienTextAlign;
 
-	LockMutex (GraphicsLock);
 
 	// init subtitle cache context
 	TextCacheContext = CreateContext ("TextCacheContext");
@@ -1507,7 +1468,6 @@ HailAlien (void)
 		DrawSISComWindow ();
 	}
 
-	UnlockMutex (GraphicsLock);
 
 	LastActivity |= CHECK_LOAD; /* prevent spurious input */
 	(*CommData.init_encounter_func) ();
@@ -1516,10 +1476,8 @@ HailAlien (void)
 		(*CommData.post_encounter_func) ();
 	(*CommData.uninit_encounter_func) ();
 
-	LockMutex (GraphicsLock);
 	SetContext (SpaceContext);
 	SetContextFont (OldFont);
-	UnlockMutex (GraphicsLock);
 
   if (CommData.ConversationPhrases != NULL)
   	DestroyStringTable (ReleaseStringTable (CommData.ConversationPhrases));
@@ -1559,7 +1517,6 @@ InitCommunication (CONVERSATION which_comm)
 		return 0;
 #endif
 	
-	LockMutex (GraphicsLock);
 
 	if (LastActivity & CHECK_LOAD)
 	{
@@ -1585,7 +1542,6 @@ InitCommunication (CONVERSATION which_comm)
 		}
 	}
 
-	UnlockMutex (GraphicsLock);
 
 	if (which_comm == TRANSPORT_CONVERSATION)
 	{
@@ -1895,3 +1851,105 @@ EnableTalkingAnim (BOOLEAN enable)
 	else
 		CommData.AlienTalkDesc.AnimFlags |= PAUSE_TALKING;
 }
+
+
+/*
+ * MegaMod's subtitle-locked talking animation is not part of the p6014 comm
+ * engine; provide a no-op for the shared conversation callers.
+ */
+void
+BlockTalkingAnim (COUNT trackStart, COUNT trackEnd)
+{
+	(void)trackStart;
+	(void)trackEnd;
+}
+
+
+/*
+ * Custom per-sentence text baselines (MegaMod feature used by the Syreen comm
+ * module). p6014's comm.c predates it; keep the API so shared comm modules
+ * link. The list is maintained but not yet applied to sentence baselines.
+ */
+typedef struct custom_baseline
+{
+	COUNT index;
+	POINT baseline;
+	TEXT_ALIGN align;
+	struct custom_baseline *next;
+} CUSTOM_BASELINE;
+
+static CUSTOM_BASELINE *head_node;
+static CUSTOM_BASELINE *cur_node;
+
+void
+SetCustomBaseLine (COUNT sentence, POINT bl, TEXT_ALIGN align)
+{
+	CUSTOM_BASELINE *cur, *sPtr;
+
+	cur = HCalloc (sizeof (*cur));
+	cur->index = sentence;
+	cur->baseline.x = RES_SCALE (bl.x);
+	cur->baseline.y = RES_SCALE (bl.y);
+	cur->align = align;
+
+	if (head_node == NULL)
+		head_node = cur;
+	else
+	{
+		sPtr = head_node;
+		while (sPtr->next != NULL)
+			sPtr = sPtr->next;
+		sPtr->next = cur;
+	}
+}
+
+void
+FlushCustomBaseLine (void)
+{
+	CUSTOM_BASELINE *cur, *next;
+
+	if (head_node == NULL)
+		return;
+
+	cur = head_node;
+	while (cur != NULL)
+	{
+		next = cur->next;
+		HFree (cur);
+		cur = next;
+	}
+	head_node = NULL;
+	cur_node = NULL;
+}
+
+
+/* MegaMod helper used by comm modules to repaint the SIS comm window. */
+void
+RedrawSISComWindow (void)
+{
+	DrawSISComWindow ();
+}
+
+
+/* MegaMod comm darkening (used by Syreen comm); no-op in the p6014 engine. */
+void
+SetCommDarkMode (BOOLEAN dark)
+{
+	(void)dark;
+}
+
+
+/* MegaMod comm animation/subtitle tick; p6014's comm loop updates these itself. */
+void
+UpdateDuty (BOOLEAN talk)
+{
+	(void)talk;
+}
+
+
+/* MegaMod alternate-resource flags (per-conversation alt art/music). */
+BYTE altResFlags = 0;
+
+
+/* MegaMod comm-window lock flag (used by shared comm modules). */
+BOOLEAN cwLock = FALSE;

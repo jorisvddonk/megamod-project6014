@@ -75,6 +75,12 @@ struct encounter
 			// See ENCOUNTER.flags above
 	POINT loc_pt;
 
+#ifdef P6014_CAMPAIGN
+	/* p6014 campaign extras (hyperspace spoor fields + star descriptor) */
+	POINT destination_pt;
+	POINT home_pt;
+	STAR_DESC SD;
+#endif
 	BRIEF_SHIP_INFO ShipList[MAX_HYPER_SHIPS];
 			// Only the crew_level member is currently used
 
