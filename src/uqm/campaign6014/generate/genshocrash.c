@@ -23,7 +23,8 @@
 #include "encount.h"
 #include "globdata.h"
 #include "campaign6014/compat.h"
-#include "comm.h"
+#define PRECURSOR_BATTLESHIP_MASK_PMAP_ANIM "graphics.precbattleship"
+#define SHOFIXTI_CRASH_SITE_STRTAB "text.shocrashsite"
 #include "comm.h"
 #include "ipdisp.h"
 #include "planets/lander.h"
@@ -43,8 +44,8 @@ static bool GenerateShofixtiCrashSite_generateMoons (SOLARSYS_STATE *solarSys,
 		PLANET_DESC *planet);
 static bool GenerateShofixtiCrashSite_generateOrbital (SOLARSYS_STATE *solarSys,
 		PLANET_DESC *world);
-static bool GenerateShofixtiCrashSite_generateEnergy (SOLARSYS_STATE *solarSys,
-		PLANET_DESC *world, COUNT *whichNode);
+static COUNT GenerateShofixtiCrashSite_generateEnergy (const SOLARSYS_STATE *solarSys,
+		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info);
 
 
 const GenerateFunctions generateShofixtiCrashSiteFunctions = {
@@ -222,40 +223,32 @@ GenerateShofixtiCrashSite_generateOrbital (SOLARSYS_STATE *solarSys,
 }
 
 
-static bool
-GenerateShofixtiCrashSite_generateEnergy (SOLARSYS_STATE *solarSys,
-		PLANET_DESC *world, COUNT *whichNode)
+static COUNT
+GenerateShofixtiCrashSite_generateEnergy (const SOLARSYS_STATE *solarSys,
+		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info)
 {
-	DWORD rand_val, old_rand;
-
-	if (matchWorld(solarSys, world, 2, MATCH_PLANET)
-	    && (GET_GAME_STATE (WHICH_SHIP_PLAYER_HAS) != PRECURSOR_BATTLESHIP) )
+	if (matchWorld (solarSys, world, 2, MATCH_PLANET)
+			&& GET_GAME_STATE (WHICH_SHIP_PLAYER_HAS) != PRECURSOR_BATTLESHIP)
 	{
-		old_rand = TFB_SeedRandom (solarSys->SysInfo.PlanetInfo.ScanSeed[ENERGY_SCAN]);
-		rand_val = TFB_Random ();
-		
-		solarSys->SysInfo.PlanetInfo.CurPt.x = 187 << RESOLUTION_FACTOR;
-		solarSys->SysInfo.PlanetInfo.CurPt.y = MAP_HEIGHT - (16 << RESOLUTION_FACTOR);
-		solarSys->SysInfo.PlanetInfo.CurDensity = 0;
-		solarSys->SysInfo.PlanetInfo.CurType = 0; // JMS: Fake picking the blip up upon finding...
-		
-		solarSys->CurNode = 1;
-		
-		// ... which allows us to use this retrieve switch to make things happen
-		if (solarSys->SysInfo.PlanetInfo.ScanRetrieveMask[ENERGY_SCAN] & (1L << 0))
+		DWORD old_rand;
+
+		old_rand = TFB_SeedRandom (
+				solarSys->SysInfo.PlanetInfo.ScanSeed[ENERGY_SCAN]);
+		info->loc_pt.x = 187 << RESOLUTION_FACTOR;
+		info->loc_pt.y = MAP_HEIGHT - (16 << RESOLUTION_FACTOR);
+		info->density = 0;
+		info->type = 0;
+		(void) TFB_Random ();
+		TFB_SeedRandom (old_rand);
+
+		if (whichNode == 0 &&
+				(solarSys->SysInfo.PlanetInfo.ScanRetrieveMask[ENERGY_SCAN] & 1))
 		{
-			// Now we reverse the fake picking up so the blip stays on the planet.
-			solarSys->SysInfo.PlanetInfo.ScanRetrieveMask[ENERGY_SCAN] &= ~(1L << 0); 
-			
-			SetLanderTakeoff ();
 			SET_GAME_STATE (BLACK_ORB_STATE, 1);
 			SET_GAME_STATE (WHICH_SHIP_PLAYER_HAS, PRECURSOR_BATTLESHIP);
 		}
-		
-		TFB_SeedRandom (old_rand);
-		return true;
+		return 1;
 	}
-	
-	solarSys->CurNode = 0;
-	return true;
+
+	return 0;
 }
