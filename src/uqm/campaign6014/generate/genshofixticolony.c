@@ -18,19 +18,22 @@
 
 // JMS 2011: - Totally new file: Shofixti colony
 
-#include "../../../build.h"
-#include "../../../encount.h"
-#include "../../../globdata.h"
-#include "../../../ipdisp.h"
-#include "../lander.h"
-#include "../../../nameref.h"
-#include "../../../resinst.h"
-#include "../../../setup.h"
-#include "../../../state.h"
-#include "../../planets/generate/genall.h"
+#include "build.h"
+#include "encount.h"
+#include "globdata.h"
+#include "campaign6014/compat.h"
+#include "comm.h"
+#include "comm.h"
+#include "ipdisp.h"
+#include "planets/lander.h"
+#include "nameref.h"
+#include "resinst.h"
+#include "setup.h"
+#include "state.h"
+#include "planets/generate/genall.h"
 #include "libs/mathlib.h"
 #include "libs/log.h"
-#include "../../../grpinfo.h"
+#include "grpinfo.h"
 
 
 static bool GenerateShofixtiColony_generatePlanets (SOLARSYS_STATE *solarSys);

@@ -18,11 +18,12 @@
 
 // JMS 2010: - This is a completely new file which creates home systems for those who left in a hurry...
 
-#include "../../../encount.h"
-#include "../../../globdata.h"
-#include "../../../nameref.h"
-#include "../../../resinst.h"
-#include "../../planets/generate/genall.h"
+#include "encount.h"
+#include "globdata.h"
+#include "comm.h"
+#include "nameref.h"
+#include "resinst.h"
+#include "planets/generate/genall.h"
 #include "libs/mathlib.h"
 
 #include "libs/log.h"

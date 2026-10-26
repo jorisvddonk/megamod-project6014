@@ -1,3 +1,5 @@
+#include "campaign6014/compat.h"
+#include "comm.h"
 // JMS 2009:
 // Generates rift to ORZ space
 
@@ -21,14 +23,14 @@
 
 // JMS 2009: Totally new file: Orz space portal
 
-#include "../../../build.h"
-#include "../../planets/generate/genall.h"
-#include "../../../grpinfo.h"
-#include "../../../races.h"
-#include "../../../state.h"
-#include "../../../encount.h"
+#include "build.h"
+#include "planets/generate/genall.h"
+#include "grpinfo.h"
+#include "races.h"
+#include "state.h"
+#include "encount.h"
 
-#include "../../../hyper.h"
+#include "hyper.h"
 // for SOL_X/SOL_Y
 
 static bool GenerateOrzSpacePortal_initNpcs (SOLARSYS_STATE *solarSys);

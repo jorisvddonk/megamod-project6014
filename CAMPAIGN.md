@@ -137,10 +137,18 @@ opt-in until it compiles and boots, so the default MegaMod build stays green.
   ship-cost table). None of it is in the build yet; `campaign6014/Makeinfo` is
   intentionally empty so `-DP6014_CAMPAIGN=ON` currently produces the same
   engine as the default build.
-- Campaign build currently swaps **galaxy.c** (p6014 starfield + MegaMod
-  link-compat stubs) and **credits.c** (p6014 credits + hi-res background ids).
-  Both compile against the shared engine and boot. The default build is
-  unchanged.
+- Campaign build now swaps the **star map layer**: p6014 `plandata.c` (503-star
+  map), the p6014 star-index enum, `gendef.c` dispatch, `compat.c`
+  (`ActivateStarShip`), `galaxy.c`, `credits.c`, and four compatible extra
+  generators (Lurg, Orz-space portal, Shofixti colony, Slave Race).
+- MegaMod-only star ids used by the engine are mapped to p6014 systems in
+  `campaign6014/gendef.h` so the MegaMod plot/seeding code still compiles; the
+  plot system itself is not meaningful for p6014 and must be replaced/disabled
+  at runtime in the story phase.
+- Three generators need API porting before enabling: `genshocrash`, `genhint1`,
+  `genhint2` (old planet API: `PLANET_INFO.CurPt/CurType/CurDensity`,
+  `SOLARSYS_STATE.CurNode`, old `GenerateEnergyFunction` signature).
+- Default MegaMod build remains green and unchanged.
 - The remaining campaign sources (plandata/gendef/encount/gameev/comm/
   globdata + the seven generators) are staged in `campaign6014/` but not
   compiled: they depend on the star-enum swap and p6014 story states. Making

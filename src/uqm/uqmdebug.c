@@ -1198,8 +1198,10 @@ starPresenceString (BYTE index)
 			return "Zex' beauty";
 		case SAMATRA_DEFINED:
 			return "Sa-Matra";
+#ifndef P6014_CAMPAIGN
 		case ZOQ_SCOUT_DEFINED:
 			return "Zoq-Fot-Pik scout";
+#endif
 		case MYCON_DEFINED:
 			return "Mycon home";
 		case EGG_CASE0_DEFINED:
@@ -1222,6 +1224,7 @@ starPresenceString (BYTE index)
 			return "Orz home";
 		case THRADD_DEFINED:
 			return "Thraddash home";
+#ifndef P6014_CAMPAIGN
 		case RAINBOW0_DEFINED:
 		case RAINBOW1_DEFINED:
 		case RAINBOW2_DEFINED:
@@ -1233,12 +1236,14 @@ starPresenceString (BYTE index)
 		case RAINBOW8_DEFINED:
 		case RAINBOW9_DEFINED:
 			return "Rainbow world";
+#endif
 		case ILWRATH_DEFINED:
 			return "Ilwrath home";
 		case ANDROSYNTH_DEFINED:
 			return "Androsynth ruins";
 		case MYCON_TRAP_DEFINED:
 			return "Mycon trap";
+#ifndef P6014_CAMPAIGN
 		case URQUAN0_DEFINED:
 		case URQUAN1_DEFINED:
 		case URQUAN2_DEFINED:
@@ -1247,15 +1252,22 @@ starPresenceString (BYTE index)
 		case KOHRAH2_DEFINED:
 		case DESTROYED_STARBASE_DEFINED:
 			return "Destroyed Starbase";
+#endif
+#ifndef P6014_CAMPAIGN
 		case MOTHER_ARK_DEFINED:
 			return "Mother-Ark";
+#endif
+#ifndef P6014_CAMPAIGN
 		case ZOQ_COLONY0_DEFINED:
 		case ZOQ_COLONY1_DEFINED:
 		case ZOQ_COLONY2_DEFINED:
 		case ZOQ_COLONY3_DEFINED:
 			return "Zoq Fot Ruins";
+#endif
+#ifndef P6014_CAMPAIGN
 		case ALGOLITES_DEFINED:
 			return "Algolites";
+#endif
 		default:
 			// Should not happen
 			return "???";

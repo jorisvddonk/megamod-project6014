@@ -1,9 +1,4 @@
 # Project 6014 campaign-specific sources (P6014_CAMPAIGN builds only).
-#
-# Only files that compile against the shared MegaMod engine are listed here.
-# The enum-dependent campaign core (plandata/gendef/encount/gameev/comm/
-# globdata + the extra generators) is staged in this directory but must wait
-# for the star-enum swap. See README.md and CAMPAIGN.md.
-uqm_SUBDIRS=""
-uqm_CFILES="credits.c galaxy.c"
+uqm_SUBDIRS="generate"
+uqm_CFILES="compat.c gendef.c plandata.c credits.c galaxy.c"
 uqm_HFILES="compat.h gendef.h"
