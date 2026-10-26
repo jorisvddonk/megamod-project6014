@@ -1,1 +1,1 @@
-uqm_CFILES="genlurg.c genorzspaceportal.c genshofixticolony.c genslaverace.c"
+uqm_CFILES="genlurg.c genorzspaceportal.c genshocrash.c genshofixticolony.c genslaverace.c"

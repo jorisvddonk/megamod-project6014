@@ -43,6 +43,7 @@ extern GenerateFunctions generatePkunkFunctions;
 extern GenerateFunctions generateRainbowWorldFunctions;
 extern GenerateFunctions generateSaMatraFunctions;
 extern GenerateFunctions generateShofixtiFunctions;
+extern GenerateFunctions generateShofixtiCrashSiteFunctions;
 extern GenerateFunctions generateShofixtiColonyFunctions;
 extern GenerateFunctions generateSlaveraceFunctions;
 extern GenerateFunctions generateSlylandroFunctions;
@@ -141,6 +142,8 @@ getGenerateFunctions (BYTE Index)
 			return &generateOrzSpacePortalFunctions;
 		case LURG_DEFINED:
 			return &generateLurgFunctions;	 // JMS - hook to generating Lurg home system
+		case SHOFIXTI_CRASH_SITE_DEFINED:
+			return &generateShofixtiCrashSiteFunctions;
 		case SHOFIXTI_COLONY_DEFINED:
 			return &generateShofixtiColonyFunctions;	 // JMS - hook to generating Shofixti colony
 			break;

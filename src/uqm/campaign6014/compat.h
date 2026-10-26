@@ -39,6 +39,17 @@ extern "C" {
 #define RES_CASE(a,b,c) (RESOLUTION_FACTOR == 0 ? (a) : (RESOLUTION_FACTOR == 1 ? (b) : (c)))
 #endif
 
+/* p6014 32-bit game-state helpers */
+/* MegaMod stores states by name; p6014's 32-bit accessors were used for
+ * battle-group refs that fit in the 8-bit state anyway. */
+#define GET_GAME_STATE_32(n) getGameStateUint (#n)
+#define SET_GAME_STATE_32(n,v) setGameStateUint (#n, (DWORD)(v))
+
+/* p6014 WHICH_SHIP_PLAYER_HAS values */
+#define CHMMR_EXPLORER_SHIP 0
+#define PRECURSOR_SERVICE_VEHICLE 1
+#define PRECURSOR_BATTLESHIP 2
+
 /* p6014 Sol coordinates (from project6014 hyper.h) */
 #define SOL_X  6752
 #define SOL_Y  7450

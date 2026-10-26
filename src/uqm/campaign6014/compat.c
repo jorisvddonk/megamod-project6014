@@ -224,3 +224,5 @@ ActivateStarShip (COUNT which_ship, SIZE state)
 
 	return 0;
 }
+
+
