@@ -327,3 +327,6 @@ CPackSourceConfig.cmake
 cmake-build-debug
 cmake-build-release
 .cmake
+# Out-of-source build trees
+build-mm/
+build-p6014/
