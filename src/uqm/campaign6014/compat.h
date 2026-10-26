@@ -83,6 +83,7 @@ extern FRAME hyperspacesuns;
 
 extern COUNT ActivateStarShip (COUNT which_ship, SIZE state);
 extern void p6014_selftest (void);
+extern BOOLEAN p6014_init_starseed (void);
 
 #if defined(__cplusplus)
 }
