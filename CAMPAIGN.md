@@ -142,3 +142,37 @@ opt-in until it compiles and boots, so the default MegaMod build stays green.
   the caller-swap/guard pass (hyper/galaxy/build/gameev/starmap). Expect a
   compile-error-driven port; keep the default build green at every commit.
 
+
+## Campaign-layer diff inventory
+
+Line counts and raw diff sizes (`diff -w`) between the current MegaMod files and
+the p6014 archive sources. This is the swap surface for phase 1/2:
+
+| file | MegaMod lines | p6014 lines | diff lines |
+|---|---:|---:|---:|
+| `hyper.c` | 2214 | 2129 | 1485 |
+| `galaxy.c` | 505 | 462 | 360 |
+| `build.c` | 1825 | 450 | 1789 |
+| `gameev.c` | 989 | 793 | 1221 |
+| `globdata.c` | 1121 | 579 | 1185 |
+| `starmap.c` | 1970 | 135 | 1884 |
+| `encount.c` | 1061 | 940 | 696 |
+| `comm.c` | 2388 | 1897 | 1550 |
+| `intro.c` | 1652 | 916 | 937 |
+| `credits.c` | 841 | 857 | 86 |
+| `load.c` | 1019 | 804 | 1385 |
+| `save.c` | 1620 | 883 | 1913 |
+| `restart.c` | 894 | 565 | 897 |
+| `state.c` | 403 | 397 | 60 |
+
+Notable implications:
+
+- `starmap.c` (1970 vs 135) is the biggest conceptual gap: MegaMod's plot,
+  seeding, quasispace and war-era machinery has no p6014 counterpart.
+- `build.c` (1825 vs 450): MegaMod's seeded fleet/escort/points logic is much
+  larger than p6014's `ActivateStarShip()` era code. The campaign compat layer
+  already provides the p6014 API; the rest is guards/removal.
+- `save.c`/`load.c`/`globdata.c` differences mean save format and fleet
+  initialisation are campaign-specific; a separate save revision is required.
+- Files with small diffs (`credits.c`, `state.c`) can likely be taken as-is
+  after a header pass.
