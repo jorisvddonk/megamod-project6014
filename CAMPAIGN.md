@@ -207,8 +207,9 @@ Compiled in the P6014 build today:
 
 Still MegaMod-side in campaign builds (next work):
 
-- `starmap.c` plot/seeding/quasispace/war-era code (aliases keep it compiling;
-  behaviour must be replaced with p6014 fixed placements)
+- `starmap.c` plot/seeding/quasispace/war-era code (aliases keep it compiling).
+  Campaign load path no longer seeds plots (`p6014_init_starseed`); the remaining
+  shared callers still need guards.
 - `build.c`, `globdata.c`, `hyper.c`, `save.c`/`load.c`
 - ~~`encount.c`~~ done (p6014 envelope/encounter logic enabled)
 - `globdata.c`: **InitGameStructures now uses the p6014 version** (new-game fleet
