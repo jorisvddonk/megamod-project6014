@@ -128,3 +128,17 @@ opt-in until it compiles and boots, so the default MegaMod build stays green.
    save-state revision), and the p6014 `InitProps` equivalent.
 4. Boot the campaign build against the p6014 content directory and validate
    the starmap, Sol, and one new system (e.g. Lurg) before touching comms.
+
+## Status after staging
+
+- `src/uqm/campaign6014/` now holds the p6014 campaign sources: star enum,
+  `plandata.c`, `gendef.c`, the seven extra generators, and a
+  `compat.[ch]` implementing the p6014 `ActivateStarShip()` API (incl. the RU
+  ship-cost table). None of it is in the build yet; `campaign6014/Makeinfo` is
+  intentionally empty so `-DP6014_CAMPAIGN=ON` currently produces the same
+  engine as the default build.
+- Next concrete step: flip `src/uqm/gendef.h` to the campaign enum under
+  `P6014_CAMPAIGN`, add `campaign6014/plandata.c` to the source list, and start
+  the caller-swap/guard pass (hyper/galaxy/build/gameev/starmap). Expect a
+  compile-error-driven port; keep the default build green at every commit.
+
