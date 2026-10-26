@@ -24,6 +24,7 @@
 // XXX: for CurStarDescPtr and XXX_DEFINED constants
 #include "encount.h"
 #include "globdata.h"
+#include "campaign6014/compat.h"
 #include "hyper.h"
 #include "libs/compiler.h"
 #include "libs/mathlib.h"
@@ -791,3 +792,26 @@ mycon_mission (void)
 	UnlockFleetInfo (&GLOBAL (avail_race_q), hMycon);
 }
 
+
+
+/*
+ * MegaMod adds a Lua-facing event-name registry in its gameev.c; the p6014
+ * campaign has no Lua event scripts, so provide no-op/minimal implementations
+ * for the symbols the shared engine (load.c, luaevent) links against.
+ */
+void
+initEventSystem (void)
+{
+}
+
+void
+uninitEventSystem (void)
+{
+}
+
+int
+eventIdStrToNum (const char *eventIdStr)
+{
+	(void)eventIdStr;
+	return -1;
+}
