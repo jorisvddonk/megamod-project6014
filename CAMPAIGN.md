@@ -137,14 +137,16 @@ opt-in until it compiles and boots, so the default MegaMod build stays green.
   ship-cost table). None of it is in the build yet; `campaign6014/Makeinfo` is
   intentionally empty so `-DP6014_CAMPAIGN=ON` currently produces the same
   engine as the default build.
-- First campaign-layer file is now live in the P6014 build: **galaxy.c** (p6014
-  starfield, plus MegaMod link-compat stubs). `campaign6014/galaxy.c` is
-  compiled instead of the engine one when `P6014_CAMPAIGN=ON`; the default
-  build is unchanged.
-- Next: flip `src/uqm/gendef.h` to the campaign enum and add
-  `campaign6014/plandata.c`, then tackle the caller-swap/guard pass
-  (hyper/build/gameev/starmap). Expect a compile-error-driven port; keep the
-  default build green at every commit.
+- Campaign build currently swaps **galaxy.c** (p6014 starfield + MegaMod
+  link-compat stubs) and **credits.c** (p6014 credits + hi-res background ids).
+  Both compile against the shared engine and boot. The default build is
+  unchanged.
+- The remaining campaign sources (plandata/gendef/encount/gameev/comm/
+  globdata + the seven generators) are staged in `campaign6014/` but not
+  compiled: they depend on the star-enum swap and p6014 story states. Making
+  them compile is the next milestone.
+- Note: Makeinfo changes require a CMake re-run before ninja sees newly
+  swapped files (this bit us once during wiring).
 
 
 ## Campaign-layer diff inventory
