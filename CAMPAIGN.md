@@ -191,6 +191,12 @@ Notable implications:
 - Files with small diffs (`credits.c`, `state.c`) can likely be taken as-is
   after a header pass.
 
+## Intro (enabled)
+
+p6014 `intro.c` is compiled in campaign builds (drawing-API adaptations and
+GraphicsLock removal). Starbase/outfit presentation differences may still
+remain, but the opening sequence is the campaign's.
+
 ## Progress checkpoint (overnight)
 
 Compiled in the P6014 build today:
