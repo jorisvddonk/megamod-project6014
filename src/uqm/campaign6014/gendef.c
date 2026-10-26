@@ -33,8 +33,6 @@ extern GenerateFunctions generateBurvixeseFunctions;
 extern GenerateFunctions generateChmmrFunctions;
 extern GenerateFunctions generateColonyFunctions;
 extern GenerateFunctions generateDruugeFunctions;
-extern GenerateFunctions generateHint1Functions;
-extern GenerateFunctions generateHint2Functions;
 extern GenerateFunctions generateIlwrathFunctions;
 extern GenerateFunctions generateLurgFunctions;
 extern GenerateFunctions generateMelnormeFunctions;
@@ -45,7 +43,6 @@ extern GenerateFunctions generatePkunkFunctions;
 extern GenerateFunctions generateRainbowWorldFunctions;
 extern GenerateFunctions generateSaMatraFunctions;
 extern GenerateFunctions generateShofixtiFunctions;
-extern GenerateFunctions generateShofixtiCrashSiteFunctions;
 extern GenerateFunctions generateShofixtiColonyFunctions;
 extern GenerateFunctions generateSlaveraceFunctions;
 extern GenerateFunctions generateSlylandroFunctions;
@@ -144,12 +141,6 @@ getGenerateFunctions (BYTE Index)
 			return &generateOrzSpacePortalFunctions;
 		case LURG_DEFINED:
 			return &generateLurgFunctions;	 // JMS - hook to generating Lurg home system
-		case SHOFIXTI_CRASH_SITE_DEFINED:
-			return &generateShofixtiCrashSiteFunctions;	 // JMS - hook to generating Shofixti crash site
-		case HINT_DEFINED:
-			return &generateHint1Functions;	 // JMS - hook to generating hint for those ones mysteriously vanished in a hurry
-		case HINT2_DEFINED:
-			return &generateHint2Functions; // JMS - hook to generating hint in Gamma Janus for the supposed precursor artifact
 		case SHOFIXTI_COLONY_DEFINED:
 			return &generateShofixtiColonyFunctions;	 // JMS - hook to generating Shofixti colony
 			break;

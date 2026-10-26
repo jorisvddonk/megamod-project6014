@@ -19,19 +19,22 @@
 // JMS 2010: - Totally new file: Shofixti crash site
 //			 - Now the number of Lurg ships at Shofixti crash site is remembered by the game
 
-#include "../../../build.h"
-#include "../../../encount.h"
-#include "../../../globdata.h"
-#include "../../../ipdisp.h"
-#include "../lander.h"
-#include "../../../nameref.h"
-#include "../../../resinst.h"
-#include "../../../setup.h"
-#include "../../../state.h"
-#include "../../planets/generate/genall.h"
+#include "build.h"
+#include "encount.h"
+#include "globdata.h"
+#include "campaign6014/compat.h"
+#include "comm.h"
+#include "comm.h"
+#include "ipdisp.h"
+#include "planets/lander.h"
+#include "nameref.h"
+#include "resinst.h"
+#include "setup.h"
+#include "state.h"
+#include "planets/generate/genall.h"
 #include "libs/mathlib.h"
 #include "libs/log.h"
-#include "../../../grpinfo.h"
+#include "grpinfo.h"
 
 
 static bool GenerateShofixtiCrashSite_initNpcs (SOLARSYS_STATE *solarSys);
@@ -199,9 +202,7 @@ GenerateShofixtiCrashSite_generateOrbital (SOLARSYS_STATE *solarSys,
 			if (LurgSurvivors)
 				return true;
 		
-			LockMutex (GraphicsLock);
 			RepairSISBorder ();
-			UnlockMutex (GraphicsLock);
 			SET_GAME_STATE (CRASH_SITE_UNPROTECTED, 1);
 		}
 	}

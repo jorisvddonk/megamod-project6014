@@ -16,17 +16,20 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
-#include "../../../build.h"
-#include "../../../encount.h"
-#include "../../../globdata.h"
-#include "../../../ipdisp.h"
-#include "../lander.h"
-#include "../../../nameref.h"
-#include "../../../resinst.h"
-#include "../../../setup.h"
-#include "../../../state.h"
-#include "../../../sounds.h"
-#include "../../planets/generate/genall.h"
+#include "build.h"
+#include "encount.h"
+#include "globdata.h"
+#include "campaign6014/compat.h"
+#include "comm.h"
+#include "comm.h"
+#include "ipdisp.h"
+#include "planets/lander.h"
+#include "nameref.h"
+#include "resinst.h"
+#include "setup.h"
+#include "state.h"
+#include "sounds.h"
+#include "planets/generate/genall.h"
 #include "libs/mathlib.h"
 
 static bool GenerateSlaverace_generatePlanets (SOLARSYS_STATE *solarSys);
@@ -126,9 +129,7 @@ GenerateSlaverace_generateOrbital (SOLARSYS_STATE *solarSys,
 				if (OrzSurvivors)
 					return true;
 				
-				LockMutex (GraphicsLock);
 				RepairSISBorder ();
-				UnlockMutex (GraphicsLock);
 			}
 		}
 		

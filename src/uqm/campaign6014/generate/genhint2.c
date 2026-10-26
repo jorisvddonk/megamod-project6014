@@ -18,11 +18,12 @@
 
 // JMS 2010: - This is a completely new file which puts a spaceship imprint on a planet near Yehat system.
 
-#include "../../../encount.h"
-#include "../../../globdata.h"
-#include "../../../nameref.h"
-#include "../../../resinst.h"
-#include "../../planets/generate/genall.h"
+#include "encount.h"
+#include "globdata.h"
+#include "comm.h"
+#include "nameref.h"
+#include "resinst.h"
+#include "planets/generate/genall.h"
 #include "libs/mathlib.h"
 
 static bool GenerateHint2_generateOrbital (SOLARSYS_STATE *solarSys,

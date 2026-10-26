@@ -16,6 +16,10 @@ extern "C" {
 
 //const GenerateFunctions *getGenerateFunctions (BYTE Index);
 
+#ifdef P6014_CAMPAIGN
+#include "campaign6014/gendef.h"
+#else
+
 enum
 {
 	ARILOU_DEFINED = 0,
@@ -97,6 +101,8 @@ enum
 };
 
 #define UMGAH_DEFINED TALKING_PET_DEFINED
+#endif /* P6014_CAMPAIGN */
+
 
 #if defined(__cplusplus)
 }

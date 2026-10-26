@@ -1,7 +1,7 @@
 # Project 6014 campaign sources (staged)
 
 These files are the **Project 6014 campaign layer**, staged here for the
-`P6014_CAMPAIGN` build. Only `galaxy.c` and `credits.c` are currently compiled
+`P6014_CAMPAIGN` build. Currently compiled: `plandata.c`, `gendef.c`, `compat.c`, `galaxy.c`, `credits.c` and the Lurg/Orz-portal/Shofixti-colony/Slave-Race generators
 (see `Makeinfo`); the rest are kept versioned so the port can proceed file by
 file without re-extracting the archive each time.
 

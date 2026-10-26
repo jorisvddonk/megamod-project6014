@@ -83,6 +83,47 @@ SOL_DEFINED = 1,
 };
 
 #define UMGAH_DEFINED TALKING_PET_DEFINED
+/*
+ * MegaMod plot machinery uses NUM_PLOTS/WAR_ERA/SUCCESS/HOME and a number of
+ * star ids that do not exist on the p6014 map. The campaign build keeps that
+ * machinery compiling (it is disabled at runtime unless seeding is enabled),
+ * so provide a plot count and map the MegaMod-only ids onto p6014 systems.
+ * These mappings are placeholders for compilation; the p6014 campaign uses
+ * its own fixed placements instead of the MegaMod seeded plot system.
+ */
+#define NUM_PLOTS            (SHOFIXTI_COLONY_DEFINED + 1)
+#define WAR_ERA              NUM_PLOTS
+#define SUCCESS              NUM_PLOTS
+#define HOME                 (NUM_PLOTS + 1)
+
+#define ARILOU_DEFINED              RAINBOW_DEFINED
+#define RAINBOW0_DEFINED            MELNORME0_DEFINED
+#define RAINBOW1_DEFINED            MELNORME1_DEFINED
+#define RAINBOW2_DEFINED            MELNORME2_DEFINED
+#define RAINBOW3_DEFINED            MELNORME3_DEFINED
+#define RAINBOW4_DEFINED            MELNORME4_DEFINED
+#define RAINBOW5_DEFINED            MELNORME5_DEFINED
+#define RAINBOW6_DEFINED            MELNORME6_DEFINED
+#define RAINBOW7_DEFINED            MELNORME7_DEFINED
+#define RAINBOW8_DEFINED            MELNORME8_DEFINED
+#define RAINBOW9_DEFINED            MELNORME_HOME_DEFINED
+#define ZOQ_SCOUT_DEFINED           ZOQFOT_DEFINED
+#define URQUAN0_DEFINED             URQUAN_WRECK_DEFINED
+#define URQUAN1_DEFINED             SAMATRA_DEFINED
+#define URQUAN2_DEFINED             MYCON_TRAP_DEFINED
+#define KOHRAH0_DEFINED             SLAVERACE_DEFINED
+#define KOHRAH1_DEFINED             HINT_DEFINED
+#define KOHRAH2_DEFINED             HINT2_DEFINED
+#define DESTROYED_STARBASE_DEFINED  SOL_DEFINED
+#define MOTHER_ARK_DEFINED          BURVIXESE_DEFINED
+#define ZOQ_COLONY0_DEFINED         SHOFIXTI_COLONY_DEFINED
+#define ZOQ_COLONY1_DEFINED         SHOFIXTI_CRASH_SITE_DEFINED
+#define ZOQ_COLONY2_DEFINED         LURG_DEFINED
+#define ZOQ_COLONY3_DEFINED         ORZ_SPACE_PORTAL_DEFINED
+#define ALGOLITES_DEFINED           SPATHI_DEFINED
+#define SPATHI_MONUMENT_DEFINED     SPATHI_DEFINED
+#define EXCAVATION_SITE_DEFINED     ANDROSYNTH_DEFINED
+
 
 #if defined(__cplusplus)
 }
