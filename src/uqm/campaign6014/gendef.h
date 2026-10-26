@@ -1,0 +1,91 @@
+#ifndef CAMPAIGN6014_GENDEF_H
+#define CAMPAIGN6014_GENDEF_H
+
+/*
+ * Project 6014 star index enum (from project6014/sc2/src/uqm/encount.h).
+ *
+ * These are indices into the p6014 starmap array in
+ * campaign6014/plandata.c. They intentionally replace MegaMod's enum when
+ * P6014_CAMPAIGN is set: the two maps are different galaxies and the indices
+ * are not interchangeable.
+ *
+ * NOTE: MegaMod-only systems (ARILOU_DEFINED, RAINBOW0..9, URQUAN0..2,
+ * KOHRAH0..2, MOTHER_ARK_DEFINED, ZOQ_COLONY0..3, ZOQ_SCOUT_DEFINED,
+ * ALGOLITES_DEFINED, SPATHI_MONUMENT_DEFINED, EXCAVATION_SITE_DEFINED,
+ * DESTROYED_STARBASE_DEFINED) do not exist here. Code using them must be
+ * guarded with #ifndef P6014_CAMPAIGN, or replaced by the p6014 equivalent
+ * (see CAMPAIGN.md).
+ */
+
+#include "libs/compiler.h"
+
+#if defined(__cplusplus)
+extern "C" {
+#endif
+
+enum
+{
+SOL_DEFINED = 1,
+	SHOFIXTI_DEFINED,
+	MAIDENS_DEFINED,
+	START_COLONY_DEFINED,
+	SPATHI_DEFINED,
+	ZOQFOT_DEFINED,
+
+	MELNORME0_DEFINED,
+	MELNORME1_DEFINED,
+	MELNORME2_DEFINED,
+	MELNORME3_DEFINED,
+	MELNORME4_DEFINED,
+	MELNORME5_DEFINED,
+	MELNORME6_DEFINED,
+	MELNORME7_DEFINED,
+	MELNORME8_DEFINED,
+
+	TALKING_PET_DEFINED,
+	CHMMR_DEFINED,
+	SYREEN_DEFINED,
+	BURVIXESE_DEFINED,
+	SLYLANDRO_DEFINED,
+	DRUUGE_DEFINED,
+	BOMB_DEFINED,
+	AQUA_HELIX_DEFINED,
+	SUN_DEVICE_DEFINED,
+	TAALO_PROTECTOR_DEFINED,
+	SHIP_VAULT_DEFINED,
+	URQUAN_WRECK_DEFINED,
+	VUX_BEAST_DEFINED,
+	SAMATRA_DEFINED,
+	MYCON_DEFINED,
+	EGG_CASE0_DEFINED,
+	EGG_CASE1_DEFINED,
+	EGG_CASE2_DEFINED,
+	PKUNK_DEFINED,
+	UTWIG_DEFINED,
+	SUPOX_DEFINED,
+	YEHAT_DEFINED,
+	VUX_DEFINED,
+	ORZ_DEFINED,
+	THRADD_DEFINED,
+	RAINBOW_DEFINED,
+	RAINBOW_KNOWN_DEFINED,
+	ILWRATH_DEFINED,
+	ANDROSYNTH_DEFINED,
+	MYCON_TRAP_DEFINED,
+	LURG_DEFINED,					// JMS: Lurg home system
+	SHOFIXTI_CRASH_SITE_DEFINED,	// JMS: Shofixti distress site
+	SLAVERACE_DEFINED,
+	MELNORME_HOME_DEFINED,          // Also generates deflection shield in hyperspace
+	ORZ_SPACE_PORTAL_DEFINED,		// JMS: Portal to ORZ space
+	HINT_DEFINED,					// JMS: Those guys that have mysteriously vanished
+	HINT2_DEFINED,					// JMS: Gamma Janus, the supposed precursor artifact that Yehat tell player about
+	SHOFIXTI_COLONY_DEFINED,		// JMS: Crappy Shofixti colony
+};
+
+#define UMGAH_DEFINED TALKING_PET_DEFINED
+
+#if defined(__cplusplus)
+}
+#endif
+
+#endif /* CAMPAIGN6014_GENDEF_H */
