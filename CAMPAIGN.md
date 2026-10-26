@@ -242,5 +242,14 @@ colortables), the fixed quasispace endpoint table, `ARILOU_SPACE_X/Y`, and a
 campaign `hyperspacesuns` frame loaded in `init.c`. MegaMod's plot-seeding
 `EraseRadar` is replaced by the p6014 behaviour.
 
+## Content packaging findings
 
+Booting the campaign build against the p6014 archive content root directly
+works at the engine level, but 0.8.5-era code expects a few resources p6014
+content lacks (`slides.logo`, `font.tiny.bold`, `music.mainmenu`; the last is
+provided by the dev overlay). The campaign content pack therefore needs a
+merged resource index: p6014 tree + the MegaMod ids the shared engine still
+requires, or a full 0.8.5 content tree overlaid with p6014-unique assets (the
+current dev setup). HD for p6014 also needs its `hires2x`/`hires4x` addon
+directories mapped to the campaign addon loader.
 
