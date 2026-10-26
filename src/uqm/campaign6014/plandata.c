@@ -1867,3 +1867,31 @@ const PlanetFrame planet_array[NUMBER_OF_PLANET_TYPES] =
 
 // p6014 has no constellation data; MegaMod's starmap code expects the symbol.
 POINT constell_array[] = { {0, 0} };
+
+
+/* Dev self-test: verify the p6014 star map table is present and sorted.
+ * Used by P6014_SELFTEST=1 (see uqm.c) to validate the campaign build. */
+#include <stdio.h>
+#include "starmap.h"
+
+void
+p6014_selftest (void)
+{
+	COUNT i;
+	COUNT unsorted = 0;
+
+	printf ("p6014 campaign starmap: %u entries\n",
+			(unsigned) (sizeof (starmap_array) / sizeof (starmap_array[0])));
+	printf ("first star: (%d, %d)  last star: (%d, %d)\n",
+			starmap_array[0].star_pt.x, starmap_array[0].star_pt.y,
+			starmap_array[(sizeof (starmap_array) / sizeof (starmap_array[0])) - 1].star_pt.x,
+			starmap_array[(sizeof (starmap_array) / sizeof (starmap_array[0])) - 1].star_pt.y);
+	for (i = 1; i < (COUNT) (sizeof (starmap_array) / sizeof (starmap_array[0])); ++i)
+	{
+		if (starmap_array[i].star_pt.y < starmap_array[i - 1].star_pt.y)
+			++unsorted;
+	}
+	printf ("y-sorted violations: %u\n", (unsigned) unsorted);
+	printf ("NUM_SOLAR_SYSTEMS=%d NUM_HYPER_VORTICES=%d\n",
+			NUM_SOLAR_SYSTEMS, NUM_HYPER_VORTICES);
+}

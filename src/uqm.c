@@ -318,6 +318,14 @@ int SDL_main(int argc, char** argv)
 int main(int argc, char** argv)
 #endif
 {
+#ifdef P6014_CAMPAIGN
+	if (getenv ("P6014_SELFTEST") != NULL)
+	{
+		extern void p6014_selftest (void);
+		p6014_selftest ();
+		return 0;
+	}
+#endif
 	struct options_struct options = {
 		/* .logFile = */            NULL,
 		/* .runMode = */            runMode_normal,

@@ -29,6 +29,7 @@ extern "C" {
 #define SPHERE_INITIAL      -9
 
 extern COUNT ActivateStarShip (COUNT which_ship, SIZE state);
+extern void p6014_selftest (void);
 
 #if defined(__cplusplus)
 }
