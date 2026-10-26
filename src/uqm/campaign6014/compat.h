@@ -28,6 +28,10 @@ extern "C" {
 #define FEASIBILITY_STUDY   -8
 #define SPHERE_INITIAL      -9
 
+/* p6014 Sol coordinates (from project6014 hyper.h) */
+#define SOL_X  6752
+#define SOL_Y  7450
+
 extern COUNT ActivateStarShip (COUNT which_ship, SIZE state);
 extern void p6014_selftest (void);
 
