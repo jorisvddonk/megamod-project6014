@@ -5,4 +5,4 @@
 # See README.md and CAMPAIGN.md.
 uqm_SUBDIRS=""
 uqm_CFILES=""
-uqm_HFILES="gendef.h"
+uqm_HFILES="compat.h gendef.h"

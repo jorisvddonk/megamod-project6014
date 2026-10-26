@@ -1,0 +1,37 @@
+#ifndef CAMPAIGN6014_COMPAT_H
+#define CAMPAIGN6014_COMPAT_H
+
+/*
+ * Compatibility layer for Project 6014 campaign sources.
+ *
+ * p6014 calls into engine helpers that MegaMod reshaped over the years
+ * (notably ActivateStarShip()). These declarations/constants mirror the
+ * p6014 API so the campaign sources can be ported with minimal edits.
+ */
+
+#include "types.h"
+#include "races.h"
+
+#if defined(__cplusplus)
+extern "C" {
+#endif
+
+/* Possible values for the 'state' argument of ActivateStarShip(). */
+#define SET_ALLIED           0
+#define SET_NOT_ALLIED      -1
+#define CHECK_ALLIANCE      -2
+#define REMOVE_BUILT        -3
+#define ESCORT_WORTH        -4
+#define SPHERE_KNOWN        -5
+#define SPHERE_TRACKING     -6
+#define ESCORTING_FLAGSHIP  -7
+#define FEASIBILITY_STUDY   -8
+#define SPHERE_INITIAL      -9
+
+extern COUNT ActivateStarShip (COUNT which_ship, SIZE state);
+
+#if defined(__cplusplus)
+}
+#endif
+
+#endif /* CAMPAIGN6014_COMPAT_H */
