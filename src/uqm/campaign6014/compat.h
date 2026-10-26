@@ -54,6 +54,27 @@ extern "C" {
 #define PRECURSOR_SERVICE_VEHICLE 1
 #define PRECURSOR_BATTLESHIP 2
 
+/* p6014 hyperspace/nav resources */
+#define HYPERHOLES_MASK_PMAP_ANIM "graphics.hyperholes"
+#define HYPERSUNS_MASK_PMAP_ANIM "graphics.hypersuns"
+#define NPCBUBBLE_MASK_PMAP_ANIM "graphics.npcbubble"
+#define ORZSPACE_MASK_PMAP_ANIM "graphics.orzspace"
+#define ORZSPACEPORTAL_MASK_PMAP_ANIM "graphics.orzspaceportal"
+#define SEGUE_ORZSPACEPORTAL_ANIM "graphics.segue_orzspaceportal"
+#define ARISPACE_COLOR_TAB "colortable.quasispace"
+#define ORZSPACE_COLOR_TAB "colortable.orzspace"
+
+#define ARILOU_SPACE_X 438
+#define ARILOU_SPACE_Y 6372
+
+#define QUASISPACE_PORTALS_HYPERSPACE_ENDPOINTS \
+	{ {4091, 7748}, {3184, 4906}, {9211, 6104}, {5673, 1207}, \
+	  {1910, 926}, {8607, 151}, {50, 1647}, {6117, 4131}, \
+	  {5658, 9712}, {2302, 3988}, {112, 9409}, {7752, 8906}, \
+	  {368, 6332}, {9735, 3153}, {5850, 6213} }
+
+extern FRAME hyperspacesuns;
+
 /* p6014 Sol coordinates (from project6014 hyper.h) */
 #define SOL_X  6752
 #define SOL_Y  7450

@@ -226,3 +226,7 @@ ActivateStarShip (COUNT which_ship, SIZE state)
 }
 
 
+
+
+/* p6014 hyperspace sun frames (loaded by init.c under P6014_CAMPAIGN). */
+FRAME hyperspacesuns = 0;
