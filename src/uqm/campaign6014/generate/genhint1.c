@@ -20,6 +20,12 @@
 
 #include "encount.h"
 #include "globdata.h"
+#include "starmap.h"
+#include "campaign6014/compat.h"
+
+#define CIRCLES_A_MASK_PMAP_ANIM "graphics.circles_a"
+#define CIRCLES_B_MASK_PMAP_ANIM "graphics.circles_b"
+#define LEFTHURRY_STRTAB "text.lefthurry"
 #include "comm.h"
 #include "nameref.h"
 #include "resinst.h"
@@ -33,10 +39,10 @@ static bool GenerateHint1_generateMoons (SOLARSYS_STATE *solarSys,
 		PLANET_DESC *planet);
 static bool GenerateHint1_generateOrbital (SOLARSYS_STATE *solarSys,
 		PLANET_DESC *world);
-static bool GenerateHint1_generateEnergy (SOLARSYS_STATE *solarSys,
-		PLANET_DESC *world, COUNT *whichNode);
-static bool GenerateHint1_generateLife (SOLARSYS_STATE *solarSys,
-		PLANET_DESC *world, COUNT *whichNode);
+static COUNT GenerateHint1_generateEnergy (const SOLARSYS_STATE *solarSys,
+		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info);
+static COUNT GenerateHint1_generateLife (const SOLARSYS_STATE *solarSys,
+		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info);
 
 
 const GenerateFunctions generateHint1Functions = {
@@ -136,17 +142,9 @@ static bool GenerateHint1_generateOrbital (SOLARSYS_STATE *solarSys,
 	BYTE which_hintworld = which_hintworld_is_it ();
 	if ((GET_GAME_STATE(HINT_WORLD_LOCATION) == which_hintworld) || (which_hintworld == 1))
 	{
-		rand_val = DoPlanetaryAnalysis (&solarSys->SysInfo, solarSys->pOrbitalDesc);
-		
-		solarSys->SysInfo.PlanetInfo.ScanSeed[BIOLOGICAL_SCAN] = rand_val;
-		i = (COUNT)~0;
-		rand_val = GenerateLifeForms (&solarSys->SysInfo, &i);
-		
-		solarSys->SysInfo.PlanetInfo.ScanSeed[MINERAL_SCAN] = rand_val;
-		i = (COUNT)~0;
-		GenerateMineralDeposits (&solarSys->SysInfo, &i);
-		
-		solarSys->SysInfo.PlanetInfo.ScanSeed[ENERGY_SCAN] = rand_val;
+		DoPlanetaryAnalysis (&solarSys->SysInfo, world);
+		GenerateLifeForms (&solarSys->SysInfo, GENERATE_ALL, NULL);
+		GenerateMineralDeposits (&solarSys->SysInfo, GENERATE_ALL, NULL);
 		
 		if (matchWorld(solarSys, world, 0, MATCH_PLANET))
 			solarSys->SysInfo.PlanetInfo.PlanetToSunDist = EARTH_RADIUS * 64L / 100;
@@ -177,69 +175,48 @@ static bool GenerateHint1_generateOrbital (SOLARSYS_STATE *solarSys,
 	return true;
 }
 
-static bool
-GenerateHint1_generateEnergy (SOLARSYS_STATE *solarSys, PLANET_DESC *world, COUNT *whichNode)
+static COUNT
+GenerateHint1_generateEnergy (const SOLARSYS_STATE *solarSys,
+		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info)
 {
-	COUNT i;
 	BYTE which_hintworld = which_hintworld_is_it ();
-	
-	//log_add (log_Debug, "which_hintworld = %d. Stuff is in %d.", which_hintworld, GET_GAME_STATE(HINT_WORLD_LOCATION));
-	
-	if (!(GET_GAME_STATE(HINT_WORLD_LOCATION) == which_hintworld))
-	{
-		GenerateDefault_generateEnergy (solarSys, world, whichNode);
-	}
-	else
+
+	if (!(GET_GAME_STATE (HINT_WORLD_LOCATION) == which_hintworld))
+		return GenerateDefault_generateEnergy (solarSys, world, whichNode, info);
+
+	if (matchWorld (solarSys, world, 1, MATCH_PLANET))
 	{
 		DWORD rand_val, old_rand;
-	
-		if (matchWorld(solarSys, world, 1, MATCH_PLANET))
+		COUNT i;
+
+		old_rand = TFB_SeedRandom (
+				solarSys->SysInfo.PlanetInfo.ScanSeed[ENERGY_SCAN]);
+		for (i = 0; i <= whichNode; ++i)
 		{
-			COUNT nodeI;
-			
-			old_rand = TFB_SeedRandom (solarSys->SysInfo.PlanetInfo.ScanSeed[ENERGY_SCAN]);
-			
-			nodeI = 0;
-			i = 0;
-		
-			do
-			{
-				rand_val = TFB_Random ();
-				solarSys->SysInfo.PlanetInfo.CurPt.x = (LOWORD (rand_val)) % (MAP_WIDTH - (8 << 1)) + 8;
-				solarSys->SysInfo.PlanetInfo.CurPt.y = (HIWORD (rand_val)) % (MAP_HEIGHT - (8 << 1)) + 8;
-				solarSys->SysInfo.PlanetInfo.CurType = 1;
-				solarSys->SysInfo.PlanetInfo.CurDensity = 0;
-				
-				if (nodeI >= *whichNode
-				    && !(solarSys->SysInfo.PlanetInfo.ScanRetrieveMask[ENERGY_SCAN] & (1L << i)))
-					break;
-				++nodeI;
-			} while (++i < 24);
-			
-			*whichNode = nodeI;
-		
-			TFB_SeedRandom (old_rand);
-			return true;
+			rand_val = TFB_Random ();
+			info->loc_pt.x = (LOWORD (rand_val)) % (MAP_WIDTH - (8 << 1)) + 8;
+			info->loc_pt.y = (HIWORD (rand_val)) % (MAP_HEIGHT - (8 << 1)) + 8;
+			info->type = 1;
+			info->density = 0;
 		}
+		TFB_SeedRandom (old_rand);
+		return 1;
 	}
-	solarSys->CurNode = 0;
-	return true;
+
+	return 0;
 }
 
-static bool GenerateHint1_generateLife (SOLARSYS_STATE *solarSys,
-		PLANET_DESC *world, COUNT *whichNode)
+static COUNT
+GenerateHint1_generateLife (const SOLARSYS_STATE *solarSys,
+		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info)
 {
 	BYTE which_hintworld = which_hintworld_is_it ();
-	if (!(GET_GAME_STATE(HINT_WORLD_LOCATION) == which_hintworld))
-	{
-		GenerateDefault_generateLife (solarSys, world, whichNode);
-	}
-	else
-	{
-		if (matchWorld(solarSys, world, 1, MATCH_PLANET))
-			solarSys->CurNode = 0;
-                else
-			GenerateDefault_generateLife (solarSys, world, whichNode);
-	}
-	return true;
+
+	if (!(GET_GAME_STATE (HINT_WORLD_LOCATION) == which_hintworld))
+		return GenerateDefault_generateLife (solarSys, world, whichNode, info);
+
+	if (matchWorld (solarSys, world, 1, MATCH_PLANET))
+		return 0;
+
+	return GenerateDefault_generateLife (solarSys, world, whichNode, info);
 }
