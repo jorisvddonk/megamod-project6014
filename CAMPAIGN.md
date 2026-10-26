@@ -242,14 +242,12 @@ colortables), the fixed quasispace endpoint table, `ARILOU_SPACE_X/Y`, and a
 campaign `hyperspacesuns` frame loaded in `init.c`. MegaMod's plot-seeding
 `EraseRadar` is replaced by the p6014 behaviour.
 
-## Content packaging findings
+## Content packaging (tool implemented)
 
-Booting the campaign build against the p6014 archive content root directly
-works at the engine level, but 0.8.5-era code expects a few resources p6014
-content lacks (`slides.logo`, `font.tiny.bold`, `music.mainmenu`; the last is
-provided by the dev overlay). The campaign content pack therefore needs a
-merged resource index: p6014 tree + the MegaMod ids the shared engine still
-requires, or a full 0.8.5 content tree overlaid with p6014-unique assets (the
-current dev setup). HD for p6014 also needs its `hires2x`/`hires4x` addon
-directories mapped to the campaign addon loader.
+`tools/assemble-campaign-content.py` assembles a campaign content directory:
+MegaMod 0.8.5 packages + HD addon, a p6014 extra resource index for the unique
+ships/comms/nav/hint resources (140 ids), and a `mm-hd` addon extra index for
+p6014 4x ship art (61 ids). It boots the campaign build cleanly with no
+undefined p6014 resources. Remaining polish: p6014 2x/4x *non-ship* HD content
+and voice packs.
 

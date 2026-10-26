@@ -64,7 +64,7 @@ extern BOOLEAN resFactorWasChanged;
 extern BOOLEAN hires2xPackPresent;
 extern BOOLEAN hires4xPackPresent;
 
-#define MAINMENU_MUSIC "music.mainmenu"
+#define MAINMENU_MUSIC "music.mainmenu1"
 
 #define P6014_MAJOR_VERSION 0
 #define P6014_MINOR_VERSION 2
