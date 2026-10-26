@@ -22,3 +22,7 @@ uqm_HFILES="battlecontrols.h battle.h build.h clock.h cnctdlg.h coderes.h
 		starmap.h
 		units.h uqmdebug.h util.h velocity.h weapon.h"
 
+# Only include the Project 6014 campaign sources in a P6014 campaign build.
+if [ "$uqm_P6014_CAMPAIGN" = "1" ]; then
+	uqm_SUBDIRS="$uqm_SUBDIRS campaign6014"
+fi

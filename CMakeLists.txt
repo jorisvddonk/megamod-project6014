@@ -4,6 +4,14 @@ project (UQM-MegaMod VERSION 0.8.4 LANGUAGES C CXX)
 include (FetchContent)
 include (helpers.cmake)
 
+# Build the Project 6014 campaign instead of MegaMod's own campaign.
+# The two campaigns are separate games sharing this engine; build them as
+# separate binaries (and point them at their own content directories).
+option (P6014_CAMPAIGN "Build the Project 6014 campaign" OFF)
+if (P6014_CAMPAIGN)
+	message (STATUS "Building the Project 6014 campaign")
+endif ()
+
 set (CMAKE_C_STANDARD 99)
 set (CMAKE_C_STANDARD_REQUIRED ON)
 
@@ -275,6 +283,7 @@ function (parse_makeinfo_with_recurse target_sources)
 	set_env_if (uqm_NETPLAY             "1"   UQM_NETPLAY)
 	set_env_if (MACRO___MINGW32__       "1"   IS_MINGW)
 	set_env_if (uqm_USE_WINSOCK         "1"   USE_WINSOCK)
+	set_env_if (uqm_P6014_CAMPAIGN      "1"   P6014_CAMPAIGN)
 #	set_env_if (uqm_GFXMODULE           "sdl" UQM_GFX_BACKEND)
 
 	if (APPLE)
@@ -393,6 +402,16 @@ if (UQM_DEBUG AND NOT ANDROID)
 			"UrQuanMastersDebug")
 endif ()
 
+if (P6014_CAMPAIGN)
+	if (UQM_DEBUG AND NOT ANDROID)
+		set_target_properties (UrQuanMasters PROPERTIES OUTPUT_NAME
+				"Project6014Debug")
+	else ()
+		set_target_properties (UrQuanMasters PROPERTIES OUTPUT_NAME
+				"Project6014")
+	endif ()
+endif ()
+
 if (IS_WINDOWS)
 	set_target_properties (UrQuanMasters PROPERTIES
 			WIN32_EXECUTABLE FALSE
@@ -417,6 +436,7 @@ append_list (UQM_DEFINITIONS USE_PLATFORM_ACCEL     USE_PLATFORM_ACCEL)
 append_list (UQM_DEFINITIONS HAVE_ZIP               HAVE_ZIP)
 append_list (UQM_DEFINITIONS DEBUG                  DEBUG)
 append_list (UQM_DEFINITIONS "NETPLAY=NETPLAY_FULL" UQM_NETPLAY)
+append_list (UQM_DEFINITIONS "P6014_CAMPAIGN" P6014_CAMPAIGN)
 
 list (APPEND UQM_DEFINITIONS THREADLIB_SDL)
 

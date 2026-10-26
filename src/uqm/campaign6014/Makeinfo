@@ -1,0 +1,5 @@
+# Project 6014 campaign-specific sources (P6014_CAMPAIGN builds only).
+# Populated as the campaign port progresses; the MegaMod campaign build
+# never enters this directory.
+uqm_CFILES=""
+uqm_HFILES=""
