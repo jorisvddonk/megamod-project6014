@@ -3,5 +3,5 @@
 # Enabled incrementally; sources not listed here are staged only.
 # See README.md and CAMPAIGN.md.
 uqm_SUBDIRS=""
-uqm_CFILES="credits.c encount.c gameev.c galaxy.c"
+uqm_CFILES="comm.c credits.c encount.c gameev.c galaxy.c"
 uqm_HFILES="compat.h gendef.h"
