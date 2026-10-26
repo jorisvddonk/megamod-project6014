@@ -912,11 +912,20 @@ InitGameStructures (void)
 
 	GLOBAL_SIS (NumLanders) = 1;
 
-	utf8StringCopy (GLOBAL_SIS (ShipName), sizeof (GLOBAL_SIS (ShipName)),
-			GAME_STRING (NAMING_STRING_BASE + 2));
-	utf8StringCopy (GLOBAL_SIS (CommanderName),
-			sizeof (GLOBAL_SIS (CommanderName)),
-			GAME_STRING (NAMING_STRING_BASE + 3));
+	{
+		const char *shipName = GAME_STRING (NAMING_STRING_BASE + 2);
+		const char *commanderName = GAME_STRING (NAMING_STRING_BASE + 3);
+
+		if (shipName == NULL)
+			shipName = "Vindicator";
+		if (commanderName == NULL)
+			commanderName = "Zelnick";
+
+		utf8StringCopy (GLOBAL_SIS (ShipName),
+				sizeof (GLOBAL_SIS (ShipName)), shipName);
+		utf8StringCopy (GLOBAL_SIS (CommanderName),
+				sizeof (GLOBAL_SIS (CommanderName)), commanderName);
+	}
 
 	// BW: all NAFS ships available but no ship allocated by default
 	// JMS: Except Utwig. They're all pacifists now!
