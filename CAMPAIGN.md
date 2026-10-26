@@ -218,3 +218,10 @@ Still MegaMod-side in campaign builds (next work):
 - generators `genshocrash`, `genhint1`, `genhint2` (old planet API)
 - the ~150 p6014 story states and p6014 `InitProps` equivalent
 
+## Recent attempt: p6014 restart.c
+
+Swapping `restart.c` needs more content shims than expected: p6014 uses
+`RESTART_PMAP_ANIM2X/4X` (no such resource ids in the campaign overlay yet),
+`FALLBACK_TO1X/2X/4X_FONT`, and the `resFactorWasChanged` global. Reverted for
+now; port it together with the content packaging pass.
+
