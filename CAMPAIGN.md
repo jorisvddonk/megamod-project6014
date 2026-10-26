@@ -253,9 +253,18 @@ and voice packs.
 
 ## Runtime validation status
 
-**Verified live (SD):** campaign main menu (v0.2.1), p6014 intro slides, new
-game starting at Procyon with the p6014 loadout, and the p6014 starmap with
-Spathi/Ur-Quan/Yehat SOIs. Screenshots pushed to the feed.
+**Verified live (SD, MegaMod content):** campaign main menu (v0.2.1), p6014
+intro slides, new game starting at Procyon with the p6014 loadout, and the
+p6014 starmap with Spathi/Ur-Quan/Yehat SOIs. These use MegaMod content assets,
+so the visuals look like the base game.
+
+**With the p6014 content tree** (correct visuals: explorer menu art, p6014
+intro text) the game crashes entering the campaign: `InitGameStructures` ->
+`utf8StringCopy` NULL because the shared engine still uses MegaMod's
+`gamestr.h` indices against p6014's `gamestrings.txt`. Swapping in p6014's
+`gamestr.h` needs campaign fallbacks for sections p6014 lacks
+(`BIOLOGICAL_STRING_*`, `PLAYMENU_STRING_*`) — next task. Screenshots of the
+p6014 menu/intro were pushed to the feed.
 
 In HD the menu renders black with the current overlay (p6014 1x menu art vs
 MegaMod HD) — the remaining art issue. New game also emits many
@@ -268,6 +277,7 @@ reduced warnings from 761 to 562. Remaining warnings are index-0 frames of
 several derived drawables — next step is to trace `CreateDrawable`/mask
 creation in the p6014 galaxy/hyper paths vs what MegaMod's init provides.
 Save/load and battle validation still need an interactive session.
+
 
 
 
