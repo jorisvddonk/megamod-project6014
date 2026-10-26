@@ -332,3 +332,6 @@ cmake-build-release
 *.jks
 key.properties
 local.properties
+# Out-of-source build trees
+build-mm/
+build-p6014/

@@ -27,6 +27,28 @@ Ported so far:
 Not ported yet: the p6014 campaign/story flow (game states and triggers),
 4x-specific content polish outside the ships, and content packaging.
 
+### Building both campaigns
+
+The two campaigns are selected at configure time; use separate build
+directories so both binaries can exist side by side:
+
+```sh
+# MegaMod (original campaign)
+cmake -S . -B build-mm -G Ninja
+cmake --build build-mm
+
+# Project 6014 campaign
+cmake -S . -B build-p6014 -G Ninja -DP6014_CAMPAIGN=ON
+cmake --build build-p6014
+```
+
+Outputs: `build-mm/UrQuanMastersDebug` and
+`build-p6014/Project6014Debug` (release builds drop the `Debug` suffix).
+On macOS with Homebrew SDL2 the configure step may additionally need
+`-DCMAKE_EXE_LINKER_FLAGS=-L/opt/homebrew/lib` and
+`-DCMAKE_C_STANDARD_LIBRARIES="-framework AppKit -framework Foundation -lobjc"`
+(and the same for `CMAKE_CXX_STANDARD_LIBRARIES`).
+
 ### Running with p6014 content
 
 Plain MegaMod 0.8.5 content works out of the box. The p6014-unique ships and
