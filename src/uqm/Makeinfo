@@ -29,5 +29,5 @@ fi
 
 # Project 6014 campaign build swaps campaign-layer files.
 if [ "$uqm_P6014_CAMPAIGN" = "1" ]; then
-	uqm_CFILES=$(echo " $uqm_CFILES " | sed 's/ galaxy\.c//g; s/ credits\.c//g; s/ encount\.c//g')
+	uqm_CFILES=$(echo " $uqm_CFILES " | sed 's/ galaxy\.c//g; s/ credits\.c//g; s/ encount\.c//g; s/ gameev\.c//g')
 fi
