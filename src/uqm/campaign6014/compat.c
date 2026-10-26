@@ -263,3 +263,12 @@ p6014_init_starseed (void)
 
 /* p6014 resolution-factor-changed flag (MegaMod setupmenu has no equivalent). */
 BOOLEAN resFactorWasChanged = FALSE;
+
+
+/* p6014 hires-pack availability flags (MegaMod uses HDPackPresent). */
+BOOLEAN hires2xPackPresent = FALSE;
+BOOLEAN hires4xPackPresent = FALSE;
+
+
+/* p6014 restart mouse-button global (MegaMod uses input state instead). */
+volatile int MouseButtonDown = 0;

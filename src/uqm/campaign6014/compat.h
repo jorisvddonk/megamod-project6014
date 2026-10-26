@@ -61,6 +61,15 @@ extern "C" {
 #define FALLBACK_TO2X_FONT "font.fallbackto2x"
 #define FALLBACK_TO4X_FONT "font.fallbackto4x"
 extern BOOLEAN resFactorWasChanged;
+extern BOOLEAN hires2xPackPresent;
+extern BOOLEAN hires4xPackPresent;
+
+#define MAINMENU_MUSIC "music.mainmenu"
+
+#define P6014_MAJOR_VERSION 0
+#define P6014_MINOR_VERSION 2
+#define P6014_PATCH_VERSION 1
+#define P6014_EXTRA_VERSION ""
 
 /* p6014 hyperspace/nav resources */
 #define HYPERHOLES_MASK_PMAP_ANIM "graphics.hyperholes"
