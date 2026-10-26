@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Assemble a Project 6014 campaign content directory.
+
+Combines a MegaMod 0.8.5 content install (packages + HD addon) with the
+p6014 archive content: p6014-unique ships/comms/nav resources are exposed
+through an extra resource index, and p6014 HD ship art is wired into the
+mm-hd addon as a second extra index.
+
+Usage:
+  tools/assemble-campaign-content.py --mm ~/projects/megamod-content \
+      --p6014 ~/projects/project6014/sc2/content --out /tmp/p6014-content
+"""
+import argparse, os, pathlib, re, shutil, zipfile
+
+SHIPS = ["baul", "foonfoon", "isd", "lurg", "slykohr", "transport"]
+COMMS = ["androsynth", "human", "lurg", "transport", "shofixticolony",
+         "slaverace", "syreenbase", "syreenhome", "yehatpkunk"]
+# extra engine ids the 0.8.5 code still expects from p6014 content
+EXTRA_IDS = [
+    "graphics.hyperholes", "graphics.hypersuns", "graphics.npcbubble",
+    "graphics.orzspace", "graphics.orzspaceportal",
+    "graphics.segue_orzspaceportal", "colortable.quasispace",
+    "colortable.orzspace", "graphics.newgame2x", "graphics.newgame4x",
+    "font.fallbackto1x", "font.fallbackto2x", "font.fallbackto4x",
+    "graphics.circles_a", "graphics.circles_b", "graphics.circles_c",
+    "text.lefthurry", "text.gammajanus", "text.shocrashsite",
+    "text.gammajanus", "credits.background2x", "credits.background4x",
+    "music.mainmenu",
+]
+SHIP_INDEX = {f"ship.{s}.code": 28 + i for i, s in enumerate(SHIPS)}
+
+
+def parse_rmp(path):
+    d = {}
+    for line in open(path, encoding="utf-8", errors="ignore"):
+        line = line.strip()
+        if "=" in line and not line.startswith("#"):
+            k, v = line.split("=", 1)
+            d[k.strip()] = v.strip()
+    return d
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--mm", required=True, help="MegaMod content dir (packages/, addons/)")
+    ap.add_argument("--p6014", required=True, help="p6014 content dir (base/, addons/)")
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+
+    mm = pathlib.Path(a.mm).expanduser()
+    p6 = pathlib.Path(a.p6014).expanduser()
+    out = pathlib.Path(a.out).expanduser()
+    if out.exists():
+        shutil.rmtree(out)
+    (out / "packages").mkdir(parents=True)
+    (out / "addons").mkdir()
+
+    # MegaMod base package + HD addon (HD zip lives at addons/ root by design)
+    base = next(mm.glob("packages/mm-*-content.uqm"))
+    os.symlink(base.resolve(), out / "packages" / base.name)
+    hd = next(mm.glob("addons/mm-*-hd-content.uqm"))
+    os.symlink(hd.resolve(), out / "addons" / hd.name)
+    shutil.copy(mm / "version", out / "version")
+
+    mm_rmp = {}
+    with zipfile.ZipFile(base) as z:
+        mm_rmp = parse_rmp_text(z.read("uqm.rmp").decode("utf-8", "ignore"))
+        mm_files = set(z.namelist())
+        mm_dirs = {n.rstrip("/") for n in mm_files}
+
+    p6_rmp = parse_rmp(p6 / "uqm.rmp")
+
+    # --- base overlay ---
+    def needed(key):
+        if key in mm_rmp:
+            return False
+        return key.startswith(tuple(f"ship.{s}." for s in SHIPS)) or \
+               key.startswith(tuple(f"comm.{c}." for c in COMMS)) or \
+               key in EXTRA_IDS
+
+    entries = {}
+    for k, v in p6_rmp.items():
+        if not needed(k):
+            continue
+        if k in SHIP_INDEX:
+            entries[k] = f"SHIP:{SHIP_INDEX[k]}"
+        else:
+            entries[k] = v
+    (out / "p6014-extra.rmp").write_text(
+        "".join(f"{k} = {v}\n" for k, v in sorted(entries.items())))
+
+    def link_path(path):
+        src = p6 / path
+        dst = out / path
+        if not src.exists():
+            return False
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if not dst.exists() and not dst.is_symlink():
+            os.symlink(src.resolve(), dst)
+        return True
+
+    dirs_linked = set()
+    for k, v in entries.items():
+        path = v.split(":", 1)[1]
+        if path in mm_files or path in mm_dirs:
+            continue
+        parts = path.split("/")
+        if len(parts) >= 3 and parts[0] == "base" and (
+                (parts[1] == "ships" and parts[2] in SHIPS) or
+                (parts[1] == "comm" and parts[2] in COMMS)):
+            top = "/".join(parts[:3])
+            if top not in dirs_linked:
+                link_path(top)
+                dirs_linked.add(top)
+        else:
+            link_path(path)
+
+    # --- HD overlay ---
+    hd_out = out / "addons" / "mm-hd"
+    hd_out.mkdir()
+    h4 = parse_rmp(p6 / "addons" / "hires4x" / "hires4x.rmp")
+    hd_entries = {}
+    for k, v in h4.items():
+        if not k.startswith(tuple(f"ship.{s}." for s in SHIPS)):
+            continue
+        typ, path = v.split(":", 1)
+        hd_entries[k] = f"{typ}:{path.replace('addons/hires4x/', 'addons/mm-hd/p6014-hd/')}"
+    (hd_out / "p6014-hd-extra.rmp").write_text(
+        "".join(f"{k} = {v}\n" for k, v in sorted(hd_entries.items())))
+    for s in SHIPS:
+        src = p6 / "addons" / "hires4x" / "ships" / s
+        if not src.exists():
+            continue
+        dst = hd_out / "p6014-hd" / "ships" / s
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        os.symlink(src.resolve(), dst)
+
+    print(f"base ids: {len(entries)}, hd ids: {len(hd_entries)}")
+    print(f"content assembled at {out}")
+
+
+def parse_rmp_text(text):
+    d = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if "=" in line and not line.startswith("#"):
+            k, v = line.split("=", 1)
+            d[k.strip()] = v.strip()
+    return d
+
+
+if __name__ == "__main__":
+    main()
