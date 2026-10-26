@@ -255,9 +255,12 @@ and voice packs.
 
 Starting a new game (windowed, `--skipintro`, assembled content dir) reaches
 gameplay without crashing, but emits many `Non-existent image to
-TFB_Prim_Stamp()` warnings: p6014 presentation resources (UI/newgame/star map
-art) are missing from the merged content overlay. Next step is to identify
-those ids from the log and extend `tools/assemble-campaign-content.py` (or
-prefer p6014 1x art for the campaign UI). Save/load and battle validation
-still need an interactive session.
+TFB_Prim_Stamp()` warnings. No `undefined resource` lines accompany them, so
+the resource ids resolve but frame indices/images are null — likely p6014
+galaxy/hyper art frames differing from the MegaMod versions used by the
+overlay (both hyperstars.ani files have 32 frames, so the mismatch is inside
+the referenced PNG frames). Next: instrument `TFB_Prim_Stamp` to log frame +
+resource name, then force p6014 nav art ids in the assembler. Save/load and
+battle validation still need an interactive session.
+
 
