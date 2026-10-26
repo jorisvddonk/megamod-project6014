@@ -190,3 +190,27 @@ Notable implications:
   initialisation are campaign-specific; a separate save revision is required.
 - Files with small diffs (`credits.c`, `state.c`) can likely be taken as-is
   after a header pass.
+
+## Progress checkpoint (overnight)
+
+Compiled in the P6014 build today:
+
+- p6014 star map (`plandata.c`), star-index enum, `gendef.c` dispatch
+- `compat.c` (`ActivateStarShip`, `GetFreeEscortSlots` equivalent, RU cost table)
+- `gameev.c` (p6014 events; p6014 event ids + `SOL_X/Y`; Lua event registry stubs)
+- `comm.c` (p6014 conversation dispatcher; MegaMod comm API shims: custom
+  baselines, SIS redraw, dark mode, duty tick, `altResFlags`, `cwLock`,
+  `BlockTalkingAnim`)
+- `galaxy.c`, `credits.c`
+- four extra generators (Lurg, Orz-space portal, Shofixti colony, Slave Race)
+- `P6014_SELFTEST=1` verifies the loaded map (522 entries, first star 5207,83)
+
+Still MegaMod-side in campaign builds (next work):
+
+- `starmap.c` plot/seeding/quasispace/war-era code (aliases keep it compiling;
+  behaviour must be replaced with p6014 fixed placements)
+- `build.c`, `globdata.c`, `hyper.c`, `save.c`/`load.c`
+- `encount.c` (p6014 ENCOUNTER extras are already added behind the flag)
+- generators `genshocrash`, `genhint1`, `genhint2` (old planet API)
+- the ~150 p6014 story states and p6014 `InitProps` equivalent
+
