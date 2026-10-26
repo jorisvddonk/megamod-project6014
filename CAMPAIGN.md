@@ -219,12 +219,13 @@ Still MegaMod-side in campaign builds (next work):
 - generators `genshocrash`, `genhint1`, `genhint2` (old planet API)
 - the ~150 p6014 story states and p6014 `InitProps` equivalent
 
-## Recent attempt: p6014 restart.c
+## p6014 restart.c (enabled)
 
-Still deferred: beyond the resource/global shims (now defined), p6014
-restart.c needs the p6014 version macros, `MAINMENU_MUSIC`, and the
-`hires2xPackPresent`/`hires4xPackPresent` globals (MegaMod uses
-`HDPackPresent`). Port it with the presentation/content-packaging pass.
+`restart.c` is now p6014 code in campaign builds. Shims: p6014 version
+macros, `MAINMENU_MUSIC` (added to the dev content overlay), hires pack flags,
+`resFactorWasChanged`, a star_array copy in place of the pointer assignment,
+no-op `InitMenuMusic`/`UninitMenuMusic` for shared callers, and the
+`MouseButtonDown` global.
 
 ## p6014 hyper.c (enabled)
 
@@ -234,5 +235,6 @@ hyperspace/nav resource ids (`hyperholes`, `hypersuns`, `npcbubble`,
 colortables), the fixed quasispace endpoint table, `ARILOU_SPACE_X/Y`, and a
 campaign `hyperspacesuns` frame loaded in `init.c`. MegaMod's plot-seeding
 `EraseRadar` is replaced by the p6014 behaviour.
+
 
 
