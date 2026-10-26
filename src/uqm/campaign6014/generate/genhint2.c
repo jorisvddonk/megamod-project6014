@@ -20,6 +20,11 @@
 
 #include "encount.h"
 #include "globdata.h"
+#include "starmap.h"
+#include "campaign6014/compat.h"
+
+#define CIRCLES_C_MASK_PMAP_ANIM "graphics.circles_c"
+#define GAMMAJANUS_STRTAB "text.gammajanus"
 #include "comm.h"
 #include "nameref.h"
 #include "resinst.h"
@@ -28,8 +33,8 @@
 
 static bool GenerateHint2_generateOrbital (SOLARSYS_STATE *solarSys,
 		PLANET_DESC *world);
-static bool GenerateHint2_generateEnergy (SOLARSYS_STATE *solarSys,
-		PLANET_DESC *world, COUNT *whichNode);
+static COUNT GenerateHint2_generateEnergy (const SOLARSYS_STATE *solarSys,
+		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info);
 
 
 const GenerateFunctions generateHint2Functions = {
@@ -52,17 +57,9 @@ GenerateHint2_generateOrbital (SOLARSYS_STATE *solarSys, PLANET_DESC *world)
 	COUNT i;
 	DWORD rand_val;
 
-	rand_val = DoPlanetaryAnalysis (&solarSys->SysInfo, solarSys->pOrbitalDesc);
-	
-	solarSys->SysInfo.PlanetInfo.ScanSeed[BIOLOGICAL_SCAN] = rand_val;
-	i = (COUNT)~0;
-	rand_val = GenerateLifeForms (&solarSys->SysInfo, &i);
-	
-	solarSys->SysInfo.PlanetInfo.ScanSeed[MINERAL_SCAN] = rand_val;
-	i = (COUNT)~0;
-	GenerateMineralDeposits (&solarSys->SysInfo, &i);
-	
-	solarSys->SysInfo.PlanetInfo.ScanSeed[ENERGY_SCAN] = rand_val;
+	DoPlanetaryAnalysis (&solarSys->SysInfo, world);
+		GenerateLifeForms (&solarSys->SysInfo, GENERATE_ALL, NULL);
+		GenerateMineralDeposits (&solarSys->SysInfo, GENERATE_ALL, NULL);
 	if (matchWorld(solarSys, world, 1, MATCH_PLANET))
 	{
 		LoadStdLanderFont (&solarSys->SysInfo.PlanetInfo);
@@ -84,31 +81,30 @@ GenerateHint2_generateOrbital (SOLARSYS_STATE *solarSys, PLANET_DESC *world)
 }
 
 
-static bool
-GenerateHint2_generateEnergy (SOLARSYS_STATE *solarSys,
-			      PLANET_DESC *world, COUNT *whichNode)
+static COUNT
+GenerateHint2_generateEnergy (const SOLARSYS_STATE *solarSys,
+		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info)
 {
-	DWORD rand_val, old_rand;
-	
-	if (matchWorld(solarSys, world, 1, MATCH_PLANET))
+	if (matchWorld (solarSys, world, 1, MATCH_PLANET))
 	{
-		old_rand = TFB_SeedRandom (solarSys->SysInfo.PlanetInfo.ScanSeed[ENERGY_SCAN]);
-		
-		rand_val = TFB_Random ();
-		solarSys->SysInfo.PlanetInfo.CurPt.x = (LOBYTE (LOWORD (rand_val)) % (MAP_WIDTH - (8 << 1))) + 8;
-		solarSys->SysInfo.PlanetInfo.CurPt.y = (HIBYTE (LOWORD (rand_val)) % (MAP_HEIGHT - (8 << 1))) + 8;
-		solarSys->SysInfo.PlanetInfo.CurType = 1;
-		solarSys->SysInfo.PlanetInfo.CurDensity = 0;
-		
-		if (!(solarSys->SysInfo.PlanetInfo.ScanRetrieveMask[ENERGY_SCAN] & (1L << 0)) && solarSys->CurNode == (COUNT)~0)
-			solarSys->CurNode = 1;
-		else
-			solarSys->CurNode = 0;
-		
+		DWORD rand_val, old_rand;
+		COUNT i;
+
+		old_rand = TFB_SeedRandom (
+				solarSys->SysInfo.PlanetInfo.ScanSeed[ENERGY_SCAN]);
+		for (i = 0; i <= whichNode; ++i)
+		{
+			rand_val = TFB_Random ();
+			info->loc_pt.x = (LOBYTE (LOWORD (rand_val))
+					% (MAP_WIDTH - (8 << 1))) + 8;
+			info->loc_pt.y = (HIBYTE (LOWORD (rand_val))
+					% (MAP_HEIGHT - (8 << 1))) + 8;
+			info->type = 1;
+			info->density = 0;
+		}
 		TFB_SeedRandom (old_rand);
-		return true;
+		return 1;
 	}
-	
-	solarSys->CurNode = 0;
-	return true;
+
+	return 0;
 }

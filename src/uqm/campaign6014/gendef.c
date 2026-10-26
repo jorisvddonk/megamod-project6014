@@ -34,6 +34,8 @@ extern GenerateFunctions generateChmmrFunctions;
 extern GenerateFunctions generateColonyFunctions;
 extern GenerateFunctions generateDruugeFunctions;
 extern GenerateFunctions generateIlwrathFunctions;
+extern GenerateFunctions generateHint1Functions;
+extern GenerateFunctions generateHint2Functions;
 extern GenerateFunctions generateLurgFunctions;
 extern GenerateFunctions generateMelnormeFunctions;
 extern GenerateFunctions generateMyconFunctions;
@@ -140,6 +142,10 @@ getGenerateFunctions (BYTE Index)
 			return &generateSlaveraceFunctions;
 		case ORZ_SPACE_PORTAL_DEFINED: // JMS - hook to generating the contents of portal star system 
 			return &generateOrzSpacePortalFunctions;
+		case HINT_DEFINED:
+			return &generateHint1Functions;
+		case HINT2_DEFINED:
+			return &generateHint2Functions;
 		case LURG_DEFINED:
 			return &generateLurgFunctions;	 // JMS - hook to generating Lurg home system
 		case SHOFIXTI_CRASH_SITE_DEFINED:
