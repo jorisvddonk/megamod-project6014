@@ -33,6 +33,10 @@ FORCE_IDS = {
     "graphics.hyperstars", "graphics.hyperstars.anim", "graphics.hyperholes",
     "graphics.hypersuns", "graphics.npcbubble", "graphics.orzspace",
     "graphics.orzspaceportal", "graphics.segue_orzspaceportal",
+    # SIS/explorer presentation (p6014 uses an explorer, not the Vindicator)
+    "graphics.flagship", "graphics.flagshipskeleton",
+    "graphics.flagshipstatus", "graphics.blueprints", "graphics.shipyard",
+    "graphics.outfitmodules",
 }
 
 
