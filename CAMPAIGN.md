@@ -256,11 +256,14 @@ and voice packs.
 Starting a new game (windowed, `--skipintro`, assembled content dir) reaches
 gameplay without crashing, but emits many `Non-existent image to
 TFB_Prim_Stamp()` warnings. No `undefined resource` lines accompany them, so
-the resource ids resolve but frame indices/images are null — likely p6014
-galaxy/hyper art frames differing from the MegaMod versions used by the
-overlay (both hyperstars.ani files have 32 frames, so the mismatch is inside
-the referenced PNG frames). Next: instrument `TFB_Prim_Stamp` to log frame +
-resource name, then force p6014 nav art ids in the assembler. Save/load and
-battle validation still need an interactive session.
+the resource ids resolve but frame images are null. Instrumentation showed
+the failing frames' parent drawables are not among `LoadGraphicInstance`
+resources (they are created/derived drawables, not loaded indices), and
+forcing the p6014 nav ids (`graphics.hyperstars` etc.) in the assembler
+reduced warnings from 761 to 562. Remaining warnings are index-0 frames of
+several derived drawables — next step is to trace `CreateDrawable`/mask
+creation in the p6014 galaxy/hyper paths vs what MegaMod's init provides.
+Save/load and battle validation still need an interactive session.
+
 
 

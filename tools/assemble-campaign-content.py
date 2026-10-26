@@ -28,6 +28,12 @@ EXTRA_IDS = [
     "music.mainmenu",
 ]
 SHIP_INDEX = {f"ship.{s}.code": 28 + i for i, s in enumerate(SHIPS)}
+# p6014 nav/galaxy art frames differ from MegaMod's; force the campaign's own
+FORCE_IDS = {
+    "graphics.hyperstars", "graphics.hyperstars.anim", "graphics.hyperholes",
+    "graphics.hypersuns", "graphics.npcbubble", "graphics.orzspace",
+    "graphics.orzspaceportal", "graphics.segue_orzspaceportal",
+}
 
 
 def parse_rmp(path):
@@ -72,6 +78,8 @@ def main():
 
     # --- base overlay ---
     def needed(key):
+        if key in FORCE_IDS:
+            return key in p6_rmp
         if key in mm_rmp:
             return False
         return key.startswith(tuple(f"ship.{s}." for s in SHIPS)) or \
