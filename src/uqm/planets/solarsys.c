@@ -1976,6 +1976,12 @@ DrawTexturedBody (PLANET_DESC* planet, STAMP s)
 				GSCALE_IDENTITY * RES_SCALE (size)
 					/ PLANET_DIAMETER);
 
+#ifdef P6014_CAMPAIGN
+	if (!planet->image.frame)
+		P6014_LOG ("solarsys: planet frame NULL data=%d index=%d",
+				(int) planet->data_index,
+				(int) (planet - pSolarSysState->PlanetDesc));
+#endif
 	s.frame = planet->orbit.SphereFrame;
 	DrawStamp (&s);
 
