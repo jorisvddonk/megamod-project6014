@@ -150,6 +150,10 @@ extern void GetAllianceName (UNICODE *buf, RESPONSE_REF name_1);
 /* Removed from MegaMod's commglue; p6014 uses it to disable a phrase. */
 #define RESPONSE_TO_REF(R) (R)
 
+/* p6014 planet shield flags (its plangen draws shield colour from these). */
+#define BLUE_SHIELD     (1 << 0)
+#define RED_SHIELD      (1 << 1)
+
 /* p6014 global phrase indices (see NPCPhrase_cb in commglue.c). */
 enum
 {
