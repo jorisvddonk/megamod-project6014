@@ -9,8 +9,8 @@
  * p6014 API so the campaign sources can be ported with minimal edits.
  */
 
-#include "types.h"
-#include "races.h"
+#include "../../types.h"
+#include "../races.h"
 
 #if defined(__cplusplus)
 extern "C" {
