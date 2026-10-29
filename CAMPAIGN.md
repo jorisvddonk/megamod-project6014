@@ -306,3 +306,44 @@ Save/load and battle validation still need an interactive session.
   the SIS/outfit paths.
 - Still to verify/port: in-game Procyon starbase screenshot, p6014
   planet descriptions, and p6014-specific solar-system devices.
+
+## Structural audit (conversation/behaviour leakage)
+
+`tools/audit-campaign-gaps.py` reports the seams where the hybrid build can
+silently fall back to MegaMod behaviour. Two rules drive it:
+
+1. p6014's content tree is a **delta** over UQM 0.7: it only ships files it
+   changed. Conversations it did not touch (probe, druuge, ilwrath, urquan,
+   utwig, thradd, umgah, zoqfotpik, androsynth, talking pet) use the base-UQM
+   text that MegaMod supplies. Phrase order was verified compatible, so the
+   ported p6014 modules work with that text.
+2. A source file p6014 changed but which the campaign build does not swap
+   keeps MegaMod behaviour. Comm modules were the biggest such class and are
+   now ported (see below).
+
+### Conversation modules
+
+`tools/port-p6014-comm.py` mechanically translates a p6014 comm source to the
+MegaMod `LOCDATA` layout (AltRes struct, include paths, init rename) and the
+campaign `init_race()` routes to it. Ported and routed: arilou, blackurq,
+chmmr, commander, druuge, ilwrath, melnorme, mycon, orz, rebel, shofixti,
+slylandro (probe), slylandro home, spathi home, supox, syreen, thradd, umgah,
+urquan, utwig, vux, yehat, zoqfotpik. MegaMod's modules stay for conversations
+p6014 did not rewrite (>= 0.96 similar).
+
+Deferred, still MegaMod behaviour:
+- `starbas` — needs the p6014 `DEVICE` enum (ARTIFACT_2/3, BLACK_ORB,
+  SHIELD_BUSTER, TEMPORAL_WRAPPER, LUNAR_BASE, ...) and matching planet-device
+  effects in `planets/devices.c`.
+- `pkunk` — uses the p6014 conversation manager (`conversation.c`, depends on
+  glib); needs that subsystem ported first.
+
+### Still to review (story layer, non-comm)
+
+`starbase.c` (0.67), `grpinfo.c` (0.81), `ipdisp.c` (0.76), `init.c` (0.87),
+`sis.c` (0.54), `outfit.c` (0.50), `planets/scan.c` (0.60),
+`planets/plangen.c` (0.60), `planets/solarsys.c` (0.61),
+`planets/devices.c` (0.83), `planets/surface.c` (0.23),
+`planets/generate/{gensol,gensyr,gensly,genvux,genorz,genthrad}.c`.
+Each is a candidate for "p6014 logic is missing" bugs; run the audit after any
+content/port change.

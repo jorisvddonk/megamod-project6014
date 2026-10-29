@@ -58,7 +58,7 @@ MODULES = {
 }
 
 CONV_RE = re.compile(r"^\s*([A-Z][A-Z0-9_]*_CONVERSATION)\s*,\s*/\*\s*AlienConv", re.M)
-INIT_RE = re.compile(r"\binit_([a-z0-9]+)_comm\b")
+INIT_RE = re.compile(r"\binit_([a-z0-9_]+?)_comm\b")
 BARE_INCLUDE_RE = re.compile(r'^#include "([^"/]+\.h)"\s*$')
 
 

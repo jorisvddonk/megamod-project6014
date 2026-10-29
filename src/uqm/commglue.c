@@ -646,6 +646,8 @@ init_race (CONVERSATION comm_id)
 	switch (comm_id)
 	{	// Project 6014 rewrote these conversations; use its modules so the
 		// dialogue phrase indices match the campaign's text files.
+		case ARILOU_CONVERSATION:
+			return p6014_init_arilou_comm ();
 		case BLACKURQ_CONVERSATION:
 			return p6014_init_blackurq_comm ();
 		case CHMMR_CONVERSATION:
@@ -656,8 +658,14 @@ init_race (CONVERSATION comm_id)
 			if (!GET_GAME_STATE (STARBASE_AVAILABLE))
 				return p6014_init_commander_comm ();
 			break;
+		case DRUUGE_CONVERSATION:
+			return p6014_init_druuge_comm ();
+		case ILWRATH_CONVERSATION:
+			return p6014_init_ilwrath_comm ();
 		case MELNORME_CONVERSATION:
 			return p6014_init_melnorme_comm ();
+		case MYCON_CONVERSATION:
+			return p6014_init_mycon_comm ();
 		case ORZ_CONVERSATION:
 			return p6014_init_orz_comm ();
 		// TODO: p6014's pkunk conversation uses the conversation manager
@@ -672,12 +680,26 @@ init_race (CONVERSATION comm_id)
 			if (GET_GAME_STATE (GLOBAL_FLAGS_AND_DATA) & (1 << 7))
 				return p6014_init_spahome_comm ();
 			break;
+		case SUPOX_CONVERSATION:
+			return p6014_init_supox_comm ();
 		case SYREEN_CONVERSATION:
 			return p6014_init_syreen_comm ();
+		case THRADD_CONVERSATION:
+			return p6014_init_thradd_comm ();
+		case UMGAH_CONVERSATION:
+			return p6014_init_umgah_comm ();
+		case URQUAN_CONVERSATION:
+			return p6014_init_urquan_comm ();
+		case UTWIG_CONVERSATION:
+			return p6014_init_utwig_comm ();
 		case VUX_CONVERSATION:
 			return p6014_init_vux_comm ();
 		case YEHAT_CONVERSATION:
 			return p6014_init_yehat_comm ();
+		case YEHAT_REBEL_CONVERSATION:
+			return p6014_init_rebel_yehat_comm ();
+		case ZOQFOTPIK_CONVERSATION:
+			return p6014_init_zoqfot_comm ();
 		default:
 			break;
 	}
