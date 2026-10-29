@@ -914,8 +914,8 @@ InitGameStructures (void)
 	GLOBAL_SIS (NumLanders) = 1;
 
 	{
-		const char *shipName = GAME_STRING (NAMING_STRING_BASE + 2);
-		const char *commanderName = GAME_STRING (NAMING_STRING_BASE + 3);
+		const char *shipName = P6014_GAME_STRING (NAMING_STRING_BASE + 2);
+		const char *commanderName = P6014_GAME_STRING (NAMING_STRING_BASE + 3);
 
 		if (shipName == NULL)
 			shipName = "Vindicator";
