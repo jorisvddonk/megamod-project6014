@@ -1015,6 +1015,14 @@ FreeSolarSys (void)
 static FRAME
 getCollisionFrame (PLANET_DESC *planet, COUNT WaitPlanet)
 {
+#ifdef P6014_CAMPAIGN
+	// 0 means "no existing collision" (set when a system/inner view is
+	// entered). Treat it like "all collisions allowed" instead of handing
+	// every planet the degenerate hyperspace star frame, which has zero
+	// height in HD and made planet entry impossible.
+	if (pSolarSysState->WaitIntersect == 0)
+		return planet->image.frame;
+#endif
 	if (pSolarSysState->WaitIntersect != (COUNT)~0
 			&& pSolarSysState->WaitIntersect != WaitPlanet)
 	{
