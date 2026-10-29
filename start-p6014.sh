@@ -14,11 +14,11 @@ if [ ! -x "$BUILD/Project6014Debug" ] && [ ! -x "$BUILD/Project6014" ]; then
 	cmake --build "$BUILD"
 fi
 
-if [ ! -f "$CONTENT/p6014-extra.rmp" ]; then
-	echo "Assembling Project 6014 content at $CONTENT..." >&2
-	"$ROOT/tools/assemble-campaign-content.py" \
-		--mm "$MM_CONTENT" --p6014 "$P6014_SRC" --out "$CONTENT"
-fi
+# Reassemble every launch: the assembler is idempotent and this keeps
+# content (merged star names, explorer art ids) in sync with the tools.
+echo "Assembling Project 6014 content at $CONTENT..." >&2
+"$ROOT/tools/assemble-campaign-content.py" \
+	--mm "$MM_CONTENT" --p6014 "$P6014_SRC" --out "$CONTENT"
 
 # The campaign currently needs SD (1x) presentation; keep its own config dir.
 mkdir -p "$CFG"
