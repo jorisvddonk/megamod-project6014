@@ -291,3 +291,18 @@ Save/load and battle validation still need an interactive session.
 
 
 
+
+## Runtime-verified campaign state (latest)
+
+- Intro plays p6014's own cutscene files (alpha-demo card, Chmmr
+  narration, Precursor-ship slide); fixed by linking all
+  `base/cutscene/*` overrides in the assembler.
+- New game starts in Procyon with the Explorer: sidebar shows FUEL 200,
+  CREW 50, Explorer art, p6014 starmap and star names.
+- Procyon starbase uses p6014's animation and the Chmmr commander;
+  Sol/Syreen keep their own commander dialogue and clear chasers.
+- Explorer mechanics: p6014 sis_ship (crew 50, energy 42, mass 10,
+  thrust 36, no module pods) and p6014 crew/storage/fuel capacities in
+  the SIS/outfit paths.
+- Still to verify/port: in-game Procyon starbase screenshot, p6014
+  planet descriptions, and p6014-specific solar-system devices.
