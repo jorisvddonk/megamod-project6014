@@ -823,7 +823,10 @@ TalkSegue (COUNT wait_track)
 	else if (!PlayingTrack ())
 	{	// initial start of player
 		PlayTrack ();
-		assert (PlayingTrack ());
+		// Note: MegaMod ships no spoken dialogue clips, so PlayTrack()
+		// may leave no subtitle chunks queued. TalkSegue then returns
+		// immediately and the player advances phrases manually; do not
+		// assert on it (p6014's debug build did).
 	}
 
 	// Run the talking controls
