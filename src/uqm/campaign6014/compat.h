@@ -113,6 +113,7 @@ extern BOOLEAN p6014_init_starseed (void);
 /* p6014 SIS/explorer constants */
 #define EXPLORER_STORAGE_BAY_CAPACITY 250
 #define EXPLORER_MAX_FUEL_BARS 20
+#define EXPLORER_FUEL_VOLUME_PER_ROW (EXPLORER_FUEL_CAPACITY / EXPLORER_MAX_FUEL_BARS)
 #define SUPPORT_SHIP_PTS_1X \
 	{3 + 0, 30 + (1 * 16)}, {3 + 42, 30 + (1 * 16)}, \
 	{3 + 0, 30 + (0 * 16)}, {3 + 42, 30 + (0 * 16)}, \

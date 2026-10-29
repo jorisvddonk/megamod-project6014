@@ -2147,6 +2147,32 @@ DrawFuelInFTanks (BOOLEAN isOutfit)
 
 	r.extent.height = RES_SCALE (1);
 
+#ifdef P6014_CAMPAIGN
+	if (GET_GAME_STATE (WHICH_SHIP_PLAYER_HAS) == CHMMR_EXPLORER_SHIP)
+	{
+		/* p6014 draws the Explorer's fuel as one horizontal gauge. */
+		static const Color fuel_colors[] = FUEL_COLOR_TABLE;
+		DWORD fuel;
+
+		r.extent.width = RES_SCALE (1);
+		r.extent.height = RES_SCALE (1);
+		for (fuel = FUEL_RESERVE; fuel < capacity;
+				fuel += EXPLORER_FUEL_VOLUME_PER_ROW)
+		{
+			COUNT which_row = (COUNT)(fuel * EXPLORER_MAX_FUEL_BARS
+					/ EXPLORER_FUEL_CAPACITY);
+			COUNT color_row = (COUNT)(fuel * 10 / EXPLORER_FUEL_CAPACITY);
+
+			r.corner.x = RES_SCALE (31) + which_row;
+			r.corner.y = RES_CASE (22, 48, 97);
+			SetContextForeGroundColor (fuel_colors[color_row]);
+			DrawFilledRectangle (&r);
+		}
+		GLOBAL_SIS (FuelOnBoard) = FuelVolume;
+		return;
+	}
+#endif
+
 	// Loop through all the rows to draw
 	for (GLOBAL_SIS (FuelOnBoard) = FUEL_RESERVE;
 			GLOBAL_SIS (FuelOnBoard) < capacity;)
