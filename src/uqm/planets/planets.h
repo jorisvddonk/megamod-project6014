@@ -230,7 +230,7 @@ struct planet_desc
 	COUNT size;         // size of a planet
 	
 	COUNT angle;
-	int rotFrameIndex, rotPointIndex, rotwidth, rotheight;
+	int rotFrameIndex, rotPointIndex, rotDirection, rotwidth, rotheight;
 	double orb_speed;
 	double rot_speed;
 			// Handles rotation and orbiting
