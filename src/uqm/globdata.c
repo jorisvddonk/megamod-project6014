@@ -460,6 +460,15 @@ LoadFleetInfo (void)
 			UnlockMasterShip (&master_q, hMasterShip);
 			// If the game is seeded, move the fleet to starting position
 			SeedFleet (FleetPtr, plot_map);
+#ifdef P6014_CAMPAIGN
+			// Project 6014 stations neither Ur-Quan faction in systems; its
+			// fleet builder keeps them out, and seeding here must not undo it.
+			if (ship_ref == UR_QUAN_ID || ship_ref == KOHR_AH_ID)
+			{
+				FleetPtr->actual_strength = 0;
+				FleetPtr->known_strength = 0;
+			}
+#endif
 			// Rebel special case
 			if (i == YEHAT_REBEL_SHIP)
 				FleetPtr->actual_strength = 0;
