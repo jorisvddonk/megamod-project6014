@@ -16,6 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
+#include "campaign6014/compat.h"
 #include "build.h"
 #include "colors.h"
 #include "cons_res.h"
@@ -200,6 +201,9 @@ static HSTARSHIP
 BuildSIS (void)
 {
 	HSTARSHIP hStarShip;
+#ifdef P6014_CAMPAIGN
+	P6014_LOG ("BuildSIS: building SIS_SHIP_ID (p6014 Explorer)");
+#endif
 	STARSHIP *StarShipPtr;
 
 	hStarShip = Build (&race_q[0], SIS_SHIP_ID);

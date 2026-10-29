@@ -72,7 +72,7 @@ def parse_string_entries(text):
     return entries
 
 
-def merge_star_names(mm_text, p6_text, count=502):
+def merge_star_names(mm_text, p6_text, count=132):
     """Replace MegaMod's star-name values with p6014's (same ordering)."""
     mm_entries = parse_string_entries(mm_text)
     p6_entries = parse_string_entries(p6_text)
@@ -104,7 +104,8 @@ def main():
     shutil.copy(mm / "version", out / "version")
 
     # Star names: p6014 reorders/renames the whole star list, so take its
-    # names for the first 502 entries while keeping MegaMod's string layout.
+    # names for the star-name block (first 132 entries) while keeping
+    # MegaMod's string layout; later entries are unrelated UI/module strings.
     with zipfile.ZipFile(base) as z:
         mm_strings = z.read("base/gamestrings.txt").decode("utf-8")
     p6_strings = (p6 / "base" / "gamestrings.txt").read_text(encoding="utf-8")
