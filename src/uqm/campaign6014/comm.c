@@ -1516,6 +1516,7 @@ InitCommunication (CONVERSATION which_comm)
 	if (disableInteractivity)
 		return 0;
 #endif
+	P6014_LOG ("Comm: InitCommunication conv=%d", (int) which_comm);
 	
 
 	if (LastActivity & CHECK_LOAD)
@@ -1581,6 +1582,7 @@ InitCommunication (CONVERSATION which_comm)
 	}
 
 	LocDataPtr = init_race ( status != YEHAT_REBEL_SHIP ? which_comm : YEHAT_REBEL_CONVERSATION);
+	P6014_LOG ("Comm: init_race -> %p", (void *) LocDataPtr);
 	if (LocDataPtr)
 	{	// We make a copy here
 		CommData = *LocDataPtr;
@@ -1605,7 +1607,9 @@ InitCommunication (CONVERSATION which_comm)
 
 	if (status == HAIL)
 	{
+		P6014_LOG ("Comm: HailAlien begin race=%d", (int) status);
 		HailAlien ();
+		P6014_LOG ("Comm: HailAlien done");
 	}
 	else if (LocDataPtr)
 	{	// only when comm initied successfully

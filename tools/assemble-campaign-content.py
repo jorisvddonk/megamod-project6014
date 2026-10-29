@@ -145,26 +145,43 @@ def main():
     # --- base overlay ---
     def needed(key):
         if key in FORCE_IDS:
-            return key in p6_rmp
+            return True
         # p6014's flagship/SIS ship art differs from MegaMod's Vindicator
         if key.startswith(("ship.flagship.", "ship.explorer.")):
-            return key in p6_rmp
+            return True
         if key in mm_rmp:
-            return False
+            # MegaMod redefines this id; only keep p6014's value as a
+            # last-loaded override when it actually differs.
+            return key in p6_rmp and mm_rmp[key] != p6_rmp[key]
         return key.startswith(tuple(f"ship.{s}." for s in SHIPS)) or \
                key.startswith(tuple(f"comm.{c}." for c in COMMS)) or \
                key in EXTRA_IDS
 
-    entries = {}
+    # p6014-unique ids (not defined by MegaMod at all) stay in a root index;
+    # MegaMod-defined ids AND all forced SIS/story overrides go into an
+    # addons/p6014 pack that the campaign build loads LAST, so they override
+    # both the MegaMod base index (uqm.rmp, inside the content zip) and the
+    # mm-hd HD-pack indices.
+    base_ids = {}
+    override_ids = {}
     for k, v in p6_rmp.items():
         if not needed(k):
             continue
         if k in SHIP_INDEX:
-            entries[k] = f"SHIP:{SHIP_INDEX[k]}"
+            addr = f"SHIP:{SHIP_INDEX[k]}"
         else:
-            entries[k] = v
+            addr = v
+        if k in mm_rmp or k in FORCE_IDS:
+            override_ids[k] = addr
+        else:
+            base_ids[k] = addr
     (out / "p6014-extra.rmp").write_text(
-        "".join(f"{k} = {v}\n" for k, v in sorted(entries.items())))
+        "".join(f"{k} = {v}\n" for k, v in sorted(base_ids.items())))
+    campaign_addon = out / "addons" / "p6014"
+    campaign_addon.mkdir()
+    (campaign_addon / "p6014.rmp").write_text(
+        "".join(f"{k} = {v}\n" for k, v in sorted(override_ids.items())))
+    entries = {**base_ids, **override_ids}
 
     def link_path(path):
         src = p6 / path
@@ -231,13 +248,9 @@ def main():
                 if not dst.exists() and not dst.is_symlink():
                     os.symlink(f.resolve(), dst)
 
-    # Campaign intro/ending: take all p6014 cutscene resources (slides, text,
-    # movies) that p6014 defines, so the campaign's own intro plays with its
-    # captions instead of the MegaMod cutscenes.
-    for k, v in p6_rmp.items():
-        path = v.split(":", 1)[1]
-        if path.startswith("base/cutscene/") and k not in entries:
-            entries[k] = v
+    # Campaign intro/ending cutscenes were already linked as plain files
+    # above; the loose files win by mount order over the package.
+    # (p6014's cutscene ids that MegaMod never declared stay in base_ids.)
 
     # --- HD overlay ---
     hd_out = out / "addons" / "mm-hd"

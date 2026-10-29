@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <time.h>
 #include "libs/reslib.h"
+#include "uqm/lua/luastate.h"
 
 void
 p6014_log (const char *fmt, ...)
@@ -302,4 +303,17 @@ const char *
 p6014_res_string (const char *key)
 {
 	return res_GetString (key);
+}
+
+// Name-based state helpers used by p6014 comm sources.
+void
+SetGameStateByName (const char *name, BYTE val)
+{
+	setGameStateUint (name, val);
+}
+
+BYTE
+GetGameStateByName (const char *name)
+{
+	return (BYTE) getGameStateUint (name);
 }

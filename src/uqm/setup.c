@@ -227,6 +227,12 @@ LoadKernel (int argc, char *argv[])
 	/* Now load the rest of the addons, in order. */
 	prepareAddons (optAddons);
 
+#ifdef P6014_CAMPAIGN
+	// Project 6014 campaign overrides must win over every other index
+	// (MegaMod base and HD packs redefine many of the same ids).
+	loadAddon ("p6014");
+#endif
+
 	{
 		COLORMAP ColorMapTab;
 

@@ -20,7 +20,11 @@
 #include "commglue.h"
 
 #include "battle.h"
-		// For instantVictory
+
+#ifdef P6014_CAMPAIGN
+#include "campaign6014/compat.h"
+#endif
+
 #include "races.h"
 #include "lua/luacomm.h"
 #include "libs/log.h"
@@ -602,7 +606,11 @@ init_race (CONVERSATION comm_id)
 		case BLACKURQ_CONVERSATION:
 			return init_blackurq_comm ();
 		case CHMMR_CONVERSATION:
+#ifdef P6014_CAMPAIGN
+			return p6014_init_chmmr_comm ();
+#else
 			return init_chmmr_comm ();
+#endif
 		case COMMANDER_CONVERSATION:
 			if (!GET_GAME_STATE (STARBASE_AVAILABLE))
 				return init_commander_comm ();
