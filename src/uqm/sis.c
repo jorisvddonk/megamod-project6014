@@ -1593,9 +1593,56 @@ GetCrewPodForCrewMember (COUNT crewNr, COUNT *slotNr, COUNT *seatNr)
 // set the foreground color to the color for that crew member,
 // and return GetCrewPodCapacity ().
 // TODO: Split of the parts of this function into separate functions.
+
+#ifdef P6014_CAMPAIGN
+/* Explorer crew-grid blueprints (p6014) */
+static const COUNT crew_lines_sizes[11] = { 4, 4, 3, 2, 10, 9, 7, 3, 3, 3, 2 };
+static const COORD crew_lines_x_coords_1x[16] =
+{ 86, 83, 82, 81, 59, 60, 63, 46, 49, 52, 55 };
+static const COORD crew_lines_x_coords_4x[16] =
+{ 98, 95, 94, 93, 69, 70, 73, 53, 56, 59, 62 };
+static const COORD crew_lines_y_coords[16] =
+{ 7, 9, 11, 13, 15, 17, 19, 9, 11, 13, 15, 17, 19, 15, 17, 19 };
+#endif
+
 COUNT
 GetCPodCapacity (POINT *ppt)
 {
+#ifdef P6014_CAMPAIGN
+	if (GET_GAME_STATE (WHICH_SHIP_PLAYER_HAS) == CHMMR_EXPLORER_SHIP)
+	{
+		int i;
+		COUNT line_remainder;
+		COORD x, y;
+
+		line_remainder = GetCrewCount () + 1;
+		i = 0;
+		while (line_remainder > crew_lines_sizes[i])
+		{
+			line_remainder -= crew_lines_sizes[i];
+			i++;
+		}
+
+		x = RESOLUTION_FACTOR >= 1 ? crew_lines_x_coords_4x[i]
+				: crew_lines_x_coords_1x[i];
+		y = crew_lines_y_coords[i];
+
+		if (ppt)
+		{
+			static const Color crew_rows[] = PC_EXPLORER_CREW_COLOR_TABLE;
+
+			ppt->x = RES_SCALE (x + 2 * line_remainder);
+			ppt->y = RES_SCALE (y) + RES_CASE (12, 17, 34);
+
+			if (optWhichFonts == OPT_PC)
+				SetContextForeGroundColor (crew_rows[(y - 7) / 2]);
+			else
+				SetContextForeGroundColor (THREEDO_CREW_COLOR);
+		}
+		return GetCrewPodCapacity ();
+	}
+#endif
+
 	COUNT crewCount;
 	COUNT slotNr;
 	COUNT seatNr;
@@ -1694,6 +1741,15 @@ GetStorageCellForMineralUnit (COUNT unitNr, COUNT *slotNr, COUNT *cellNr)
 		capacity += moduleCapacity;
 	}
 
+#ifdef P6014_CAMPAIGN
+	if (GET_GAME_STATE (WHICH_SHIP_PLAYER_HAS) == CHMMR_EXPLORER_SHIP)
+	{
+		*slotNr = 0;
+		*cellNr = unitNr;
+		return unitNr <= EXPLORER_STORAGE_BAY_CAPACITY;
+	}
+#endif
+
 	return false;
 }
 
@@ -1733,6 +1789,15 @@ GetSBayCapacity (POINT *ppt)
 		
 	ppt->x = RES_SCALE (19) + (slotNr * SHIP_PIECE_OFFSET) - SAFE_PAD;
 	ppt->y = RES_SCALE (34 - (rowNr * 2)) + IF_HD (2);
+
+#ifdef P6014_CAMPAIGN
+	if (GET_GAME_STATE (WHICH_SHIP_PLAYER_HAS) == CHMMR_EXPLORER_SHIP)
+	{
+		ppt->y = RES_SCALE (27 - rowNr);
+		if (rowNr == 9)
+			ppt->x = RES_SCALE (40);
+	}
+#endif
 
 	return GetStorageBayCapacity ();
 }
