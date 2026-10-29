@@ -110,6 +110,7 @@ extern FRAME hyperspacesuns;
 extern COUNT ActivateStarShip (COUNT which_ship, SIZE state);
 extern void p6014_selftest (void);
 extern BOOLEAN p6014_init_starseed (void);
+extern void p6014_apply_fleet_table (void);
 extern FRAME p6014_nebulae_frame (void);
 /* Look a game string up by its gamestrings.txt name. p6014 sources index
  * gamestrings numerically, but MegaMod's file has extra entries in several

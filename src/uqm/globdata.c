@@ -794,6 +794,20 @@ InitGameStructures (void)
 				copyFleetInfo (FleetPtr, &MasterPtr->ShipInfo,
 						&MasterPtr->Fleet);
 				UnlockMasterShip (&master_q, hMasterShip);
+
+				// Place the fleet from the campaign plot map (p6014's star
+				// table); the master ship data carries MegaMod's coordinates.
+				// SeedFleet() is StarSeed-gated (p6014 runs unseeded), so map
+				// the species to its home plot directly.
+				FleetPtr->known_loc = SeedFleetLocation (FleetPtr, plot_map,
+						(FleetPtr->SpeciesID == ILWRATH_ID)
+								? PKUNK_DEFINED : HOME);
+				// p6014 stations neither Ur-Quan faction in systems.
+				if (ship_ref == UR_QUAN_ID || ship_ref == KOHR_AH_ID)
+				{
+					FleetPtr->actual_strength = 0;
+					FleetPtr->known_strength = 0;
+				}
 			}
 			else
 			{
@@ -824,6 +838,8 @@ InitGameStructures (void)
 			PutQueue (&GLOBAL (avail_race_q), hFleet);
 		}
 	}
+	// p6014's SoI centres/radii (MegaMod's ship sources carry its own).
+	p6014_apply_fleet_table ();
 
 	InitSISContexts ();
 	LoadSC2Data ();

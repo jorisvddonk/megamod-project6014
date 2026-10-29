@@ -543,3 +543,78 @@ p6014_nebulae_frame (void)
 		nebulaeFrame = CaptureDrawable (LoadGraphic ("graphics.nebulae"));
 	return nebulaeFrame;
 }
+
+/*
+ * Project 6014's sphere-of-influence centres live in each ship source's
+ * FLEET_STUFF initialiser. The campaign compiles MegaMod's ship sources, so
+ * every fleet would otherwise sit at MegaMod's coordinates (original-game
+ * locations) no matter what the star table says. This table carries p6014's
+ * values (radius, centre) per species.
+ */
+typedef struct
+{
+	SPECIES_ID species;
+	COUNT radius;
+	COORD x, y;
+} P6014_FLEET_ENTRY;
+
+static const P6014_FLEET_ENTRY p6014_fleets[] =
+{
+	{ ANDROSYNTH_ID, 0, 6816, 4970 },
+	{ ARILOU_ID, 0, 438, 6372 },
+	{ BAUL_ID, 0, 0, 0 },
+	{ KOHR_AH_ID, 4000 / SPHERE_RADIUS_INCREMENT * 2, 9999, 9999 },
+	{ CHENJESU_ID, 0, 0, 0 },
+	{ CHMMR_ID, 1400 / SPHERE_RADIUS_INCREMENT * 2, 5562, 8518 },
+	{ DRUUGE_ID, 0, 0, 0 },
+	{ FOONFOON_ID, 0, 0, 0 },
+	{ EARTHLING_ID, 400 / SPHERE_RADIUS_INCREMENT * 2, 6752, 7450 },
+	{ ILWRATH_ID, 0, 0, 0 },
+	{ ISD_ID, 0, 0, 0 },
+	{ LURG_ID, 0, 3710, 4389 },
+	{ MMRNMHRM_ID, 0, 0, 0 },
+	{ MYCON_ID, 0, 0, 0 },
+	{ ORZ_ID, 350 / SPHERE_RADIUS_INCREMENT * 2, 8587, 8566 },
+	{ PKUNK_ID, 0, 0, 0 },
+	{ SHOFIXTI_ID, 250 / SPHERE_RADIUS_INCREMENT * 2, 7908, 6269 },
+	{ SLYLANDRO_KOHRAH_ID, 4000 / SPHERE_RADIUS_INCREMENT * 2, 9999, 9999 },
+	{ SLYLANDRO_ID, 0, 0, 0 },
+	{ SPATHI_ID, 50 / SPHERE_RADIUS_INCREMENT * 2, 7416, 9687 },
+	{ SUPOX_ID, 0, 0, 0 },
+	{ SYREEN_ID, 350 / SPHERE_RADIUS_INCREMENT * 2, 9125, 9770 },
+	{ THRADDASH_ID, 0, 0, 0 },
+	{ UMGAH_ID, 0, 0, 0 },
+	{ UR_QUAN_ID, 0, 0, 0 },
+	{ UTWIG_ID, 0, 0, 0 },
+	{ VUX_ID, 50 / SPHERE_RADIUS_INCREMENT * 2, 9333, 7687 },
+	{ YEHAT_ID, 800 / SPHERE_RADIUS_INCREMENT * 2, 9923, 6294 },
+	{ ZOQFOTPIK_ID, 0, 0, 0 },
+};
+
+void
+p6014_apply_fleet_table (void)
+{
+	HFLEETINFO hFleet, hNextFleet;
+	COUNT i;
+
+	for (hFleet = GetHeadLink (&GLOBAL (avail_race_q));
+			hFleet; hFleet = hNextFleet)
+	{
+		FLEET_INFO *FleetPtr = LockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+
+		hNextFleet = _GetSuccLink (FleetPtr);
+		for (i = 0; i < ARRAY_SIZE (p6014_fleets); ++i)
+		{
+			if (p6014_fleets[i].species != FleetPtr->SpeciesID)
+				continue;
+			FleetPtr->actual_strength = p6014_fleets[i].radius;
+			FleetPtr->known_strength = p6014_fleets[i].radius;
+			FleetPtr->known_loc.x = p6014_fleets[i].x;
+			FleetPtr->known_loc.y = p6014_fleets[i].y;
+			FleetPtr->loc = FleetPtr->known_loc;
+			break;
+		}
+		UnlockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+	}
+	p6014_log ("fleets: applied p6014 SoI table");
+}

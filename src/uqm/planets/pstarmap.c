@@ -17,6 +17,7 @@
  */
 
 #include "scan.h"
+#include "../campaign6014/compat.h"
 #include "../colors.h"
 #include "../controls.h"
 #include "../menustat.h"
@@ -346,6 +347,21 @@ GetSphereRect (FLEET_INFO *FleetPtr, RECT *pRect, RECT *pRepairRect)
 	else if (pRect->extent.height == 0)
 		pRect->extent.height = RES_SCALE (1);
 
+#ifdef P6014_CAMPAIGN
+	{	// verify where the sphere is actually drawn vs the campaign star data
+		static TimeCount lastSoiLog;
+		if (GetTimeCounter () - lastSoiLog > ONE_SECOND / 2)
+		{
+			lastSoiLog = GetTimeCounter ();
+			P6014_LOG ("soi: species=%d known=(%d,%d) screen=(%d,%d)",
+					(int) FleetPtr->SpeciesID,
+					(int) FleetPtr->known_loc.x,
+					(int) FleetPtr->known_loc.y,
+					(int) UNIVERSE_TO_DISPX (FleetPtr->known_loc.x),
+					(int) UNIVERSE_TO_DISPY (FleetPtr->known_loc.y));
+		}
+	}
+#endif
 	pRect->corner.x = UNIVERSE_TO_DISPX (FleetPtr->known_loc.x);
 	pRect->corner.y = UNIVERSE_TO_DISPY (FleetPtr->known_loc.y);
 	pRect->corner.x -= pRect->extent.width >> 1;
