@@ -13,7 +13,7 @@ Usage:
 import argparse, os, pathlib, re, shutil, zipfile
 
 SHIPS = ["baul", "foonfoon", "isd", "lurg", "slykohr", "transport"]
-COMMS = ["androsynth", "human", "lurg", "transport", "shofixticolony",
+COMMS = ["androsynth", "chmmr", "human", "lurg", "transport", "shofixticolony",
          "slaverace", "syreenbase", "syreenhome", "yehatpkunk"]
 # extra engine ids the 0.8.5 code still expects from p6014 content
 EXTRA_IDS = [
@@ -189,6 +189,19 @@ def main():
                 dirs_linked.add(top)
         else:
             link_path(path)
+
+    # Some p6014 comms (e.g. chmmr) are plain file overrides that are not
+    # declared in its uqm.rmp; link their whole directories so their dialogue
+    # wins over the MegaMod package.
+    for c in COMMS:
+        srcdir = p6 / "base" / "comm" / c
+        if not srcdir.is_dir():
+            continue
+        dstdir = out / "base" / "comm" / c
+        dstdir.mkdir(parents=True, exist_ok=True)
+        for f in srcdir.iterdir():
+            if f.is_file() and not (dstdir / f.name).exists():
+                os.symlink(f.resolve(), dstdir / f.name)
 
     # Campaign intro/ending: take all p6014 cutscene resources (slides, text,
     # movies) that p6014 defines, so the campaign's own intro plays with its
