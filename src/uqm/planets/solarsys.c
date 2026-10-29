@@ -1377,6 +1377,23 @@ DrawOrbit (PLANET_DESC *planet, int sizeNumer, int dyNumer, int denom)
 	GetPlanetOrbitRect (&r, planet, sizeNumer, dyNumer, denom);
 
 	dr = RECT_TO_DRECT (r);
+#ifdef P6014_CAMPAIGN
+	{
+		static TimeCount lastLog;
+		if (GetTimeCounter () - lastLog > ONE_SECOND)
+		{
+			lastLog = GetTimeCounter ();
+			P6014_LOG ("solarsys: orbit rect %d,%d %dx%d thick=%d color=%d,%d,%d unscaled=%d",
+					(int) r.corner.x, (int) r.corner.y,
+					(int) r.extent.width, (int) r.extent.height,
+					(int) RES_BOOL (1, 6),
+					(int) planet->temp_color.r,
+					(int) planet->temp_color.g,
+					(int) planet->temp_color.b,
+					(int) optUnscaledStarSystem);
+		}
+	}
+#endif
 	SetContextForeGroundColor (planet->temp_color);
 	if (!optUnscaledStarSystem)
 		DrawOval (&dr, RES_BOOL (1, 6), FALSE);
