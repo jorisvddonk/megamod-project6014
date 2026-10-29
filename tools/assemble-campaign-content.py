@@ -193,8 +193,9 @@ def main():
     # Some p6014 comms (e.g. chmmr) are plain file overrides that are not
     # declared in its uqm.rmp; link their whole directories so their dialogue
     # wins over the MegaMod package.
-    for c in COMMS:
-        srcdir = p6 / "base" / "comm" / c
+    commroot = p6 / "base" / "comm"
+    for c in (d.name for d in commroot.iterdir() if d.is_dir()):
+        srcdir = commroot / c
         if not srcdir.is_dir():
             continue
         dstdir = out / "base" / "comm" / c
