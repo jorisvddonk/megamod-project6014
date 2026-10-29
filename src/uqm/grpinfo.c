@@ -222,6 +222,15 @@ BuildGroups (void)
 
 	EncounterPercent[SLYLANDRO_SHIP] *= GET_GAME_STATE (SLYLANDRO_MULTIPLIER);
 
+#ifdef P6014_CAMPAIGN
+	// Project 6014 does not station Ur-Quan/Kohr-Ah fleets in systems, and the
+	// Kohr-Ah only appear after the Slylandro reveal that they crew them.
+	HomeWorld[URQUAN_SHIP] = 0;
+	HomeWorld[BLACK_URQUAN_SHIP] = 0;
+	if (GET_GAME_STATE (SLYLANDRO_KOHRAH_MET_TIMES) == 0)
+		EncounterPercent[BLACK_URQUAN_SHIP] = 0;
+#endif
+
 	/* make Ur-Quan encounters impossible at the ZFP homeworld,
 	 * like their dialog claims */
 	if (EXTENDED && CurStarDescPtr->Index == ZOQFOT_DEFINED)
