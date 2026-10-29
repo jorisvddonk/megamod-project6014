@@ -280,9 +280,9 @@ def main():
             # MegaMod redefines this id; only keep p6014's value as a
             # last-loaded override when it actually differs.
             return key in p6_rmp and mm_rmp[key] != p6_rmp[key]
-        return key.startswith(tuple(f"ship.{s}." for s in SHIPS)) or \
-               key.startswith(tuple(f"comm.{c}." for c in COMMS)) or \
-               key in EXTRA_IDS
+        # p6014-only id: MegaMod cannot supply it, so keep p6014's definition
+        # (the resolvable() check drops ones whose files are missing).
+        return True
 
     # p6014-unique ids (not defined by MegaMod at all) stay in a root index;
     # MegaMod-defined ids AND all forced SIS/story overrides go into an
