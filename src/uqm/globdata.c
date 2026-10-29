@@ -711,10 +711,10 @@ InitGameStructures (void)
 
 	utf8StringCopy (GLOBAL_SIS (ShipName),
 			sizeof (GLOBAL_SIS (ShipName)),
-			GAME_STRING (NAMING_STRING_BASE + 6)); // UNNAMED
+			(const UNICODE *) "");	// named by the player
 	utf8StringCopy (GLOBAL_SIS (CommanderName),
 			sizeof (GLOBAL_SIS (CommanderName)),
-			GAME_STRING (NAMING_STRING_BASE + 6)); // UNNAMED
+			(const UNICODE *) "");	// named by the player
 
 	SetRaceAllied (HUMAN_SHIP, TRUE);
 	CloneShipFragment (HUMAN_SHIP, &GLOBAL (built_ship_q), 0);

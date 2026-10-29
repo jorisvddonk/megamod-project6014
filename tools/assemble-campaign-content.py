@@ -43,18 +43,16 @@ P6014_HD_EXCLUDE = {
     "graphics.truespacesunyellow", "graphics.hyperstars", "graphics.hypersuns",
     "graphics.hyperholes", "graphics.npcbubble", "graphics.orzspace",
     "graphics.orzspaceportal", "graphics.segue_orzspaceportal",
-    "graphics.miscdata", "graphics.status", "graphics.outfit",
-    "graphics.segue",
-    "graphics.flagshipstatus",
-    "ship.flagship.graphics.captain",
-    "graphics.activity",
-    "graphics.playmenu",
-    "graphics.meleemenu",
-    "graphics.modulesmenu",
-    "graphics.flagshipskeleton",
-    "graphics.blueprints",
-    "graphics.shipyard",
-    "graphics.outfitmodules",
+    "graphics.miscdata", "graphics.stars", "graphics.segue",
+}
+
+# Art the campaign's own SIS/status/outfit code renders: p6014 must supply it,
+# because MegaMod's versions are drawn for the Vindicator-era layout.
+SIS_IDS = {
+    "graphics.activity", "graphics.playmenu", "graphics.meleemenu",
+    "graphics.modulesmenu", "graphics.outfit", "graphics.outfitmodules",
+    "graphics.status", "graphics.flagshipskeleton", "graphics.blueprints",
+    "graphics.shipyard", "music.outfit",
 }
 
 SHIP_INDEX = {f"ship.{s}.code": 28 + i for i, s in enumerate(SHIPS)}
@@ -67,21 +65,17 @@ FORCE_IDS = {
     # SIS/explorer presentation (p6014 uses an explorer, not the Vindicator)
     "graphics.flagship", "graphics.flagshipskeleton",
     "graphics.flagshipstatus", "graphics.blueprints", "graphics.shipyard",
-    "graphics.outfitmodules",
     "graphics.starbase", "graphics.starbase_gaia",
 }
-# MegaMod's own sis.c/status.c draw these panels; p6014's art for them is
-# laid out for p6014's SIS geometry, so keep MegaMod's art in every mode.
 FORCE_IDS -= P6014_HD_EXCLUDE
+FORCE_IDS |= SIS_IDS
 
-# ...except the SIS panels, whose 1x art matches MegaMod's SD frame geometry
-# exactly (63x137 status column, 58x32 captain window). They are overridden in
-# SD, while HD uses the rescaled '-mmod' versions from the p6014-hd pack.
+# SIS panels whose 1x art matches MegaMod's SD frame geometry exactly; they are
+# overridden in SD while HD uses the rescaled '-mmod' versions.
 P6014_SD_IDS = {
     "graphics.flagshipstatus",
     "ship.flagship.graphics.captain",
 }
-
 
 
 def _png_dims(path):
@@ -486,12 +480,17 @@ def main():
         # 4x geometry, so p6014 art there breaks layouts (black panels,
         # unresponsive menus). Everything else stays MegaMod HD.
         HD_KEEP_PREFIXES = ("comm.", "ship.", "slides.")
+        HD_KEEP_EXTRA = SIS_IDS | {"graphics.flagshipstatus",
+                                   "graphics.flagship",
+                                   "ship.flagship.graphics.captain"}
 
         def hd_has(line):
             key, _, value = line.partition("=")
             key = key.strip()
             if key in P6014_HD_EXCLUDE:
                 return False
+            if key in HD_KEEP_EXTRA:
+                return True
             if not key.startswith(HD_KEEP_PREFIXES) and not key.startswith(
                     ("graphics.flagshipstatus", "graphics.flagship",
                      "ship.flagship.graphics.captain")):
