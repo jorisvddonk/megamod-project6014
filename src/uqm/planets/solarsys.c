@@ -147,8 +147,13 @@ RandomContext *SysGenRNGDebug;
 
 
 // Resources to load
+#ifdef P6014_CAMPAIGN
+/* p6014 has no red/3DO flagship variant: always the Explorer in-system art. */
+#define SIS_IP_MASK SISIP_MASK_PMAP_ANIM
+#else
 #define SIS_IP_MASK (is3DO (optFlagshipColor) ? SISIP_MASK_PMAP_ANIM_RED : \
 						SISIP_MASK_PMAP_ANIM)
+#endif
 #define PLANETS_MASK ((isPC (optPlanetStyle) && !optTexturedPlanets) ? \
 						DOS_ORBPLAN_MASK_PMAP_ANIM : ORBPLAN_MASK_PMAP_ANIM)
 #define SUN_MASK (USE_RGB_STARS ? SUNANIM_MASK_PMAP_ANIM : SUN_MASK_PMAP_ANIM)
