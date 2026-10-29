@@ -124,18 +124,19 @@ def parse_rmp(path):
 
 
 def parse_string_entries(text):
-    """Return [(value, value_line_index)] for each '#(...)' gamestring entry."""
+    """Return [(name, value, value_line_index)] for each gamestring entry."""
     lines = text.splitlines()
     entries = []
     i = 0
     while i < len(lines):
         if lines[i].startswith("#("):
+            name = lines[i][2:].rstrip(")").strip()
             j = i + 1
             while j < len(lines) and (not lines[j].strip()
                     or lines[j].lstrip().startswith("#")):
                 j += 1
             if j < len(lines):
-                entries.append((lines[j], j))
+                entries.append((name, lines[j], j))
             i = j + 1
         else:
             i += 1
@@ -143,12 +144,33 @@ def parse_string_entries(text):
 
 
 def merge_star_names(mm_text, p6_text, count=132):
-    """Replace MegaMod's star-name values with p6014's (same ordering)."""
+    """Merge p6014's gamestrings into MegaMod's positional table.
+
+    MegaMod's file stays authoritative and keeps its indices (all MegaMod
+    code, and most campaign code, addresses strings by numeric offset). Two
+    additions:
+    - the star-name block is replaced with p6014's names (same ordering);
+    - any p6014 entry whose name does not exist in MegaMod's file is
+      appended at the end, so p6014-only strings (campaign text, hires-pack
+      messages) are available without shifting MegaMod's indices.
+    """
     mm_entries = parse_string_entries(mm_text)
     p6_entries = parse_string_entries(p6_text)
     lines = mm_text.splitlines()
-    for (_, line_no), (value, _) in zip(mm_entries[:count], p6_entries[:count]):
+    for (_, _, line_no), (_, value, _) in zip(mm_entries[:count],
+                                             p6_entries[:count]):
         lines[line_no] = value
+
+    mm_names = {name for name, _, _ in mm_entries}
+    extra = [(name, value) for name, value, _ in p6_entries
+             if name not in mm_names and value.strip()]
+    if extra:
+        lines.append("")
+        lines.append("#( ---- Project 6014 strings (appended) ---- )")
+        for name, value in extra:
+            lines.append(f"#({name})")
+            lines.append(value)
+            lines.append("")
     return "\n".join(lines) + "\n"
 
 def main():

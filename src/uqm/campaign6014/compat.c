@@ -415,19 +415,25 @@ GetAllianceName (UNICODE *buf, RESPONSE_REF name_1)
 const UNICODE *
 p6014_game_string (const char *name)
 {
-	STRING s;
 	STRING_TABLE table;
+	COUNT i;
 
-	// MegaMod loads its gamestrings table without a name hash, so name
-	// lookups are only usable if the index exists.
-	if (!GameStrings)
+	if (!GameStrings || !name)
 		return NULL;
 	table = GetStringTable (GameStrings);
-	if (!table || !table->nameIndex)
+	if (!table || !(table->flags & HAS_NAMEINDEX))
 		return NULL;
-	s = GetStringByName (table, name);
 
-	return s ? (const UNICODE *) GetStringAddress (s) : NULL;
+	// MegaMod's table keeps the entry names after the values; scan them
+	// directly instead of relying on the (absent) name hash.
+	for (i = 0; i < table->size; i++)
+	{
+		const char *entry_name = table->strings[table->size + i].data;
+
+		if (entry_name && strcmp (entry_name, name) == 0)
+			return (const UNICODE *) table->strings[i].data;
+	}
+	return NULL;
 }
 
 const UNICODE *
