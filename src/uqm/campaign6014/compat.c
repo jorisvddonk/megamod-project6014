@@ -532,3 +532,14 @@ p6014_ensure_gamestrings (void)
 			(void *) GameStrings,
 			(int) GetStringTableCount (GameStrings));
 }
+
+/* p6014's global nebula/starfield frame used by its starmap background. */
+FRAME nebulaeFrame = 0;
+
+FRAME
+p6014_nebulae_frame (void)
+{
+	if (!nebulaeFrame)
+		nebulaeFrame = CaptureDrawable (LoadGraphic ("graphics.nebulae"));
+	return nebulaeFrame;
+}
