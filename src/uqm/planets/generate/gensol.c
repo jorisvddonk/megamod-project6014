@@ -149,7 +149,14 @@ GenerateSol_generatePlanets (SOLARSYS_STATE *solarSys)
 						NORMALIZE_ANGLE (FULL_CIRCLE - pCurDesc->angle);
 				break;
 			case 2: /* EARTH */
+#ifdef P6014_CAMPAIGN
+				// p6014: Earth is not slave-shielded; it is a restricted world
+				// (the story starts with the shield gone).
+				pCurDesc->data_index = WATER_WORLD;
+				pCurDesc->flags = PLANET_RESTRICTED;
+#else
 				pCurDesc->data_index = WATER_WORLD | PLANET_SHIELDED;
+#endif
 				pCurDesc->radius = EARTH_RADIUS;
 				pCurDesc->NumPlanets = 2;
 				break;
