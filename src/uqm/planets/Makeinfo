@@ -5,3 +5,7 @@ uqm_CFILES="calc.c cargo.c devices.c gentopo.c lander.c orbits.c
 uqm_HFILES="elemdata.h generate.h lander.h lifeform.h plandata.h planets.h
 		scan.h solarsys.h sundata.h"
 
+
+if [ "$uqm_P6014_CAMPAIGN" = "1" ]; then
+	uqm_CFILES=$(echo " $uqm_CFILES " | sed 's/[[:space:]]orbits\.c//g')
+fi
