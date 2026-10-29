@@ -627,3 +627,81 @@ p6014_apply_fleet_table (void)
 
 
 
+#ifdef P6014_CAMPAIGN
+/* MegaMod's fleet-point helpers live in its shipyard.c, which the
+ * campaign replaces with p6014's; build.c still calls them. */
+COUNT
+ShipPoints (HFLEETINFO hFleet)
+{
+	if (!hFleet)
+		return 0;
+	FLEET_INFO *FleetPtr = LockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+
+	COUNT shipCost = GetShipCostFromIndex (FindMasterShipIndex
+			(FleetPtr->SpeciesID));
+
+	UnlockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+	return shipCost;
+}
+
+COUNT
+ShipCost (BYTE race_id)
+{
+	return ShipPoints (GetStarShipFromIndex
+			(&GLOBAL (avail_race_q), race_id)) * 100;
+}
+
+static SIZE
+p6014_ally_points (void)
+{
+	BYTE i;
+	SIZE maxPoints = DIF_CASE (60, 90, 30);
+
+	for (i = ARILOU_SHIP; i <= LAST_MELEE_ID; i++)
+	{
+		HFLEETINFO hFleet = GetStarShipFromIndex (&GLOBAL (avail_race_q), i);
+		FLEET_INFO *FleetPtr;
+
+		if (!hFleet)
+			continue;
+		FleetPtr = LockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+		if (!FleetPtr)
+			continue;
+		if (FleetPtr->allied_state == GOOD_GUY)
+			maxPoints += ShipPoints (hFleet) * DIF_CASE (2, 3, 1);
+		UnlockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+	}
+	return maxPoints;
+}
+
+static SIZE
+p6014_escort_points (void)
+{
+	HSHIPFRAG hStarShip, hNextShip;
+	SIZE total = 0;
+
+	for (hStarShip = GetHeadLink (&GLOBAL (built_ship_q));
+			hStarShip; hStarShip = hNextShip)
+	{
+		SHIP_FRAGMENT *StarShipPtr;
+
+		StarShipPtr = LockShipFrag (&GLOBAL (built_ship_q), hStarShip);
+		hNextShip = _GetSuccLink (StarShipPtr);
+		total += ShipPoints (GetStarShipFromIndex (&GLOBAL (avail_race_q),
+				StarShipPtr->race_id));
+		UnlockShipFrag (&GLOBAL (built_ship_q), hStarShip);
+	}
+	return total;
+}
+
+BOOLEAN
+CanBuyPoints (HFLEETINFO hFleet)
+{
+	if ((!optFleetPointSys && !DIF_HARD)
+			|| GET_GAME_STATE (CHMMR_BOMB_STATE) == 3)
+		return TRUE;
+
+	return ShipPoints (hFleet) <= (p6014_ally_points () - p6014_escort_points ());
+}
+
+#endif /* P6014_CAMPAIGN */
