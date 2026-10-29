@@ -40,6 +40,10 @@ extern "C" {
 #define RES_STAT_SCALE(a) (RESOLUTION_FACTOR < 2 ? ((a) << RESOLUTION_FACTOR) : ((a) * 3))
 #endif
 
+#ifndef RES_SIS_SCALE
+#define RES_SIS_SCALE(a) RES_SCALE (a)
+#endif
+
 #ifndef RES_CASE
 #define RES_CASE(a,b,c) (RESOLUTION_FACTOR == 0 ? (a) : (RESOLUTION_FACTOR == 1 ? (b) : (c)))
 #endif
@@ -106,6 +110,37 @@ extern FRAME hyperspacesuns;
 extern COUNT ActivateStarShip (COUNT which_ship, SIZE state);
 extern void p6014_selftest (void);
 extern BOOLEAN p6014_init_starseed (void);
+/* Project 6014 conversation modules ported onto MegaMod's LOCDATA layout
+ * (see tools/port-p6014-comm.py). Routed from init_race() in the campaign build. */
+/* p6014 conversation sources take GraphicsLock around SIS updates.
+ * MegaMod runs conversation animation in the main task, so a plain mutex
+ * (created on demand) is enough to preserve the call structure. */
+extern void *p6014_graphics_lock (void);
+#define GraphicsLock p6014_graphics_lock ()
+
+/* p6014 global phrase indices (see NPCPhrase_cb in commglue.c). */
+enum
+{
+	GLOBAL_PLAYER_NAME = -1000000,
+	GLOBAL_SHIP_NAME,
+	GLOBAL_PLAYER_LOCATION,
+
+	GLOBAL_ALLIANCE_NAME,
+	UNREASONABLE_NUMBER = GLOBAL_ALLIANCE_NAME + 1000,
+};
+
+extern LOCDATA *p6014_init_blackurq_comm (void);
+extern LOCDATA *p6014_init_chmmr_comm (void);
+extern LOCDATA *p6014_init_commander_comm (void);
+extern LOCDATA *p6014_init_melnorme_comm (void);
+extern LOCDATA *p6014_init_orz_comm (void);
+extern LOCDATA *p6014_init_shofixti_comm (void);
+extern LOCDATA *p6014_init_slyland_comm (void);
+extern LOCDATA *p6014_init_slylandro_comm (void);
+extern LOCDATA *p6014_init_spahome_comm (void);
+extern LOCDATA *p6014_init_syreen_comm (void);
+extern LOCDATA *p6014_init_vux_comm (void);
+extern LOCDATA *p6014_init_yehat_comm (void);
 extern void SetGameStateByName (const char *name, BYTE val);
 extern BYTE GetGameStateByName (const char *name);
 LOCDATA *p6014_init_chmmr_comm (void);

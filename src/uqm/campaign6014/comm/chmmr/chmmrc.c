@@ -21,14 +21,14 @@
 // ported from project6014/sc2/src/uqm/comm/chmmr/chmmrc.c.
 
 #include "uqm/comm/commall.h"
-#include "uqm/campaign6014/comm/resinst.h"
-#include "uqm/campaign6014/comm/strings.h"
+#include "uqm/campaign6014/comm/chmmr/resinst.h"
+#include "uqm/campaign6014/comm/chmmr/strings.h"
 
 #include "uqm/build.h"
 #include "uqm/hyper.h"
 			// for SOL_X/SOL_Y
 
-#include "../compat.h"
+#include "uqm/campaign6014/compat.h"
 
 
 static LOCDATA chmmr_desc =
