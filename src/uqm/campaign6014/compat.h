@@ -35,6 +35,10 @@ extern "C" {
 	1300, 3000, 1900, 2800, 1800, 2200, 1600, 2000, 3000, 3000, \
 	2300, 0
 
+#ifndef RES_STAT_SCALE
+#define RES_STAT_SCALE(a) (RESOLUTION_FACTOR < 2 ? ((a) << RESOLUTION_FACTOR) : ((a) * 3))
+#endif
+
 #ifndef RES_CASE
 #define RES_CASE(a,b,c) (RESOLUTION_FACTOR == 0 ? (a) : (RESOLUTION_FACTOR == 1 ? (b) : (c)))
 #endif
@@ -107,3 +111,24 @@ extern BOOLEAN p6014_init_starseed (void);
 #endif
 
 #endif /* CAMPAIGN6014_COMPAT_H */
+
+/* p6014 SIS/explorer constants */
+#define EXPLORER_STORAGE_BAY_CAPACITY 250
+#define EXPLORER_MAX_FUEL_BARS 20
+#define SUPPORT_SHIP_PTS_1X \
+	{3 + 0, 30 + (1 * 16)}, {3 + 42, 30 + (1 * 16)}, \
+	{3 + 0, 30 + (0 * 16)}, {3 + 42, 30 + (0 * 16)}, \
+	{3 + 0, 30 + (5 * 16)}, {3 + 42, 30 + (5 * 16)}
+#define SUPPORT_SHIP_PTS_2X \
+	{2 + 0, 30 + (1 * 20)}, {2 + 44, 30 + (1 * 20)}, \
+	{2 + 0, 30 + (0 * 16)}, {2 + 44, 30 + (0 * 16)}, \
+	{2 + 0, 30 + (5 * 16 + 2)}, {2 + 44, 30 + (5 * 16 + 2)}
+#define SUPPORT_SHIP_PTS_4X \
+	{3 + 0, 30 + (1 * 20)}, {3 + 42, 30 + (1 * 20)}, \
+	{3 + 0, 30 + (0 * 16)}, {3 + 42, 30 + (0 * 16)}, \
+	{3 + 0, 30 + (5 * 16 + 2)}, {3 + 42, 30 + (5 * 16 + 2)}
+#define PC_EXPLORER_CREW_COLOR_TABLE \
+	{ BUILD_COLOR (MAKE_RGB15_INIT (0x00, 0x07, 0x00), 0x65), \
+	  BUILD_COLOR (MAKE_RGB15_INIT (0x00, 0x10, 0x00), 0x65), \
+	  BUILD_COLOR (MAKE_RGB15_INIT (0x00, 0x18, 0x00), 0x65), \
+	  BUILD_COLOR (MAKE_RGB15_INIT (0x0A, 0x1E, 0x09), 0x65) }
