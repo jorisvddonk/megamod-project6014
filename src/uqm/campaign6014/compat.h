@@ -116,6 +116,10 @@ extern BOOLEAN p6014_init_starseed (void);
  * only known semantically. */
 extern void p6014_log_gamestrings (void);
 extern void p6014_ensure_gamestrings (void);
+/* Star-search spheres on the starmap (p6014's triangul.c, missing from the
+ * archive; reimplemented in campaign6014/triangul.c). */
+extern void drawTriangulationSpheres (COUNT which_space, BOOLEAN orz_space,
+		RECT *pClipRect, POINT mapOrigin, int zoomLevel);
 /* Project 6014's own gamestrings table (loaded from p6014-gamestrings.txt).
  * Campaign sources were written against p6014's string layout, which differs
  * from MegaMod's; they use P6014_GAME_STRING() instead of GAME_STRING(). */

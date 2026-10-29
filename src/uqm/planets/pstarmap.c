@@ -1041,6 +1041,53 @@ RaceColor (COUNT index)
 #endif
 }
 
+#ifdef P6014_CAMPAIGN
+/* p6014: star-search spheres for the Shofixti crash site / Chmmr facility.
+ * p6014's planets/triangul.c is missing from the archive; this reproduces the
+ * visible behaviour using this file's starmap projection. */
+#define P6014_TRIANGULATION
+static void
+DrawTriangulationSpheres (COUNT which_space, RECT *pClipRect)
+{
+	const STAR_DESC *pSD;
+	BOOLEAN showShofixti;
+	BOOLEAN showChmmr;
+
+	if (which_space > 1 || GET_GAME_STATE (HIDE_TRIANGULATION_SPHERES))
+		return;
+
+	showShofixti = GET_GAME_STATE (TRIANGULATION_SPHERES_SHOFIXTI) != 0;
+	showChmmr = GET_GAME_STATE (TRIANGULATION_SPHERES_CHMMR) != 0;
+	if (!showShofixti && !showChmmr)
+		return;
+
+	for (pSD = star_array; pSD->star_pt.x <= MAX_X_UNIVERSE
+			&& pSD->star_pt.y <= MAX_Y_UNIVERSE; ++pSD)
+	{
+		BOOLEAN draw = (showShofixti
+				&& pSD->Index == SHOFIXTI_CRASH_SITE_DEFINED)
+				|| (showChmmr && pSD->Index == CHMMR_DEFINED);
+		DRECT dr;
+		POINT origin;
+
+		if (!draw)
+			continue;
+		origin.x = UNIVERSE_TO_DISPX (pSD->star_pt.x);
+		origin.y = UNIVERSE_TO_DISPY (pSD->star_pt.y);
+		if (pClipRect && !pointWithinRect (*pClipRect, origin))
+			continue;
+
+		dr.corner.x = origin.x - RES_SCALE (6);
+		dr.corner.y = origin.y - RES_SCALE (6);
+		dr.extent.width = RES_SCALE (12);
+		dr.extent.height = RES_SCALE (12);
+		SetContextForeGroundColor (
+				BUILD_COLOR (MAKE_RGB15 (0x1F, 0x1F, 0x00), 0x0E));
+		DrawOval (&dr, 1, FALSE);
+	}
+}
+#endif
+
 static void
 DrawStarMap (COUNT race_update, RECT *pClipRect)
 {
@@ -1505,6 +1552,12 @@ DrawStarMap (COUNT race_update, RECT *pClipRect)
 					DrawMarker (plot_map[i].star_pt, TRUE);
 		}
 	}
+
+
+
+#ifdef P6014_CAMPAIGN
+	DrawTriangulationSpheres (which_space, pClipRect);
+#endif
 
 	do
 	{	// Draws all the stars
