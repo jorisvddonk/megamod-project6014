@@ -20,6 +20,7 @@
 #include "comm.h"
 
 #include "build.h"
+#include "campaign6014/compat.h"
 #include "commanim.h"
 #include "commglue.h"
 #include "controls.h"
@@ -2040,6 +2041,9 @@ InitCommunication (CONVERSATION which_comm)
 	if (disableInteractivity)
 		return 0;
 #endif
+
+	P6014_LOG ("Comm: InitCommunication conv=%d act=0x%lx", (int) which_comm,
+			(unsigned long) GLOBAL (CurrentActivity));
 	
 
 	if (LastActivity & CHECK_LOAD)
@@ -2124,6 +2128,10 @@ InitCommunication (CONVERSATION which_comm)
 	{	// We make a copy here
 		CommData = *LocDataPtr;
 	}
+	P6014_LOG ("Comm: init_race ptr=%p frame=%d font=%d",
+			(void *) LocDataPtr,
+			LocDataPtr ? (int) LocDataPtr->AlienFrame : -1,
+			LocDataPtr ? (int) LocDataPtr->AlienFont : -1);
 
 	if (GET_GAME_STATE (BATTLE_SEGUE) == 0)
 	{
@@ -2141,10 +2149,13 @@ InitCommunication (CONVERSATION which_comm)
 		status = ATTACK;
 		SET_GAME_STATE (BATTLE_SEGUE, 1);
 	}
+	P6014_LOG ("Comm: InitEncounter status=%d segue=%d", (int) status,
+			(int) GET_GAME_STATE (BATTLE_SEGUE));
 
 	if (status == HAIL)
 	{
 		HailAlien ();
+		P6014_LOG ("Comm: HailAlien done");
 	}
 	else if (LocDataPtr)
 	{	// only when comm initied successfully

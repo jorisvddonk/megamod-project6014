@@ -16,7 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
-#include "campaign6014/compat.h"
+#include "../campaign6014/compat.h"
 #include "solarsys.h"
 #include "lander.h"
 #include "../build.h"
