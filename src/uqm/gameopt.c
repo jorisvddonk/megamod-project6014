@@ -181,11 +181,14 @@ FeedbackSetting (BYTE which_setting)
 			break;
 		case CHANGE_CAPTAIN_SETTING:
 		case CHANGE_SHIP_SETTING:
+		{
+			const UNICODE *label = GAME_STRING (
+					NAMING_STRING_BASE + (is3DO (optWhichFonts) ? 7 : 0));
+
 			utf8StringCopy (buf, sizeof (buf),
-					GAME_STRING (
-						NAMING_STRING_BASE + (is3DO (optWhichFonts) ? 7 : 0))
-				);
+					label ? label : (const UNICODE *) "");
 			break;
+		}
 	}
 
 	DrawStatusMessage (buf);

@@ -739,6 +739,7 @@ InitGameStructures (void)
 {
 	COUNT i;
 
+	p6014_ensure_gamestrings ();
 	InitGlobData ();
 
 	PlayFrame = CaptureDrawable (LoadGraphic (PLAYMENU_ANIM));

@@ -105,6 +105,8 @@ p6014_log (const char *fmt, ...)
 #include "../build.h"
 #include "../globdata.h"
 #include "../gamestr.h"
+#include "../istrtab.h"
+#include "../nameref.h"
 #include "libs/strlib.h"
 #include "libs/strings/strintrn.h"
 #include "../starmap.h"
@@ -456,6 +458,7 @@ p6014_log_gamestrings (void)
 	COUNT sample[] = { 597, 639, 652, 667, 674, 679, 682, 691 };
 	COUNT i;
 
+	p6014_ensure_gamestrings ();
 	if (!GameStrings)
 	{
 		p6014_log ("gamestrings: GameStrings is NULL");
@@ -472,4 +475,20 @@ p6014_log_gamestrings (void)
 		p6014_log ("gamestrings[%d] = %s", (int) sample[i],
 				s ? (const char *) GetStringAddress (s) : "<null entry>");
 	}
+}
+
+/* The campaign init path skips MegaMod's InitKernel(), which is where the
+ * gamestrings table is loaded; load it on demand. */
+void
+p6014_ensure_gamestrings (void)
+{
+	STRING table;
+
+	if (GameStrings)
+		return;
+	table = LoadStringTable (STARCON_GAME_STRINGS);
+	GameStrings = CaptureStringTable (table);
+	p6014_log ("gamestrings: loaded on demand -> %p entries=%d",
+			(void *) GameStrings,
+			(int) GetStringTableCount (GameStrings));
 }
