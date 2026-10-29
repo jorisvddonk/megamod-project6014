@@ -110,6 +110,13 @@ extern FRAME hyperspacesuns;
 extern COUNT ActivateStarShip (COUNT which_ship, SIZE state);
 extern void p6014_selftest (void);
 extern BOOLEAN p6014_init_starseed (void);
+/* Look a game string up by its gamestrings.txt name. p6014 sources index
+ * gamestrings numerically, but MegaMod's file has extra entries in several
+ * sections, so numeric offsets drift; prefer names where a p6014 offset is
+ * only known semantically. */
+extern const UNICODE *p6014_game_string (const char *name);
+extern const UNICODE *p6014_game_string_or (const char *name, COUNT fallback);
+
 /* Project 6014 conversation modules ported onto MegaMod's LOCDATA layout
  * (see tools/port-p6014-comm.py). Routed from init_race() in the campaign build. */
 /* p6014 conversation sources take GraphicsLock around SIS updates.

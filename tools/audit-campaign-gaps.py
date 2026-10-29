@@ -191,6 +191,20 @@ def main():
             flag = "p6014 text" if have else "MegaMod text (index order must match)"
             print(f"   {m:16} {d:28} {flag}")
 
+    # ---- 5. numeric gamestring offsets in campaign sources ----------
+    print("\n5. Numeric GAME_STRING offsets in campaign sources")
+    camp = mm / "src/uqm/campaign6014"
+    hits = 0
+    for f in sorted(camp.rglob("*.c")):
+        for i, line in enumerate(f.read_text(errors="ignore").splitlines(), 1):
+            if re.search(r"GAME_STRING\s*\(", line):
+                print(f"   {f.relative_to(camp)}:{i}: {line.strip()[:90]}")
+                hits += 1
+    if not hits:
+        print("   (none)")
+    print("   (MegaMod's gamestrings insert entries mid-section: verify each"
+          " numeric offset or switch it to p6014_game_string().")
+
     print("\nLegend: GAP/DEFERRED entries keep original (MegaMod) behaviour.")
     return 0
 
