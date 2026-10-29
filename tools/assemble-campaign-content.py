@@ -81,6 +81,14 @@ def main():
 
     p6_rmp = parse_rmp(p6 / "uqm.rmp")
 
+    # MegaMod's SIS/status code draws the player ship from
+    # ship.flagship.graphics.flagship.*; point those at p6014's explorer art so
+    # the explorer shows up without swapping the MegaMod UI architecture.
+    p6_rmp = dict(p6_rmp)
+    for size in ("big", "med", "sml"):
+        p6_rmp[f"ship.flagship.graphics.flagship.{'large' if size=='big' else 'medium' if size=='med' else 'small'}"] = \
+            f"GFXRES:base/ships/explorer/Explorer-{size}.ani"
+
     # --- base overlay ---
     def needed(key):
         if key in FORCE_IDS:
