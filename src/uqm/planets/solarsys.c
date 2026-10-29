@@ -831,6 +831,16 @@ LoadSolarSys (void)
 		pCurDesc->frame_offset = UNDEFINED_OFFSET;
 	}
 
+#ifdef P6014_CAMPAIGN
+	P6014_LOG ("solarsys: planets=%d", (int) pSolarSysState->SunDesc[0].NumPlanets);
+	{
+		COUNT k;
+		for (k = 0; k < pSolarSysState->SunDesc[0].NumPlanets; ++k)
+			P6014_LOG ("solarsys:  planet[%d] radius=%d data=%d",
+					(int) k, (int) pSolarSysState->PlanetDesc[k].radius,
+					(int) pSolarSysState->PlanetDesc[k].data_index);
+	}
+#endif
 	sortPlanetPositions ();
 
 	if (!GLOBAL (ip_planet))
@@ -1378,19 +1388,15 @@ DrawOrbit (PLANET_DESC *planet, int sizeNumer, int dyNumer, int denom)
 
 	dr = RECT_TO_DRECT (r);
 #ifdef P6014_CAMPAIGN
-	{
-		static TimeCount lastLog;
-		if (GetTimeCounter () - lastLog > ONE_SECOND)
+	{	// bounded diagnostic: which orbits are drawn and at what size
+		static COUNT orbitLogs;
+		if (orbitLogs < 40)
 		{
-			lastLog = GetTimeCounter ();
-			P6014_LOG ("solarsys: orbit rect %d,%d %dx%d thick=%d color=%d,%d,%d unscaled=%d",
-					(int) r.corner.x, (int) r.corner.y,
+			++orbitLogs;
+			P6014_LOG ("solarsys: orbit r=%d rect=%d,%d %dx%d numer=%d denom=%d",
+					(int) planet->radius, (int) r.corner.x, (int) r.corner.y,
 					(int) r.extent.width, (int) r.extent.height,
-					(int) RES_BOOL (1, 6),
-					(int) planet->temp_color.r,
-					(int) planet->temp_color.g,
-					(int) planet->temp_color.b,
-					(int) optUnscaledStarSystem);
+					(int) sizeNumer, (int) denom);
 		}
 	}
 #endif
