@@ -502,9 +502,10 @@ TryStartGame (void)
 #ifdef P6014_CAMPAIGN
 	/* Headless self-check: skip the menu and start a new game. Used to
 	 * verify the SIS port without input automation. */
-	if (getenv ("P6014_SELFTEST"))
+	if (getenv ("P6014_SIS_SELFTEST"))
 	{
-		LastActivity = CHECK_LOAD | CHECK_RESTART;
+		/* No CHECK_RESTART: skip the intro presentation. */
+		LastActivity = CHECK_LOAD;
 		GLOBAL (CurrentActivity) = IN_INTERPLANETARY;
 		return TRUE;
 	}
