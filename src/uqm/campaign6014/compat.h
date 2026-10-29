@@ -114,6 +114,7 @@ extern BOOLEAN p6014_init_starseed (void);
  * gamestrings numerically, but MegaMod's file has extra entries in several
  * sections, so numeric offsets drift; prefer names where a p6014 offset is
  * only known semantically. */
+extern void p6014_log_gamestrings (void);
 extern const UNICODE *p6014_game_string (const char *name);
 extern const UNICODE *p6014_game_string_or (const char *name, COUNT fallback);
 
