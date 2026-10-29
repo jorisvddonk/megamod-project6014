@@ -1900,10 +1900,20 @@ DrawOrbit (PLANET_DESC *planet, int sizeNumer, int dyNumer, int denom)
 		SetOvalGap (gap_center, gap_radius);
 	}
 
+#ifdef P6014_CAMPAIGN
+	// Draw orbit dots as points: the thick path stamps the hyperspace star
+	// frame, which is degenerate (zero height) with the HD art sets, so the
+	// orbits rendered as nothing at 4x.
+	if (optUnscaledStarSystem)
+		DrawOval (&dr, 1, FALSE);
+	else
+		DrawOval (&dr, 1, FALSE);
+#else
 	if (!optUnscaledStarSystem)
 		DrawOval (&dr, RES_BOOL (1, 6), FALSE);
 	else
 		DrawOval (&dr, 1, FALSE);
+#endif
 
 	FreeOvalGap ();
 }
