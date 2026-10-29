@@ -17,6 +17,7 @@
  */
 
 #include "setup.h"
+#include "campaign6014/compat.h"
 
 #include "coderes.h"
 #include "controls.h"
@@ -153,6 +154,12 @@ LoadKernel (int argc, char *argv[])
 	else if (loadAddon ("mm-hd"))
 	{
 		HDPackPresent = TRUE;
+#ifdef P6014_CAMPAIGN
+		// p6014 gates the main menu on per-resolution pack flags. MegaMod's
+		// HD pack covers both hires options, so mirror HDPackPresent.
+		hires2xPackPresent = HDPackPresent;
+		hires4xPackPresent = HDPackPresent;
+#endif
 		solTexturesPresent = loadAddon ("sol-textures-hd");
 		loadAddon ("yellow-fried-hd");
 		loadAddon ("PurpleQuanHD");
