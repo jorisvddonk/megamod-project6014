@@ -1,4 +1,4 @@
 # Project 6014 campaign-specific sources (P6014_CAMPAIGN builds only).
 uqm_SUBDIRS="generate comm"
-uqm_CFILES="compat.c gendef.c plandata.c comm.c encount.c gameev.c hyper.c intro.c restart.c credits.c galaxy.c"
+uqm_CFILES="compat.c grpinfo.c gendef.c plandata.c comm.c encount.c gameev.c hyper.c intro.c restart.c credits.c galaxy.c"
 uqm_HFILES="compat.h gendef.h"

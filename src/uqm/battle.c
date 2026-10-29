@@ -17,6 +17,7 @@
  */
 
 #include "battle.h"
+#include "campaign6014/compat.h"
 
 #include "battlecontrols.h"
 #include "controls.h"
@@ -444,6 +445,11 @@ Battle (BattleFrameCallback *callback)
 	BattleSong (FALSE);
 	
 	num_ships = InitShips ();
+#ifdef P6014_CAMPAIGN
+	P6014_LOG ("battle: InitShips -> %d sides (q0=%d q1=%d)",
+			(int) num_ships, (int) CountLinks (&race_q[0]),
+			(int) CountLinks (&race_q[1]));
+#endif
 
 	if (instantVictory)
 	{
