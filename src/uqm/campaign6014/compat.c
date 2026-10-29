@@ -479,11 +479,21 @@ p6014_log_gamestrings (void)
 
 /* The campaign init path skips MegaMod's InitKernel(), which is where the
  * gamestrings table is loaded; load it on demand. */
+STRING P6014GameStrings;
+
 void
 p6014_ensure_gamestrings (void)
 {
 	STRING table;
 
+	if (!P6014GameStrings)
+	{
+		P6014GameStrings = CaptureStringTable (LoadStringTableFile (
+				contentDir, "base/p6014-gamestrings.txt"));
+		p6014_log ("gamestrings: p6014 table -> %p entries=%d",
+				(void *) P6014GameStrings,
+				(int) GetStringTableCount (P6014GameStrings));
+	}
 	if (GameStrings)
 		return;
 	table = LoadStringTable (STARCON_GAME_STRINGS);

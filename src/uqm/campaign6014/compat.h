@@ -116,6 +116,12 @@ extern BOOLEAN p6014_init_starseed (void);
  * only known semantically. */
 extern void p6014_log_gamestrings (void);
 extern void p6014_ensure_gamestrings (void);
+/* Project 6014's own gamestrings table (loaded from p6014-gamestrings.txt).
+ * Campaign sources were written against p6014's string layout, which differs
+ * from MegaMod's; they use P6014_GAME_STRING() instead of GAME_STRING(). */
+extern STRING P6014GameStrings;
+#define P6014_GAME_STRING(i) \
+	((UNICODE *) GetStringAddress (SetAbsStringTableIndex (P6014GameStrings, (i))))
 extern const UNICODE *p6014_game_string (const char *name);
 extern const UNICODE *p6014_game_string_or (const char *name, COUNT fallback);
 

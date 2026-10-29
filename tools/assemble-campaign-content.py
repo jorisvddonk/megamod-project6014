@@ -222,6 +222,10 @@ def main():
     merged = merge_star_names(mm_strings, p6_strings)
     (out / "base").mkdir(exist_ok=True)
     (out / "base" / "gamestrings.txt").write_text(merged, encoding="utf-8")
+    # Project 6014 code indexes its own table; ship it separately so campaign
+    # sources can use p6014's indices while MegaMod code keeps the merged one.
+    (out / "base" / "p6014-gamestrings.txt").write_text(
+        p6_strings, encoding="utf-8")
 
     mm_rmp = {}
     with zipfile.ZipFile(base) as z:

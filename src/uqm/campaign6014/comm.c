@@ -615,7 +615,7 @@ FeedbackPlayerPhrase (UNICODE *pStr)
 		ct.align = ALIGN_CENTER;
 		ct.CharCount = (COUNT)~0;
 
-		ct.pStr = GAME_STRING (FEEDBACK_STRING_BASE);
+		ct.pStr = P6014_GAME_STRING (FEEDBACK_STRING_BASE);
 				// "(In response to your statement)"
 		SetContextForeGroundColor (COMM_RESPONSE_INTRO_TEXT_COLOR);
 		font_DrawText (&ct);
@@ -1082,7 +1082,7 @@ DoConvSummary (SUMMARY_STATE *pSS)
 			mt.baseline.y = t.baseline.y;
 			mt.align = ALIGN_CENTER;
 			snprintf (buffer, sizeof (buffer), "%s%s%s", // "MORE"
-					STR_MIDDLE_DOT, GAME_STRING (FEEDBACK_STRING_BASE + 1),
+					STR_MIDDLE_DOT, P6014_GAME_STRING (FEEDBACK_STRING_BASE + 1),
 					STR_MIDDLE_DOT);
 			mt.pStr = buffer;
 			SetContextForeGroundColor (COMM_MORE_TEXT_COLOR);
@@ -1461,9 +1461,9 @@ HailAlien (void)
 			if (GET_GAME_STATE (GLOBAL_FLAGS_AND_DATA) == (BYTE)~0
 					&& GET_GAME_STATE (STARBASE_AVAILABLE))
 			{	// Talking to allied Starbase
-				DrawSISMessage (GAME_STRING (STARBASE_STRING_BASE + 1));
+				DrawSISMessage (P6014_GAME_STRING (STARBASE_STRING_BASE + 1));
 						// "Starbase Commander"
-				DrawSISTitle (GAME_STRING (STARBASE_STRING_BASE + 0));
+				DrawSISTitle (P6014_GAME_STRING (STARBASE_STRING_BASE + 0));
 						// "Starbase"
 			}
 			else
