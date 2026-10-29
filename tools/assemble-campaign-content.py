@@ -262,6 +262,33 @@ def main():
     # MegaMod's table the flagship is SHIP:26. Keeping p6014's value made the
     # player fight in the wrong hull (Lurg/ISD art).
     p6_rmp["ship.flagship.code"] = "SHIP:26"
+    # p6014's SHIP:<n> indices are its own; MegaMod's table has a different
+    # order (samatra 25, flagship 26, probe 27, plus our four added hulls).
+    # Translate each ship's code by name instead of carrying p6014's index.
+    for key, value in list(p6_rmp.items()):
+        if not (key.startswith("ship.") and key.endswith(".code")):
+            continue
+        if key in mm_rmp:
+            p6_rmp[key] = mm_rmp[key]
+        elif key == "ship.flagship.code":
+            continue
+        # p6014-only ship: keep the index our SHIP_INDEX mapping produced
+        name = key.split(".")[1]
+        if f"ship.{name}.code" in SHIP_INDEX:
+            p6_rmp[key] = f"SHIP:{SHIP_INDEX['ship.' + name + '.code']}"
+
+    # Ids referenced by ported p6014 modules that neither index defines.
+    # Point them at the closest MegaMod equivalent so the module can load.
+    ID_ALIASES = {
+        "comm.starbase.music": "comm.commander.music",
+        "comm.commander.lowpower.music": "comm.commander.music",
+        "comm.utwig.ultron.music": "comm.utwig.music",
+        "comm.yehat.rebel.music": "comm.yehat.music",
+        "comm.fwiffo.music": "comm.spathi.music",
+    }
+    for missing, existing in ID_ALIASES.items():
+        if missing not in p6_rmp and existing in (mm_rmp or {}):
+            p6_rmp[missing] = mm_rmp[existing]
 
     # --- base overlay ---
     def needed(key):
