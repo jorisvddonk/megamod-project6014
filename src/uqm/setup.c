@@ -238,6 +238,13 @@ LoadKernel (int argc, char *argv[])
 	// Project 6014 campaign overrides must win over every other index
 	// (MegaMod base and HD packs redefine many of the same ids).
 	loadAddon ("p6014");
+#ifdef P6014_CAMPAIGN
+	if (IS_HD)
+	{	/* p6014's 4x art pack covers campaign assets MegaMod's HD pack
+		 * does not ship: intro slides, comm portraits, SIS art, menus. */
+		loadAddon ("p6014-hd");
+	}
+#endif
 #endif
 
 	{
