@@ -16,100 +16,72 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
+// JMS_GFX 2011: Merged the resolution Factor stuff from UQM-HD.
+
+#include "campaign6014/compat.h"
 #include "../ship.h"
 #include "sis_ship.h"
 #include "resinst.h"
-
 #include "uqm/colors.h"
 #include "uqm/controls.h"
 #include "uqm/globdata.h"
 #include "uqm/hyper.h"
 #include "libs/mathlib.h"
-#include "../../setup.h"
+#include "libs/log.h"
 
-/* Core characteristics.
- * All of these are changed at init time by some module, except for
- * MAX_ENERGY, THRUST_INCREMENT, and SHIP_MASS. */
-
-#define MAX_CREW MAX_CREW_SIZE
-		/* This value gets thrown out - actual max crew is determined by the
-		 * number of crew pods. The minimum value is 1 (just the Captain). */
-
-#define MAX_ENERGY MAX_ENERGY_SIZE
+#define MAX_CREW EXPLORER_CREW_CAPACITY
+#define MAX_ENERGY 42
 #define ENERGY_REGENERATION 1
-		/* Shiva furnaces increase this by 1 each. */
-#define SHIVA_ENERGY_REGEN_INC 1
+#define ENERGY_WAIT 5
+#define SHIP_MASS 10
 
-#define ENERGY_WAIT 10
-		/* Dynamos decrease this by 2 each, to a minimum of 4. */
-#define MIN_ENERGY_WAIT 4
-#define DYNAMO_UNIT_ENERGY_WAIT_DEC 2
+// These affect Chmmr Explorer in Super Melee and adventure mode.
+#define EXPLORER_MAX_THRUST 36
+#define EXPLORER_THRUST_INCREMENT 4
+#define EXPLORER_TURN_WAIT 1
+#define EXPLORER_THRUST_WAIT 1
 
-#define MAX_THRUST 10
-		/* Thrusters increase this and decrease THRUST_WAIT based on
-		 * THRUST_INCREMENT, see InitDriveSlots near the bottom of this file
-		 * for details. */
-#define THRUST_INCREMENT 4
-#define THRUST_WAIT 6
-#define TURN_WAIT 17
-		/* Turning jets decrease by 2 each */
-#define SHIP_MASS MAX_SHIP_MASS
-
-
-/* Primary weapon - energy cost and damage change at init time based on
- * the number and type of weapon modules installed. */
-
-#define BLASTER_DAMAGE 2
-		/* This is the damage value for the basic ion bolt guns. Fusion
-		 * blasters and hellbore cannons end up doing (BLASTER_DAMAGE * 2)
-		 * and (BLASTER_DAMAGE * 3) damage, respectively, but this depends
-		 * on enum values. */
-
-#define BLASTER_HITS 2 /* Hitpoints for ion bolt guns, see BLASTER_DAMAGE */
-
-#define WEAPON_ENERGY_COST 1
-		/* This value gets thrown out and reset in an ugly manner based on
-		 * the enum that is used for module IDs. Bigger gun = higher value.
-		 */
-#define WEAPON_WAIT 6
+#define WEAPON_ENERGY_COST 3
+#define WEAPON_WAIT 2
 #define BLASTER_SPEED DISPLAY_TO_WORLD (24)
-#define BLASTER_LIFE 12
-		/* This value is greatly increased, based in part on the enum used
-		 * for module IDs (bigger gun == longer life). See the first half of
-		 * InitWeaponSlots */
-#define MAX_TRACKING 3
-#define TRACKER_ENERGY_COST IF_HARD(3, 6)
-#define BLASTER_OFFSET RES_SCALE (8)
-#define SIS_VERT_OFFSET RES_SCALE (28)
-		/* Used for foward, spread, and rear slots */
-#define SIS_HORZ_OFFSET RES_SCALE (20)
-		/* Used for side slot */
+#define BLASTER_LIFE 9
+#define BLASTER_HITS 2
+#define BLASTER_DAMAGE 2
+#define BLASTER_OFFSET (8 << RESOLUTION_FACTOR) // JMS_GFX
+#define EXP_VERT_OFFSET 28
+#define EXP_HORZ_OFFSET 20
+#define EXP_HORZ_OFFSET_2 (DISPLAY_TO_WORLD(5 << RESOLUTION_FACTOR))  // JMS_GFX
+#define EXP_HORZ_OFFSET_3 (DISPLAY_TO_WORLD(-5 << RESOLUTION_FACTOR)) // JMS_GFX
 
-/* Secondary weapon */
-#define SPECIAL_ENERGY_COST 0
-		/* Increased by 1 for each point defense module */
-#define ANTIMISSILE_ENERGY_INC 1
-#define SPECIAL_WAIT 9
-#define LASER_RANGE (UWORD)RES_SCALE (100)
-#define MAX_DEFENSE 8
+#define SPECIAL_ENERGY_COST 15
+#define SPECIAL_WAIT 20
+#define STUNBALL_SPEED DISPLAY_TO_WORLD (16 << RESOLUTION_FACTOR) // JMS_GFX
+#define STUNBALL_LIFE 90 // Duration is as long as you hold down the button.
+#define STUNBALL_HITS 10
+#define STUNBALL_DAMAGE 0
+#define STUNBALL_START_OFFSET (36 << RESOLUTION_FACTOR) // JMS_GFX
+#define STUNBALL_BLAST_OFFSET (4 << RESOLUTION_FACTOR) // JMS_GFX
+#define SHOCKWAVE_RANGE_MID (85 << RESOLUTION_FACTOR) // JMS_GFX
+#define SHOCKWAVE_RANGE_END (116 << RESOLUTION_FACTOR) // JMS_GFX
+#define FULL_STUN_DURATION 90
+#define PARTIAL_STUN_DURATION 60
 
-// HD
-#define BLASTER_SPEED_HD RES_SCALE (BLASTER_SPEED)
-#define BLASTER_SPEED_BOOL RES_BOOL (BLASTER_SPEED, BLASTER_SPEED_HD)
+#define MAX_THRUST 10		//
+#define TURN_WAIT 17		// JMS: Kept these defines for now since they might have some effect
+#define THRUST_WAIT 6		// in the speed calculations in some point. Not sure though, got to check in some point!
 
-
-static RACE_DESC sis_desc =
+static RACE_DESC exp_desc =
 {
 	{ /* SHIP_INFO */
-		"flagship",
-		0,
-		16, /* Super Melee cost */
+		NULL, /* idStr (MegaMod HD extension; p6014 has no id) */
+		FIRES_FORE,
+		25, /* Super Melee cost */
 		MAX_CREW, MAX_CREW,
 		MAX_ENERGY, MAX_ENERGY,
-		NULL_RESOURCE,
-		SIS_ICON_MASK_PMAP_ANIM,
-		NULL_RESOURCE,
-		NULL, NULL, NULL
+		EXP_RACE_STRINGS,
+		EXP_ICON_MASK_PMAP_ANIM,	// Explorer icons
+		EXP_MICON_MASK_PMAP_ANIM,	// Explorer melee icons
+		NULL, NULL, NULL, SHIP_IS_NOT_DAMAGED
 	},
 	{ /* FLEET_STUFF */
 		0, /* Initial sphere of influence radius */
@@ -119,7 +91,7 @@ static RACE_DESC sis_desc =
 	},
 	{
 		MAX_THRUST,
-		THRUST_INCREMENT,
+		EXPLORER_THRUST_INCREMENT,
 		ENERGY_REGENERATION,
 		WEAPON_ENERGY_COST,
 		SPECIAL_ENERGY_COST,
@@ -132,27 +104,26 @@ static RACE_DESC sis_desc =
 	},
 	{
 		{
-			SIS_BIG_MASK_PMAP_ANIM,
-			SIS_MED_MASK_PMAP_ANIM,
-			SIS_SML_MASK_PMAP_ANIM,
+			EXP_BIG_MASK_PMAP_ANIM,
+			EXP_MED_MASK_PMAP_ANIM,
+			EXP_SML_MASK_PMAP_ANIM,
 		},
 		{
-			BLASTER_BIG_MASK_PMAP_ANIM,
-			BLASTER_MED_MASK_PMAP_ANIM,
-			BLASTER_SML_MASK_PMAP_ANIM,
+			PULSE_BIG_MASK_PMAP_ANIM,
+			PULSE_MED_MASK_PMAP_ANIM,
+			PULSE_SML_MASK_PMAP_ANIM,
 		},
 		{
-			NULL_RESOURCE,
-			NULL_RESOURCE,
-			NULL_RESOURCE,
+			STUNNER_BIG_MASK_PMAP_ANIM,
+			STUNNER_MED_MASK_PMAP_ANIM,
+			STUNNER_SML_MASK_PMAP_ANIM,
 		},
 		{
 			SIS_CAPTAIN_MASK_PMAP_ANIM,
-			NULL, NULL, NULL, NULL, NULL,
-			0, 0, 0, 0, 0
+			NULL, NULL, NULL, NULL, NULL
 		},
-		SIS_VICTORY_SONG,
-		SIS_SHIP_SOUNDS,
+		EXP_VICTORY_SONG,
+		EXP_SHIP_SOUNDS,
 		{ NULL, NULL, NULL },
 		{ NULL, NULL, NULL },
 		{ NULL, NULL, NULL },
@@ -171,101 +142,56 @@ static RACE_DESC sis_desc =
 	0, /* CodeRef */
 };
 
-// Private per-instance SIS data
-typedef struct
+// static void InitModuleSlots (RACE_DESC *RaceDescPtr);
+static void InitDriveSlots (RACE_DESC *RaceDescPtr, const BYTE *DriveSlots);
+static void InitJetSlots (RACE_DESC *RaceDescPtr, const BYTE *JetSlots);
+void uninit_exp (RACE_DESC *pRaceDesc);
+static COUNT initialize_teststunner (ELEMENT *ShipPtr, HELEMENT MissileArray[]);
+
+// Hyperspace movement.
+static void exp_hyper_preprocess (ELEMENT *ElementPtr)
 {
-	COUNT num_trackers;
-	COUNT num_blasters;
-	MISSILE_BLOCK MissileBlock[6];
-
-} SIS_DATA;
-
-static void InitWeaponSlots (RACE_DESC *RaceDescPtr,
-		const BYTE *ModuleSlots);
-static void InitModuleSlots (RACE_DESC *RaceDescPtr,
-		const BYTE *ModuleSlots);
-static void InitDriveSlots (RACE_DESC *RaceDescPtr,
-		const BYTE *DriveSlots);
-static void InitJetSlots (RACE_DESC *RaceDescPtr,
-		const BYTE *JetSlots);
-static void uninit_sis (RACE_DESC *pRaceDesc);
-
-
-// Local typedef
-typedef SIS_DATA CustomShipData_t;
-
-// Retrieve race-specific ship data from a race desc
-static CustomShipData_t *
-GetCustomShipData (RACE_DESC *pRaceDesc)
-{
-	return pRaceDesc->data;
-}
-
-// Set the race-specific data in a race desc
-// (Re)Allocates its own storage for the data.
-static void
-SetCustomShipData (RACE_DESC *pRaceDesc, const CustomShipData_t *data)
-{
-	if (pRaceDesc->data == data)
-		return;  // no-op
-
-	if (pRaceDesc->data) // Out with the old
-	{
-		HFree (pRaceDesc->data);
-		pRaceDesc->data = NULL;
-	}
-
-	if (data) // In with the new
-	{
-		CustomShipData_t* newData = HMalloc (sizeof (*data));
-		*newData = *data;
-		pRaceDesc->data = newData;
-	}
-}
-
-static void
-sis_hyper_preprocess (ELEMENT *ElementPtr)
-{
-	SDWORD udx = 0, udy = 0;
 	SIZE dx = 0, dy = 0;
 	SIZE AccelerateDirection;
 	STARSHIP *StarShipPtr;
+	SDWORD udx = 0, udy = 0, dtempx, dtempy;	// JMS_GFX: These babies help to make the hyperspace speed calculations not overflow in hires.
 
 	if (ElementPtr->state_flags & APPEARING)
 		ElementPtr->velocity = GLOBAL (velocity);
 
 	AccelerateDirection = 0;
-
 	GetElementStarShip (ElementPtr, &StarShipPtr);
 	++StarShipPtr->weapon_counter; /* no shooting in hyperspace! */
-
+	
 	if ((GLOBAL (autopilot)).x == ~0
-		|| (GLOBAL (autopilot)).y == ~0
-			|| (StarShipPtr->cur_status_flags & (LEFT | RIGHT | THRUST)))
+			|| (GLOBAL (autopilot)).y == ~0
+			|| (StarShipPtr->cur_status_flags & (LEFT | RIGHT | THRUST))
+			|| !(GET_GAME_STATE(AUTOPILOT_OK))) // JMS: This check makes autopilot engage only after coming to full stop
 	{
-	LeaveAutoPilot:
-
-		(GLOBAL(autopilot)).x =
-			(GLOBAL(autopilot)).y = ~0;
-
-		if ((StarShipPtr->cur_status_flags & (LEFT | RIGHT | THRUST))
-				&& (ValidPoint (LoadAdvancedAutoPilot ())
-				|| ValidPoint (LoadAdvancedQuasiPilot ())))
-		{
-			ZeroAdvancedAutoPilot ();
-			ZeroAdvancedQuasiPilot ();
-		}
-
+LeaveAutoPilot:
+		
+		// JMS: This re-check is now needed because of the added autopilot_ok variable to previous check
+		if ((GLOBAL (autopilot)).x == ~0 || (GLOBAL (autopilot)).y == ~0 || (StarShipPtr->cur_status_flags & (LEFT | RIGHT | THRUST)))
+				(GLOBAL (autopilot)).x = (GLOBAL (autopilot)).y = ~0;
+		
 		if (!(StarShipPtr->cur_status_flags & THRUST)
-			|| (GLOBAL_SIS (FuelOnBoard) == 0
-				&& GET_GAME_STATE (ARILOU_SPACE_SIDE) <= 1))
+				|| (GLOBAL_SIS (FuelOnBoard) == 0
+				&& (GET_GAME_STATE (ARILOU_SPACE_SIDE) <= 1) && GET_GAME_STATE (ORZ_SPACE_SIDE) <= 1)) // JMS
 		{
 			AccelerateDirection = -1;
-			GetCurrentVelocityComponents (&ElementPtr->velocity,
-					&dx, &dy);
-
-			udx = RES_BOOL (dx << 4, (SDWORD)dx);
-			udy = RES_BOOL (dy << 4, (SDWORD)dy);
+			GetCurrentVelocityComponents (&ElementPtr->velocity, &dx, &dy);
+			
+			// JMS: Engage autopilot only after coming to full stop
+			if (dx==0 && dy==0)
+				SET_GAME_STATE (AUTOPILOT_OK, 1);
+			else
+				SET_GAME_STATE (AUTOPILOT_OK, 0);
+			
+			dtempx = (SDWORD)dx;
+			dtempy = (SDWORD)dy;
+			
+			udx = dtempx;
+			udy = dtempy;
 			
 			StarShipPtr->cur_status_flags &= ~THRUST;
 		}
@@ -283,7 +209,30 @@ sis_hyper_preprocess (ELEMENT *ElementPtr)
 			dx = -dx;
 		if ((dy = (SIZE)udy) < 0)
 			dy = -dy;
-		if (dx <= RES_SCALE (1) && dy <= RES_SCALE (1))
+
+        if (ENABLE_NON_EUCLIDEAN_ORZ_SPACE && GET_GAME_STATE (ORZ_SPACE_SIDE) > 1)
+        {
+            /* If it's just a short distance, use the normal autopilot's straight path.
+               Otherwise, follow the circle path. */
+#define EUCLIDEAN_SHORT_DISTANCE 100
+            if (dx > (EUCLIDEAN_SHORT_DISTANCE << RESOLUTION_FACTOR))
+            {
+                if (udx > 0)
+                {
+                    udy = universe.x - GLOBAL(autopilotOrzSpaceCenter).x;
+                    udx = universe.y - GLOBAL(autopilotOrzSpaceCenter).y;
+                    StarShipPtr->cur_status_flags &= ~SHIP_AT_MAX_SPEED;
+                }
+                else
+                {
+                    udy = -(universe.x - GLOBAL(autopilotOrzSpaceCenter).x);
+                    udx = -(universe.y - GLOBAL(autopilotOrzSpaceCenter).y);
+                    StarShipPtr->cur_status_flags &= ~SHIP_AT_MAX_SPEED;
+                }
+            }
+        }
+        
+		if (dx <= (1 << RESOLUTION_FACTOR) && dy <= (1 << RESOLUTION_FACTOR))
 			goto LeaveAutoPilot;
 
 		facing = NORMALIZE_FACING (ANGLE_TO_FACING (ARCTAN (udx, udy)));
@@ -293,9 +242,7 @@ sis_hyper_preprocess (ELEMENT *ElementPtr)
 		if ((StarShipPtr->cur_status_flags & SHIP_AT_MAX_SPEED)
 				/*|| (ElementPtr->state_flags & APPEARING)*/ )
 		{
-			if (NORMALIZE_FACING (StarShipPtr->ShipFacing
-					+ ANGLE_TO_FACING (QUADRANT)
-					- facing) > ANGLE_TO_FACING (HALF_CIRCLE))
+			if (NORMALIZE_FACING (StarShipPtr->ShipFacing + ANGLE_TO_FACING (QUADRANT) - facing) > ANGLE_TO_FACING (HALF_CIRCLE))
 				goto LeaveAutoPilot;
 
 			facing = StarShipPtr->ShipFacing;
@@ -303,9 +250,7 @@ sis_hyper_preprocess (ELEMENT *ElementPtr)
 		else if ((int)facing != (int)StarShipPtr->ShipFacing
 				&& ElementPtr->turn_wait == 0)
 		{
-			if (NORMALIZE_FACING (
-					StarShipPtr->ShipFacing - facing
-					) >= ANGLE_TO_FACING (HALF_CIRCLE))
+			if (NORMALIZE_FACING (StarShipPtr->ShipFacing - facing) >= ANGLE_TO_FACING (HALF_CIRCLE))
 			{
 				facing = NORMALIZE_FACING (facing - 1);
 				StarShipPtr->cur_status_flags |= RIGHT;
@@ -317,14 +262,13 @@ sis_hyper_preprocess (ELEMENT *ElementPtr)
 			}
 
 			if ((int)facing == (int)StarShipPtr->ShipFacing)
-			{
 				ZeroVelocityComponents (&ElementPtr->velocity);
-			}
 		}
 
 		GetCurrentVelocityComponents (&ElementPtr->velocity, &dx, &dy);
+		
 		if ((GLOBAL_SIS (FuelOnBoard)
-				|| GET_GAME_STATE (ARILOU_SPACE_SIDE) > 1)
+				|| GET_GAME_STATE (ARILOU_SPACE_SIDE) > 1 || GET_GAME_STATE (ORZ_SPACE_SIDE) > 1) // JMS: Orz space check.
 				&& (int)facing == (int)StarShipPtr->ShipFacing)
 		{
 			StarShipPtr->cur_status_flags |= SHIP_AT_MAX_SPEED;
@@ -333,8 +277,8 @@ sis_hyper_preprocess (ELEMENT *ElementPtr)
 		else
 		{
 			AccelerateDirection = -1;
-			udx = dx << IF_HD (4);
-			udy = dy << IF_HD (4);
+			udx = dx;// << 4;
+			udy = dy;// << 4;
 		}
 	}
 
@@ -343,16 +287,17 @@ sis_hyper_preprocess (ELEMENT *ElementPtr)
 		COUNT dist;
 		SIZE speed, velocity_increment;
 
-		velocity_increment = WORLD_TO_VELOCITY (
-				StarShipPtr->RaceDescPtr->characteristics.thrust_increment);
+		velocity_increment = WORLD_TO_VELOCITY (StarShipPtr->RaceDescPtr->characteristics.thrust_increment);
 
 		if ((dist = square_root ((long)udx * udx + (long)udy * udy)) == 0)
 			dist = 1; /* prevent divide by zero */
 
 		speed = square_root ((long)dx * dx + (long)dy * dy);
+		
 		if (AccelerateDirection < 0)
 		{
 			dy = (speed / velocity_increment - 1) * velocity_increment;
+			
 			if (dy < speed - velocity_increment)
 				dy = speed - velocity_increment;
 			if ((speed = dy) < 0)
@@ -366,40 +311,44 @@ sis_hyper_preprocess (ELEMENT *ElementPtr)
 
 			AccelerateDirection = 0;
 
-			max_velocity = WORLD_TO_VELOCITY (
-					StarShipPtr->RaceDescPtr->characteristics.max_thrust);
+			max_velocity = WORLD_TO_VELOCITY (StarShipPtr->RaceDescPtr->characteristics.max_thrust);
 
-			dy = (speed / velocity_increment + 1)
-					* velocity_increment;
+            // In Orz Space, max speed is proportion to distance from bottom edge!
+            if (ENABLE_NON_EUCLIDEAN_ORZ_SPACE && GET_GAME_STATE (ORZ_SPACE_SIDE) > 1)
+            {
+                float prop = 1.0 - GLOBAL_SIS (log_y) / (float) MAX_X_LOGICAL;
+                max_velocity *= prop;
+            }
+
+			dy = (speed / velocity_increment + 1) * velocity_increment;
+			
 			if (dy < speed + velocity_increment)
 				dy = speed + velocity_increment;
+			
 			if ((speed = dy) > max_velocity)
 			{
 				speed = max_velocity;
 				StarShipPtr->cur_status_flags |= SHIP_AT_MAX_SPEED;
 			}
 		}
-
-		dx = (SDWORD)((long)udx * speed / (long)dist);
-		dy = (SDWORD)((long)udy * speed / (long)dist);		
-		SetVelocityComponents (&ElementPtr->velocity, dx, dy);
-
-		ElementPtr->thrust_wait =
-				StarShipPtr->RaceDescPtr->characteristics.thrust_wait;
+		
+		dtempx = (SDWORD)((long)udx * speed / (long)dist);
+		dtempy = (SDWORD)((long)udy * speed / (long)dist);
+		
+		SetVelocityComponents (&ElementPtr->velocity, dtempx, dtempy);
+		ElementPtr->thrust_wait =StarShipPtr->RaceDescPtr->characteristics.thrust_wait;
 	}
 }
 
-static void
-sis_hyper_postprocess (ELEMENT *ElementPtr)
+static void exp_hyper_postprocess (ELEMENT *ElementPtr)
 {
 	STARSHIP *StarShipPtr;
 
 	GLOBAL (velocity) = ElementPtr->velocity;
 
 	GetElementStarShip (ElementPtr, &StarShipPtr);
-	if (((StarShipPtr->cur_status_flags & WEAPON) ||
-			PulsedInputState.menu[KEY_MENU_CANCEL])
-			&& StarShipPtr->special_counter == 0)
+	if ( ((StarShipPtr->cur_status_flags & WEAPON) || PulsedInputState.menu[KEY_MENU_CANCEL])
+			&& StarShipPtr->special_counter == 0 )
 	{
 #define MENU_DELAY 10
 		HyperspaceMenu ();
@@ -408,171 +357,445 @@ sis_hyper_postprocess (ELEMENT *ElementPtr)
 	}
 }
 
-static void
-spawn_point_defense (ELEMENT *ElementPtr)
+// Stunner status effect.
+static void electrify (ELEMENT *ElementPtr)
 {
-	STARSHIP *StarShipPtr;
-
-	GetElementStarShip (ElementPtr, &StarShipPtr);
-	if (ElementPtr->state_flags & PLAYER_SHIP)
+	if (ElementPtr->hTarget == 0)
 	{
-		HELEMENT hDefense;
-
-		hDefense = AllocElement ();
-		if (hDefense)
-		{
-			ELEMENT *DefensePtr;
-
-			LockElement (hDefense, &DefensePtr);
-			DefensePtr->playerNr = ElementPtr->playerNr;
-			DefensePtr->state_flags = APPEARING | NONSOLID | FINITE_LIFE;
-			DefensePtr->death_func = spawn_point_defense;
-			
-			GetElementStarShip (ElementPtr, &StarShipPtr);
-			SetElementStarShip (DefensePtr, StarShipPtr);
-			UnlockElement (hDefense);
-
-			PutElement (hDefense);
-		}
+		ElementPtr->life_span = 0;
+		ElementPtr->state_flags |= DISAPPEARING;
 	}
 	else
 	{
-		BOOLEAN PaidFor;
-		HELEMENT hObject, hNextObject;
-		ELEMENT *ShipPtr;
-		Color LaserColor;
-		static const Color ColorRange[] =
+		ELEMENT *eptr;
+		
+		LockElement (ElementPtr->hTarget, &eptr);
+
+		ElementPtr->next.location = eptr->next.location;
+
+		if (ElementPtr->turn_wait)
 		{
-			BUILD_COLOR (MAKE_RGB15_INIT (0x1F, 0x03, 0x00), 0x7F),
-			BUILD_COLOR (MAKE_RGB15_INIT (0x1F, 0x07, 0x00), 0x7E),
-			BUILD_COLOR (MAKE_RGB15_INIT (0x1F, 0x0A, 0x00), 0x7D),
-			BUILD_COLOR (MAKE_RGB15_INIT (0x1F, 0x0E, 0x00), 0x7C),
-			BUILD_COLOR (MAKE_RGB15_INIT (0x1F, 0x11, 0x00), 0x7B),
-			BUILD_COLOR (MAKE_RGB15_INIT (0x1F, 0x15, 0x00), 0x7A),
-			BUILD_COLOR (MAKE_RGB15_INIT (0x1F, 0x18, 0x00), 0x79),
-			BUILD_COLOR (MAKE_RGB15_INIT (0x1F, 0x1C, 0x00), 0x78),
-		};
+			HELEMENT hEffect;
+			STARSHIP *StarShipPtr;
+			COUNT firstElectrifyFrame;
+			
+			if (RESOLUTION_FACTOR == 0)
+				firstElectrifyFrame = 15;
+			else
+				firstElectrifyFrame = 27;
+				
+			ElementPtr->next.image.frame = IncFrameIndex (ElementPtr->current.image.frame);
 
-		PaidFor = FALSE;
+			if (GetFrameIndex (ElementPtr->next.image.frame) < firstElectrifyFrame)
+				ElementPtr->next.image.frame = SetAbsFrameIndex (ElementPtr->next.image.frame, firstElectrifyFrame);
 
-		LaserColor = ColorRange[
-				StarShipPtr->RaceDescPtr->characteristics.special_energy_cost
-				];
-		LockElement (StarShipPtr->hShip, &ShipPtr);
-		for (hObject = GetTailElement (); hObject; hObject = hNextObject)
-		{
-			ELEMENT *ObjectPtr;
+			GetElementStarShip (eptr, &StarShipPtr);
 
-			LockElement (hObject, &ObjectPtr);
-			hNextObject = GetPredElement (ObjectPtr);
-			if (ObjectPtr != ShipPtr && CollidingElement (ObjectPtr) &&
-					!OBJECT_CLOAKED (ObjectPtr))
+			// Disable energy regeneration. Do not prevent Androsynth Blazer degeneration.
+			if (!(eptr->current.image.farray == StarShipPtr->RaceDescPtr->ship_data.special))
+				StarShipPtr->energy_counter += 1;
+
+			// Disable propulsion and weapons.
+			StarShipPtr->ship_input_state = (StarShipPtr->ship_input_state &
+				~(LEFT | RIGHT | THRUST | WEAPON | SPECIAL));
+
+			hEffect = AllocElement ();
+			if (hEffect)
 			{
-				SDWORD delta_x, delta_y;
+				LockElement (hEffect, &eptr);
+			
+				eptr->state_flags = FINITE_LIFE | NONSOLID | CHANGING;
+				eptr->playerNr = ElementPtr->playerNr;
+				eptr->life_span = 1;
+				eptr->current = ElementPtr->current;
+				eptr->next = ElementPtr->next;
+				eptr->preprocess_func = electrify;
+				SetPrimType (&(GLOBAL (DisplayArray))[eptr->PrimIndex], STAMP_PRIM);
+			
+				GetElementStarShip (ElementPtr, &StarShipPtr);
+				SetElementStarShip (eptr, StarShipPtr);
+				eptr->hTarget = ElementPtr->hTarget;
+			
+				UnlockElement (hEffect);
+				PutElement (hEffect);
+			}
+		}
 
-				delta_x = ObjectPtr->next.location.x -
-						ShipPtr->next.location.x;
-				delta_y = ObjectPtr->next.location.y -
-						ShipPtr->next.location.y;
-				if (delta_x < 0)
+		UnlockElement (ElementPtr->hTarget);
+	}
+}
+
+// This is used to fluctuate the stunner.
+static void animate (ELEMENT *ElementPtr)
+{
+	ElementPtr->next.image.frame = IncFrameIndex (ElementPtr->current.image.frame);
+	ElementPtr->state_flags |= CHANGING;
+}
+
+// This is used to fluctuate the blaster weapon.
+static void animate_blaster (ELEMENT *ElementPtr)
+{
+	if (GetFrameIndex (ElementPtr->current.image.frame) >= 3)
+		ElementPtr->next.image.frame = SetAbsFrameIndex (ElementPtr->current.image.frame, 0);
+	else
+		ElementPtr->next.image.frame = IncFrameIndex (ElementPtr->current.image.frame);
+	
+	ElementPtr->state_flags |= CHANGING;
+}
+
+// Stun ball collision.
+static void stunner_collision (ELEMENT *ElementPtr0, POINT *pPt0, ELEMENT *ElementPtr1, POINT *pPt1)
+{
+	COUNT firstElectrifyFrame;
+	
+	if (RESOLUTION_FACTOR == 0)
+		firstElectrifyFrame = 15;
+	else
+		firstElectrifyFrame = 27;
+	
+	if (ElementPtr1->state_flags & PLAYER_SHIP)
+	{
+		HELEMENT hStunElement, hNextElement;
+		ELEMENT *StunPtr;
+		STARSHIP *StarShipPtr;
+
+		GetElementStarShip (ElementPtr0, &StarShipPtr);
+
+		// Check to see if the enemy ship is already electrified.
+		for (hStunElement = GetHeadElement ();
+			hStunElement; hStunElement = hNextElement)
+		{
+			LockElement (hStunElement, &StunPtr);
+			if (elementsOfSamePlayer(StunPtr, ElementPtr0)
+				&& (StunPtr->preprocess_func == electrify))
+			{
+				UnlockElement (hStunElement);
+				break;
+			}
+			hNextElement = GetSuccElement (StunPtr);
+			UnlockElement (hStunElement);
+		}
+
+		if (hStunElement || (hStunElement = AllocElement ()))
+		{
+			LockElement (hStunElement, &StunPtr);
+
+			// Put a status effect on the enemy ship if one is not already there.
+			if (StunPtr->state_flags == 0)
+			{
+				InsertElement (hStunElement, GetHeadElement ());
+
+				StunPtr->current = ElementPtr0->next;
+				StunPtr->current.image.frame = SetAbsFrameIndex (StunPtr->current.image.frame, firstElectrifyFrame);
+				StunPtr->next = StunPtr->current;
+				StunPtr->playerNr = ElementPtr0->playerNr;
+				StunPtr->state_flags = FINITE_LIFE | NONSOLID | CHANGING;
+				StunPtr->preprocess_func = electrify;
+				SetPrimType (&(GLOBAL (DisplayArray))[StunPtr->PrimIndex],	NO_PRIM);
+
+				SetElementStarShip (StunPtr, StarShipPtr);
+				GetElementStarShip (ElementPtr1, &StarShipPtr);
+				StunPtr->hTarget = StarShipPtr->hShip;
+			}
+
+			StunPtr->life_span = FULL_STUN_DURATION;
+			StunPtr->turn_wait = 1;
+			UnlockElement (hStunElement);
+		}
+
+		ElementPtr0->hit_points = 0;
+		ElementPtr0->life_span = 0;
+		ElementPtr0->state_flags |= DISAPPEARING | COLLISION | NONSOLID;
+	}
+	// Asteroids and planets break the stun ball.
+	else if (ElementPtr1->playerNr == NEUTRAL_PLAYER_NUM)
+	{
+		HELEMENT hBlastElement;
+
+		hBlastElement = weapon_collision (ElementPtr0, pPt0, ElementPtr1, pPt1);
+		if (hBlastElement)
+		{
+			ELEMENT *BlastElementPtr;
+
+			LockElement (hBlastElement, &BlastElementPtr);
+			BlastElementPtr->life_span = 9;
+			BlastElementPtr->preprocess_func = animate;
+
+			BlastElementPtr->current.image.farray = ElementPtr0->next.image.farray;
+			BlastElementPtr->current.image.frame = SetAbsFrameIndex (BlastElementPtr->current.image.farray[0], firstElectrifyFrame);
+
+			ZeroVelocityComponents (&ElementPtr0->velocity);
+
+			UnlockElement (hBlastElement);
+		}
+	}
+	// Pass through enemy weapons. Sustain damage from them upon contact, but do not collide.
+}
+
+// Stunner explosion.
+static void shockwave (ELEMENT *ElementPtr)
+{
+	COUNT firstShockwaveFrame, lastShockwaveFrame, firstElectrifyFrame;
+	
+	if (RESOLUTION_FACTOR == 0)
+	{
+		firstShockwaveFrame = 3;
+		lastShockwaveFrame = 14;
+		firstElectrifyFrame = 15;
+	}
+	else
+	{
+		firstShockwaveFrame = 1;
+		lastShockwaveFrame = 26;
+		firstElectrifyFrame = 27;
+	}
+	
+	ZeroVelocityComponents (&ElementPtr->velocity);
+
+	ElementPtr->state_flags |= (FINITE_LIFE | NONSOLID | CHANGING);
+	
+	ElementPtr->next.image.frame = IncFrameIndex (ElementPtr->current.image.frame);
+
+	if (GetFrameIndex (ElementPtr->next.image.frame) > lastShockwaveFrame 
+		|| GetFrameIndex (ElementPtr->next.image.frame) < firstShockwaveFrame)
+		ElementPtr->next.image.frame = SetAbsFrameIndex (ElementPtr->next.image.frame, firstShockwaveFrame);
+	
+	// A shockwave hit will occur at two different intervals.
+	if (ElementPtr->life_span == 6 || ElementPtr->life_span == 2)
+	{
+		HELEMENT hElement, hNextElement, hTarget;
+		STARSHIP *StarShipPtr, *EnemyStarShipPtr;
+
+		GetElementStarShip (ElementPtr, &StarShipPtr);
+		hTarget = 0;
+
+		// Cycle through all objects in the arena.
+		for (hElement = GetHeadElement ();
+			hElement != 0; hElement = hNextElement)
+		{
+			ELEMENT *ObjPtr;
+
+			LockElement (hElement, &ObjPtr);
+			hNextElement = GetSuccElement (ObjPtr);
+			if (CollidingElement (ObjPtr))
+			{
+				SIZE delta_x, delta_y;
+
+				// Distance check.
+				if ((delta_x = ObjPtr->next.location.x
+						- ElementPtr->next.location.x) < 0)
 					delta_x = -delta_x;
-				if (delta_y < 0)
+				if ((delta_y = ObjPtr->next.location.y
+						- ElementPtr->next.location.y) < 0)
 					delta_y = -delta_y;
 				delta_x = WORLD_TO_DISPLAY (delta_x);
 				delta_y = WORLD_TO_DISPLAY (delta_y);
-				if ((UWORD)delta_x <= LASER_RANGE &&
-						(UWORD)delta_y <= LASER_RANGE &&
-						(UWORD)delta_x * (UWORD)delta_x +
-						(UWORD)delta_y * (UWORD)delta_y <=
-						LASER_RANGE * LASER_RANGE)
+				
+				// Only pay attention to objects within the shockwave.
+				if ((ElementPtr->life_span == 6
+					&& delta_x <= SHOCKWAVE_RANGE_MID && delta_y <= SHOCKWAVE_RANGE_MID
+						&& ((long)(delta_x * delta_x) + (long)(delta_y * delta_y)) <=
+							(long)(SHOCKWAVE_RANGE_MID * SHOCKWAVE_RANGE_MID))
+				|| (ElementPtr->life_span == 2
+					&& delta_x <= SHOCKWAVE_RANGE_END && delta_y <= SHOCKWAVE_RANGE_END
+						&& ((long)(delta_x * delta_x) + (long)(delta_y * delta_y)) <=
+							(long)(SHOCKWAVE_RANGE_END * SHOCKWAVE_RANGE_END)))
 				{
-					HELEMENT hPointDefense;
-					LASER_BLOCK LaserBlock;
-
-					if (!PaidFor)
+					// Enemy ship check.
+					if ((ObjPtr->state_flags & PLAYER_SHIP)
+					    && !elementsOfSamePlayer(ElementPtr, ObjPtr))
 					{
-						if (!DeltaEnergy (ShipPtr,
-								-(StarShipPtr->RaceDescPtr->characteristics.special_energy_cost
-								<< 2)))
-							break;
-
-						ProcessSound (SetAbsSoundIndex (
-										/* POINT_DEFENSE_LASER */
-								StarShipPtr->RaceDescPtr->ship_data.ship_sounds, 1), ElementPtr);
-						StarShipPtr->special_counter =
-								StarShipPtr->RaceDescPtr->characteristics.special_wait;
-						PaidFor = TRUE;
-					}
-
-					LaserBlock.cx = ShipPtr->next.location.x;
-					LaserBlock.cy = ShipPtr->next.location.y;
-					LaserBlock.face = 0;
-					LaserBlock.ex = ObjectPtr->next.location.x
-							- ShipPtr->next.location.x;
-					LaserBlock.ey = ObjectPtr->next.location.y
-							- ShipPtr->next.location.y;
-					LaserBlock.sender = ShipPtr->playerNr;
-					LaserBlock.flags = IGNORE_SIMILAR;
-					LaserBlock.pixoffs = 0;
-					LaserBlock.color = LaserColor;
-					hPointDefense = initialize_laser (&LaserBlock);
-					if (hPointDefense)
-					{
-						ELEMENT *PDPtr;
-
-						LockElement (hPointDefense, &PDPtr);
-						PDPtr->mass_points =
-								StarShipPtr->RaceDescPtr->characteristics.special_energy_cost;
-						SetElementStarShip (PDPtr, StarShipPtr);
-						PDPtr->hTarget = 0;
-						UnlockElement (hPointDefense);
-
-						PutElement (hPointDefense);
+						hTarget = hElement;
+						GetElementStarShip (ObjPtr, &EnemyStarShipPtr);
 					}
 				}
 			}
-			UnlockElement (hObject);
+
+			UnlockElement (hElement);
 		}
-		UnlockElement (StarShipPtr->hShip);
+
+		if (hTarget) // Did the enemy ship get hit?
+		{
+			ELEMENT *StunPtr;
+
+			// Check to see if the enemy ship is already electrified.
+			for (hElement = GetHeadElement ();
+				hElement; hElement = hNextElement)
+			{
+				LockElement (hElement, &StunPtr);
+				if (elementsOfSamePlayer(StunPtr, ElementPtr)
+					&& (StunPtr->preprocess_func == electrify))
+				{
+					UnlockElement (hElement);
+					break;
+				}
+				hNextElement = GetSuccElement (StunPtr);
+				UnlockElement (hElement);
+			}
+
+			if (hElement || (hElement = AllocElement ()))
+			{
+				LockElement (hElement, &StunPtr);
+
+				// Put a status effect on the enemy ship if one is not already there.
+				if (StunPtr->state_flags == 0)
+				{
+					InsertElement (hElement, GetHeadElement ());
+				
+					StunPtr->current = ElementPtr->next;
+					StunPtr->current.image.frame = SetAbsFrameIndex (StunPtr->current.image.frame, firstElectrifyFrame + 1);
+					StunPtr->next = StunPtr->current;
+					StunPtr->state_flags = FINITE_LIFE | NONSOLID | CHANGING;
+					StunPtr->playerNr = ElementPtr->playerNr;
+					StunPtr->preprocess_func = electrify;
+					StunPtr->collision_func = stunner_collision;
+					SetPrimType (&(GLOBAL (DisplayArray))[StunPtr->PrimIndex], NO_PRIM);
+
+					SetElementStarShip (StunPtr, StarShipPtr);
+					StunPtr->hTarget = EnemyStarShipPtr->hShip;
+				}
+
+				StunPtr->life_span = PARTIAL_STUN_DURATION;
+				StunPtr->turn_wait = 1;
+				UnlockElement (hElement);
+			}
+		}
+
+		UnlockElement (hTarget);
 	}
 }
 
-static void
-sis_battle_preprocess (ELEMENT *ElementPtr)
+// This code maintains the stun ball projectile.
+static void stunner_preprocess (ELEMENT *ElementPtr)
 {
 	STARSHIP *StarShipPtr;
+	COUNT lastStunballFrame;
+	
+	if (RESOLUTION_FACTOR == 0)
+		lastStunballFrame = 2;
+	else
+		lastStunballFrame = 0;
 
 	GetElementStarShip (ElementPtr, &StarShipPtr);
-	if (StarShipPtr->RaceDescPtr->characteristics.special_energy_cost == 0)
+
+	ElementPtr->next.image.frame = IncFrameIndex (ElementPtr->current.image.frame);
+	ElementPtr->state_flags |= CHANGING;
+	
+	if (GetFrameIndex (ElementPtr->current.image.frame) == lastStunballFrame)
+		ElementPtr->next.image.frame = SetAbsFrameIndex (ElementPtr->current.image.frame, 0);
+
+	if (StarShipPtr->cur_status_flags & SPECIAL)
 	{
-		StarShipPtr->cur_status_flags &= ~SPECIAL;
-		StarShipPtr->special_counter = 2;
+		++ElementPtr->life_span; // Keep it going while the key is pressed.
 	}
-	if (!(StarShipPtr->RaceDescPtr->ship_info.ship_flags
-			& (FIRES_FORE | FIRES_RIGHT | FIRES_AFT | FIRES_LEFT)))
+	else
 	{
-		StarShipPtr->cur_status_flags &= ~WEAPON;
-		StarShipPtr->weapon_counter = 2;
+		// Trigger stunner explosion.
+		ElementPtr->life_span = 13;
+		ElementPtr->preprocess_func = shockwave;
+
+		ProcessSound (SetAbsSoundIndex // Shockwave!
+					(StarShipPtr->RaceDescPtr->ship_data.ship_sounds, 2), ElementPtr);
+
+		ElementPtr->current.image.frame = SetAbsFrameIndex (ElementPtr->current.image.frame, lastStunballFrame + 1);
 	}
 }
 
-static void
-sis_battle_postprocess (ELEMENT *ElementPtr)
+static void initialize_stunner (ELEMENT *ShipPtr)
+{
+	HELEMENT SMissile;
+	STARSHIP *StarShipPtr;
+	MISSILE_BLOCK MissileBlock;
+	
+	GetElementStarShip (ShipPtr, &StarShipPtr);
+	MissileBlock.cx = ShipPtr->next.location.x;
+	MissileBlock.cy = ShipPtr->next.location.y;
+	MissileBlock.farray = StarShipPtr->RaceDescPtr->ship_data.special;
+	MissileBlock.face = StarShipPtr->ShipFacing;
+	MissileBlock.index = 0;
+	MissileBlock.sender = ShipPtr->playerNr;
+	MissileBlock.flags = IGNORE_SIMILAR;
+	MissileBlock.pixoffs = STUNBALL_START_OFFSET;
+	MissileBlock.speed = STUNBALL_SPEED;
+	MissileBlock.hit_points = STUNBALL_HITS;
+	MissileBlock.damage = STUNBALL_DAMAGE;
+	MissileBlock.life = STUNBALL_LIFE;
+	MissileBlock.preprocess_func = stunner_preprocess;
+	MissileBlock.blast_offs = STUNBALL_BLAST_OFFSET;
+	SMissile = initialize_missile (&MissileBlock);
+	
+	if (SMissile)
+	{
+		ELEMENT *StunballPtr;
+		
+		LockElement (SMissile, &StunballPtr);
+		SetElementStarShip (StunballPtr, StarShipPtr);
+		StunballPtr->death_func = NULL;
+		StunballPtr->collision_func = stunner_collision;
+		UnlockElement (SMissile);
+		PutElement (SMissile);
+	}
+}
+
+static COUNT
+initialize_teststunner (ELEMENT *ShipPtr, HELEMENT MissileArray[])
 {
 	STARSHIP *StarShipPtr;
+	MISSILE_BLOCK MissileBlock;
+	
+	GetElementStarShip (ShipPtr, &StarShipPtr);
+	MissileBlock.cx = ShipPtr->next.location.x;
+	MissileBlock.cy = ShipPtr->next.location.y;
+	MissileBlock.farray = StarShipPtr->RaceDescPtr->ship_data.special;
+	MissileBlock.face = StarShipPtr->ShipFacing;
+	MissileBlock.index = 0;
+	MissileBlock.sender = ShipPtr->playerNr;
+	MissileBlock.flags = IGNORE_SIMILAR;
+	MissileBlock.pixoffs = STUNBALL_START_OFFSET;
+	MissileBlock.speed = STUNBALL_SPEED;
+	MissileBlock.hit_points = STUNBALL_HITS;
+	MissileBlock.damage = STUNBALL_DAMAGE;
+	MissileBlock.life = STUNBALL_LIFE;
+	MissileBlock.preprocess_func = stunner_preprocess;
+	MissileBlock.blast_offs = STUNBALL_BLAST_OFFSET;
+	MissileArray[0] = initialize_missile (&MissileBlock);
+	
+	return (1);
+}
 
+// Melee-related postprocess.
+/* static void exp_battle_postprocess (ELEMENT *ElementPtr)
+{
+	STARSHIP *StarShipPtr;
 	GetElementStarShip (ElementPtr, &StarShipPtr);
+} */
+
+// Melee-related preprocess.
+static void exp_battle_preprocess (ELEMENT *ElementPtr)
+{
+	STARSHIP *StarShipPtr;
+	GetElementStarShip (ElementPtr, &StarShipPtr);
+
+	// Only let one stun ball out at a time, but allow special_counter to count down as normal.
+	if (StarShipPtr->special_counter == 1
+			&& (StarShipPtr->cur_status_flags & StarShipPtr->old_status_flags & SPECIAL))
+		++StarShipPtr->special_counter;
+
 	if ((StarShipPtr->cur_status_flags & SPECIAL)
-			&& StarShipPtr->special_counter == 0
-			&& StarShipPtr->RaceDescPtr->characteristics.special_energy_cost)
+		&& StarShipPtr->special_counter == 0
+		&& StarShipPtr->RaceDescPtr->ship_info.energy_level >= SPECIAL_ENERGY_COST)
 	{
-		spawn_point_defense (ElementPtr);
+		initialize_stunner (ElementPtr);
+
+		ProcessSound (SetAbsSoundIndex // Launch stunner ball.
+			(StarShipPtr->RaceDescPtr->ship_data.ship_sounds, 1), ElementPtr);
+
+		DeltaEnergy (ElementPtr, -SPECIAL_ENERGY_COST);
+		StarShipPtr->special_counter = SPECIAL_WAIT;
 	}
 }
 
-static void
-blaster_collision (ELEMENT *ElementPtr0, POINT *pPt0,
-		ELEMENT *ElementPtr1, POINT *pPt1)
+static void blaster_collision (ELEMENT *ElementPtr0, POINT *pPt0, ELEMENT *ElementPtr1, POINT *pPt1)
 {
 	HELEMENT hBlastElement;
 
@@ -582,99 +805,121 @@ blaster_collision (ELEMENT *ElementPtr0, POINT *pPt0,
 		ELEMENT *BlastElementPtr;
 
 		LockElement (hBlastElement, &BlastElementPtr);
-		switch (ElementPtr0->mass_points)
-		{
-			case BLASTER_DAMAGE * 1:
-				BlastElementPtr->life_span = 2;
-				BlastElementPtr->current.image.frame =
-						SetAbsFrameIndex (ElementPtr0->current.image.frame, 0);
-				BlastElementPtr->preprocess_func = NULL;
-				break;
-			case BLASTER_DAMAGE * 2:
-				BlastElementPtr->life_span = 6;
-				BlastElementPtr->current.image.frame =
-						IncFrameIndex (ElementPtr0->current.image.frame);
-				break;
-			case BLASTER_DAMAGE * 3:
-				BlastElementPtr->life_span = 7;
-				BlastElementPtr->current.image.frame =
-						SetAbsFrameIndex (ElementPtr0->current.image.frame, 20);
-				break;
-		}
+		BlastElementPtr->life_span = 2;
+		BlastElementPtr->current.image.farray = ElementPtr0->next.image.farray;
+		BlastElementPtr->current.image.frame = SetAbsFrameIndex (ElementPtr0->current.image.frame, 0);
+		BlastElementPtr->preprocess_func = NULL;
+
 		UnlockElement (hBlastElement);
 	}
 }
 
-static void
-blaster_preprocess (ELEMENT *ElementPtr)
+static COUNT initialize_explorer_weaponry (ELEMENT *ShipPtr, HELEMENT BlasterArray[])
 {
-	BYTE wait;
-
-	switch (ElementPtr->mass_points)
-	{
-		case BLASTER_DAMAGE * 1:
-			if (GetFrameIndex (ElementPtr->current.image.frame) < 8)
-			{
-				ElementPtr->next.image.frame =
-						IncFrameIndex (ElementPtr->current.image.frame);
-				ElementPtr->state_flags |= CHANGING;
-			}
-			break;
-		case BLASTER_DAMAGE * 3:
-			if (GetFrameIndex (ElementPtr->current.image.frame) < 19)
-				ElementPtr->next.image.frame =
-						IncFrameIndex (ElementPtr->current.image.frame);
-			else
-				ElementPtr->next.image.frame =
-						SetAbsFrameIndex (ElementPtr->current.image.frame, 16);
-			ElementPtr->state_flags |= CHANGING;
-			break;
-	}
-
-	if (LONIBBLE (ElementPtr->turn_wait))
-		--ElementPtr->turn_wait;
-	else if ((wait = HINIBBLE (ElementPtr->turn_wait)))
-	{
-		COUNT facing;
-
-		facing = NORMALIZE_FACING (ANGLE_TO_FACING (
-				GetVelocityTravelAngle (&ElementPtr->velocity)));
-		if (TrackShip (ElementPtr, &facing) > 0)
-			SetVelocityVector (&ElementPtr->velocity, BLASTER_SPEED_BOOL, facing);
-
-		ElementPtr->turn_wait = MAKE_BYTE (wait, wait);
-	}
-}
-
-static COUNT
-initialize_blasters (ELEMENT *ShipPtr, HELEMENT BlasterArray[])
-{
+	COUNT num_blasters;
+	
 	BYTE nt;
 	COUNT i;
 	STARSHIP *StarShipPtr;
-	SIS_DATA *SisData;
+	MISSILE_BLOCK MissileBlock[6];
+	MISSILE_BLOCK *lpMB;
 
+	
+	COORD cx, cy;
+	static COUNT blaster_side[NUM_SIDES]={0,0};
+	COUNT facing, angle;
+	SIZE offs_x, offs_y;
+	
+	num_blasters = 0;
+	
 	GetElementStarShip (ShipPtr, &StarShipPtr);
-	SisData = GetCustomShipData (StarShipPtr->RaceDescPtr);
+	facing = StarShipPtr->ShipFacing;
+	angle = FACING_TO_ANGLE (facing);
 
-	nt = (BYTE)((4 - SisData->num_trackers) & 3);
-
-	for (i = 0; i < SisData->num_blasters; ++i)
+	blaster_side[ShipPtr->playerNr] = 
+		(blaster_side[ShipPtr->playerNr] + 1) % 2;
+	
+	cx = ShipPtr->next.location.x;
+	cy = ShipPtr->next.location.y;
+	
+	if(blaster_side[ShipPtr->playerNr])
 	{
-		MISSILE_BLOCK MissileBlock = SisData->MissileBlock[i];
+		offs_x = -SINE (angle, EXP_HORZ_OFFSET_2);
+		offs_y = COSINE (angle, EXP_HORZ_OFFSET_2);
+	}
+	else
+	{
+		offs_x = -SINE (angle, EXP_HORZ_OFFSET_3);
+		offs_y = COSINE (angle, EXP_HORZ_OFFSET_3);
+	}
+		
+	for (i = 0, lpMB = &MissileBlock[0]; i < 1; ++i)
+	{
+		BYTE which_gun;
 
-		MissileBlock.cx = ShipPtr->next.location.x;
-		MissileBlock.cy = ShipPtr->next.location.y;
-		MissileBlock.farray = StarShipPtr->RaceDescPtr->ship_data.weapon;
-		MissileBlock.sender = ShipPtr->playerNr;
-		MissileBlock.face = NORMALIZE_FACING (StarShipPtr->ShipFacing
-				+ MissileBlock.face);
+		// JMS: Chmmr Explorer always has weapon in nose weapon slot.
+		if(i == 0)
+			which_gun = GUN_WEAPON;
+		else
+			which_gun = 0;
+		
+		if (which_gun >= GUN_WEAPON && which_gun <= CANNON_WEAPON)
+		{
+			which_gun -= GUN_WEAPON - 1;
+			lpMB->cx = cx + offs_x;
+			lpMB->cy = cy + offs_y;
+			lpMB->farray = StarShipPtr->RaceDescPtr->ship_data.weapon;
+			lpMB->sender = ShipPtr->playerNr;
+			lpMB->flags = IGNORE_SIMILAR;
+			lpMB->blast_offs = BLASTER_OFFSET;
+			lpMB->speed = BLASTER_SPEED << RESOLUTION_FACTOR; // JMS_GFX
+			lpMB->preprocess_func = animate_blaster;
+			lpMB->hit_points = BLASTER_HITS * which_gun;
+			lpMB->damage = BLASTER_DAMAGE * which_gun;
+			lpMB->life = BLASTER_LIFE + ((BLASTER_LIFE >> 2) * (which_gun - 1));
 
-		BlasterArray[i] = initialize_missile (&MissileBlock);
-		if (BlasterArray[i])
+			// Which weapon graphics to use
+			if (which_gun == 1)
+				lpMB->index = 0;
+			else if (which_gun == 2)
+				lpMB->index = 9;
+			else
+				lpMB->index = 16;
+			
+			switch (i)
+			{
+				case 0: /* NOSE WEAPON */
+					lpMB->pixoffs = EXP_VERT_OFFSET;
+					lpMB->face = StarShipPtr->ShipFacing;
+					break;
+				case 1: /* SPREAD WEAPON */
+					lpMB->pixoffs = EXP_VERT_OFFSET;
+					lpMB->face = NORMALIZE_FACING (StarShipPtr->ShipFacing + 1);
+					lpMB[1] = lpMB[0];
+					++lpMB;
+					lpMB->face = NORMALIZE_FACING (StarShipPtr->ShipFacing - 1);
+					break;
+				case 2: /* SIDE WEAPON */
+					lpMB->pixoffs = EXP_HORZ_OFFSET;
+					lpMB->face = NORMALIZE_FACING (StarShipPtr->ShipFacing + ANGLE_TO_FACING (QUADRANT));
+					lpMB[1] = lpMB[0];
+					++lpMB;
+					lpMB->face = NORMALIZE_FACING (StarShipPtr->ShipFacing - ANGLE_TO_FACING (QUADRANT));
+					break;
+			}
+			
+			++lpMB;
+		}
+	}
+	
+	nt = (BYTE)((4 - 0) & 3); // Was (BYTE)((4 - num_trackers) & 3);
+	num_blasters = lpMB - &MissileBlock[0];
+	for (i = 0, lpMB = &MissileBlock[0]; i < num_blasters; ++i, ++lpMB)
+	{
+		if ((BlasterArray[i] = initialize_missile (lpMB)))
 		{
 			ELEMENT *BlasterPtr;
-
+			
 			LockElement (BlasterArray[i], &BlasterPtr);
 			BlasterPtr->collision_func = blaster_collision;
 			BlasterPtr->turn_wait = MAKE_BYTE (nt, nt);
@@ -682,38 +927,21 @@ initialize_blasters (ELEMENT *ShipPtr, HELEMENT BlasterArray[])
 		}
 	
 	}
+	return (num_blasters);
 
-	return SisData->num_blasters;
 }
 
-static void
-sis_intelligence (ELEMENT *ShipPtr, EVALUATE_DESC *ObjectsOfConcern,
-		COUNT ConcernCounter)
+static void exp_intelligence (ELEMENT *ShipPtr, EVALUATE_DESC *ObjectsOfConcern, COUNT ConcernCounter)
 {
 	EVALUATE_DESC *lpEvalDesc;
 	STARSHIP *StarShipPtr;
-	SIS_DATA *SisData;
 
 	GetElementStarShip (ShipPtr, &StarShipPtr);
-	SisData = GetCustomShipData (StarShipPtr->RaceDescPtr);
 
 	lpEvalDesc = &ObjectsOfConcern[ENEMY_WEAPON_INDEX];
 	if (lpEvalDesc->ObjectPtr)
 	{
-		if (StarShipPtr->RaceDescPtr->characteristics.special_energy_cost)
-		{
-			if (StarShipPtr->special_counter == 0
-					&& ((lpEvalDesc->ObjectPtr
-					&& lpEvalDesc->which_turn <= 2)
-					|| (ObjectsOfConcern[ENEMY_SHIP_INDEX].ObjectPtr != NULL
-					&& ObjectsOfConcern[ENEMY_SHIP_INDEX].which_turn <= 4)))
-				StarShipPtr->ship_input_state |= SPECIAL;
-			else
-				StarShipPtr->ship_input_state &= ~SPECIAL;
-			lpEvalDesc->ObjectPtr = NULL;
-		}
-		else if (MANEUVERABILITY (&StarShipPtr->RaceDescPtr->cyborg_control)
-				< RESOLUTION_COMPENSATED(MEDIUM_SHIP) 
+		if (MANEUVERABILITY (&StarShipPtr->RaceDescPtr->cyborg_control) < (MEDIUM_SHIP << RESOLUTION_FACTOR) // JMS_GFX
 				&& lpEvalDesc->MoveState == ENTICE
 				&& (!(lpEvalDesc->ObjectPtr->state_flags & CREW_OBJECT)
 				|| lpEvalDesc->which_turn <= 8)
@@ -724,177 +952,99 @@ sis_intelligence (ELEMENT *ShipPtr, EVALUATE_DESC *ObjectsOfConcern,
 			lpEvalDesc->MoveState = PURSUE;
 	}
 
-	ship_intelligence (ShipPtr, ObjectsOfConcern, ConcernCounter);
-
+	// Act like Melnorme towards enemy ships: Chase most, entice ships with lazers
 	lpEvalDesc = &ObjectsOfConcern[ENEMY_SHIP_INDEX];
-	if (SisData->num_trackers
-			&& StarShipPtr->weapon_counter == 0
-			&& !(StarShipPtr->ship_input_state & WEAPON)
-			&& lpEvalDesc->ObjectPtr
-			&& lpEvalDesc->which_turn <= 16)
+	if (lpEvalDesc->ObjectPtr)
 	{
-		COUNT direction_facing;
-		SDWORD delta_x, delta_y;
-		UWORD fire_flags, ship_flags;
-		COUNT facing;
-
-		delta_x = lpEvalDesc->ObjectPtr->current.location.x
-				- ShipPtr->current.location.x;
-		delta_y = lpEvalDesc->ObjectPtr->current.location.y
-				- ShipPtr->current.location.y;
-		direction_facing = NORMALIZE_FACING (
-				ANGLE_TO_FACING (ARCTAN (delta_x, delta_y)));
-
-		ship_flags = StarShipPtr->RaceDescPtr->ship_info.ship_flags;
-		for (fire_flags = FIRES_FORE, facing = StarShipPtr->ShipFacing;
-				fire_flags <= FIRES_LEFT;
-				fire_flags <<= 1, facing += QUADRANT)
-		{
-			if ((ship_flags & fire_flags) && NORMALIZE_FACING (
-					direction_facing - facing + ANGLE_TO_FACING (OCTANT)
-					) <= ANGLE_TO_FACING (QUADRANT))
-			{
-				StarShipPtr->ship_input_state |= WEAPON;
-				break;
-			}
-		}
-	}
-}
-
-static void
-InitWeaponSlots (RACE_DESC *RaceDescPtr, const BYTE *ModuleSlots)
-{
-	COUNT i;
-	SIS_DATA *SisData = GetCustomShipData (RaceDescPtr);
-	MISSILE_BLOCK *lpMB = SisData->MissileBlock;
-
-	SisData->num_blasters = 0;
-	for (i = 0; i < NUM_MODULE_SLOTS; ++i)
-	{
-		COUNT which_gun;
-		BOOLEAN IfHard = DIF_HARD && (i == 1 || i == 2) ? TRUE : FALSE;
-
-		if (i == 3)
-			i = NUM_MODULE_SLOTS - 1;
-		
-		which_gun = ModuleSlots[(NUM_MODULE_SLOTS - 1) - i];
-		
-		if (which_gun < GUN_WEAPON || which_gun > CANNON_WEAPON)
-			continue; /* not a gun */
-
-		which_gun -= GUN_WEAPON - 1;
-		RaceDescPtr->characteristics.weapon_energy_cost +=
-				which_gun * (IfHard ? 4 : 2);
-		
-		lpMB->flags = IGNORE_SIMILAR;
-		lpMB->blast_offs = BLASTER_OFFSET;
-		lpMB->speed = BLASTER_SPEED_BOOL;
-		lpMB->preprocess_func = blaster_preprocess;
-		lpMB->hit_points = BLASTER_HITS * which_gun;
-		lpMB->damage = BLASTER_DAMAGE * which_gun;
-		lpMB->life = BLASTER_LIFE + ((BLASTER_LIFE >> 2) * (which_gun - 1));
-
-		if (which_gun == 1)
-			lpMB->index = 0;
-		else if (which_gun == 2)
-			lpMB->index = 9;
+		if (StarShipPtr->RaceDescPtr->ship_info.energy_level < MAX_ENERGY / 6)
+			lpEvalDesc->MoveState = AVOID;
+		else if (StarShipPtr->RaceDescPtr->ship_info.energy_level < MAX_ENERGY / 3)
+			lpEvalDesc->MoveState = ENTICE;
 		else
-			lpMB->index = 16;
-
-		switch (i)
 		{
-			case 0: /* NOSE WEAPON */
-				RaceDescPtr->ship_info.ship_flags |= FIRES_FORE;
-				lpMB->pixoffs = SIS_VERT_OFFSET;
-				lpMB->face = 0;
-				break;
-			case 1: /* SPREAD WEAPON */
-				RaceDescPtr->ship_info.ship_flags |= FIRES_FORE;
-				lpMB->pixoffs = SIS_VERT_OFFSET;
-				lpMB->face = +1;
-				/* copy it because there are two */
-				lpMB[1] = lpMB[0];
-				++lpMB;
-				++SisData->num_blasters;
-				lpMB->face = NORMALIZE_FACING (-1);
-				break;
-			case 2: /* SIDE WEAPON */
-				RaceDescPtr->ship_info.ship_flags |=
-						FIRES_LEFT | FIRES_RIGHT;
-				lpMB->pixoffs = SIS_HORZ_OFFSET;
-				lpMB->face = ANGLE_TO_FACING (QUADRANT);
-				/* copy it because there are two */
-				lpMB[1] = lpMB[0];
-				++lpMB;
-				++SisData->num_blasters;
-				lpMB->face = NORMALIZE_FACING (-ANGLE_TO_FACING (QUADRANT));
-				break;
-			case NUM_MODULE_SLOTS - 1: /* TAIL WEAPON */
-				RaceDescPtr->ship_info.ship_flags |= FIRES_AFT;
-				lpMB->pixoffs = SIS_VERT_OFFSET;
-				lpMB->face = ANGLE_TO_FACING (HALF_CIRCLE);
-				break;
+			STARSHIP *EnemyStarShipPtr;
+			
+			GetElementStarShip (lpEvalDesc->ObjectPtr, &EnemyStarShipPtr);
+			if (!(EnemyStarShipPtr->RaceDescPtr->ship_info.ship_flags & IMMEDIATE_WEAPON))
+				lpEvalDesc->MoveState = PURSUE;
 		}
-
-		++lpMB;
-		++SisData->num_blasters;
+	}
+	ship_intelligence (ShipPtr, ObjectsOfConcern, ConcernCounter);
+	
+	// JMS: Use special like Chenjesu uses its primary weapon
+	if (lpEvalDesc->ObjectPtr)
+	{
+		HELEMENT h, hNext;
+		ELEMENT *StunnerPtr;
+		
+		h = (StarShipPtr->old_status_flags & SPECIAL) ? GetTailElement () : (HELEMENT)0;
+		for (; h; h = hNext)
+		{
+			LockElement (h, &StunnerPtr);
+			hNext = GetPredElement (StunnerPtr);
+			if (!(StunnerPtr->state_flags & NONSOLID)
+				&& StunnerPtr->preprocess_func
+				&& StunnerPtr->life_span > 0
+				&& elementsOfSamePlayer (StunnerPtr, ShipPtr))
+			{
+				if (ObjectsOfConcern[ENEMY_SHIP_INDEX].ObjectPtr)
+				{
+					COUNT which_turn;
+					
+					if ((which_turn = PlotIntercept (StunnerPtr, ObjectsOfConcern[ENEMY_SHIP_INDEX].ObjectPtr,
+							StunnerPtr->life_span, (200 << RESOLUTION_FACTOR))) == 0
+						|| (which_turn == 1
+							&& PlotIntercept (StunnerPtr, ObjectsOfConcern[ENEMY_SHIP_INDEX].ObjectPtr,
+							StunnerPtr->life_span, 0) == 0))
+						StarShipPtr->ship_input_state &= ~SPECIAL;
+					else if (StarShipPtr->weapon_counter == 0)
+					{
+						StarShipPtr->ship_input_state |= SPECIAL;
+						lpEvalDesc = &ObjectsOfConcern[ENEMY_SHIP_INDEX];
+					}
+					
+					UnlockElement (h);
+					break;
+				}
+				hNext = 0;
+			}
+			UnlockElement (h);
+		}
+		
+		if (h == 0)
+		{
+			StarShipPtr->RaceDescPtr->init_weapon_func = initialize_teststunner;
+			
+			if (StarShipPtr->old_status_flags & SPECIAL)
+			{
+				StarShipPtr->ship_input_state &= ~SPECIAL;
+				if (lpEvalDesc == &ObjectsOfConcern[ENEMY_WEAPON_INDEX])
+					StarShipPtr->weapon_counter = 3;
+			}
+			else if (StarShipPtr->weapon_counter == 0
+					 && ship_weapons (ShipPtr, lpEvalDesc->ObjectPtr, (200 << RESOLUTION_FACTOR))
+					 && StarShipPtr->RaceDescPtr->ship_info.energy_level > MAX_ENERGY * 2 / 3) // JMS_GFX
+				StarShipPtr->ship_input_state |= SPECIAL;
+			
+			StarShipPtr->RaceDescPtr->init_weapon_func = initialize_explorer_weaponry;
+		}
 	}
 }
 
-static void
-InitModuleSlots (RACE_DESC *RaceDescPtr, const BYTE *ModuleSlots)
-{
-	COUNT i;
-	COUNT num_trackers;
-	SIS_DATA *SisData = GetCustomShipData (RaceDescPtr);
+// Ship configuration.
+/* static void InitModuleSlots (RACE_DESC *RaceDescPtr)
+{       
+        // JMS: Chmmr Explorer has 50 men max crew complement without modules, precursor vessel 0 as usual
+        // Also: Chmmr Explorer has one front firing gun equipped as default.
+        RaceDescPtr->ship_info.max_crew = EXPLORER_CREW_CAPACITY;
+        RaceDescPtr->ship_info.ship_flags |= FIRES_FORE;
+        RaceDescPtr->characteristics.weapon_energy_cost += 3;
+        RaceDescPtr->characteristics.special_energy_cost = 12;
+} */
 
-	RaceDescPtr->ship_info.max_crew = 0;
-	num_trackers = 0;
-	for (i = 0; i < NUM_MODULE_SLOTS; ++i)
-	{
-		BYTE which_mod;
 
-		which_mod = ModuleSlots[(NUM_MODULE_SLOTS - 1) - i];
-		switch (which_mod)
-		{
-			case CREW_POD:
-				RaceDescPtr->ship_info.max_crew += CREW_POD_CAPACITY;
-				break;
-			case TRACKING_SYSTEM:
-				++num_trackers;
-				break;
-			case ANTIMISSILE_DEFENSE:
-				RaceDescPtr->characteristics.special_energy_cost +=
-						ANTIMISSILE_ENERGY_INC;
-				break;
-			case SHIVA_FURNACE:
-				RaceDescPtr->characteristics.energy_regeneration +=
-						SHIVA_ENERGY_REGEN_INC;
-				break;
-			case DYNAMO_UNIT:
-				RaceDescPtr->characteristics.energy_wait -=
-						DYNAMO_UNIT_ENERGY_WAIT_DEC;
-				if (RaceDescPtr->characteristics.energy_wait < MIN_ENERGY_WAIT)
-					RaceDescPtr->characteristics.energy_wait = MIN_ENERGY_WAIT;
-				break;
-		}
-	}
 
-	if (num_trackers > MAX_TRACKING)
-		num_trackers = MAX_TRACKING;
-	RaceDescPtr->characteristics.weapon_energy_cost +=
-			num_trackers * TRACKER_ENERGY_COST;
-	SisData->num_trackers = num_trackers;
-	if (RaceDescPtr->characteristics.special_energy_cost)
-	{
-		RaceDescPtr->ship_info.ship_flags |= POINT_DEFENSE;
-		if (RaceDescPtr->characteristics.special_energy_cost > MAX_DEFENSE)
-			RaceDescPtr->characteristics.special_energy_cost = MAX_DEFENSE;
-	}
-}
-
-static void
-InitDriveSlots (RACE_DESC *RaceDescPtr, const BYTE *DriveSlots)
+static void InitDriveSlots (RACE_DESC *RaceDescPtr, const BYTE *DriveSlots)
 {
 	COUNT i;
 
@@ -905,21 +1055,20 @@ InitDriveSlots (RACE_DESC *RaceDescPtr, const BYTE *DriveSlots)
 		switch (DriveSlots[i])
 		{
 			case FUSION_THRUSTER:
-				RaceDescPtr->characteristics.max_thrust += RES_SCALE (2);
+				RaceDescPtr->characteristics.max_thrust += 2 << RESOLUTION_FACTOR; // JMS_GFX
 				++RaceDescPtr->characteristics.thrust_wait;
 				break;
 		}
 	}
-	RaceDescPtr->characteristics.thrust_wait = (BYTE)(
-			THRUST_WAIT - (RaceDescPtr->characteristics.thrust_wait >> 1));
+	
+	RaceDescPtr->characteristics.thrust_wait = (BYTE)(THRUST_WAIT - (RaceDescPtr->characteristics.thrust_wait >> 1));
 	RaceDescPtr->characteristics.max_thrust =
 			((RaceDescPtr->characteristics.max_thrust /
 			RaceDescPtr->characteristics.thrust_increment) + 1)
 			* RaceDescPtr->characteristics.thrust_increment;
 }
 
-static void
-InitJetSlots (RACE_DESC *RaceDescPtr, const BYTE *JetSlots)
+static void InitJetSlots (RACE_DESC *RaceDescPtr, const BYTE *JetSlots)
 {
 	COUNT i;
 
@@ -934,115 +1083,103 @@ InitJetSlots (RACE_DESC *RaceDescPtr, const BYTE *JetSlots)
 	}
 }
 
-RACE_DESC*
-init_sis (void)
+RACE_DESC* init_exp (void)
 {
 	RACE_DESC *RaceDescPtr;
+
 	COUNT i;
-	// The caller of this func will copy the struct
-	static RACE_DESC new_sis_desc;
-	SIS_DATA empty_data;
-	memset (&empty_data, 0, sizeof (empty_data));
+	static RACE_DESC new_exp_desc;
 
-	if (IS_HD) {
-		sis_desc.characteristics.max_thrust = RES_SCALE (MAX_THRUST);
-		sis_desc.characteristics.thrust_increment = RES_SCALE (THRUST_INCREMENT);
-		sis_desc.cyborg_control.WeaponRange = BLASTER_SPEED_HD * BLASTER_LIFE;
-	}
-	else
-	{
-		sis_desc.characteristics.max_thrust = MAX_THRUST;
-		sis_desc.characteristics.thrust_increment = THRUST_INCREMENT;
-		sis_desc.cyborg_control.WeaponRange = BLASTER_SPEED * BLASTER_LIFE;
-	}
+	new_exp_desc = exp_desc;	
+	new_exp_desc.uninit_func = uninit_exp;
 
-	/* copy initial ship settings to new_sis_desc */
-	new_sis_desc = sis_desc;
-	
-	new_sis_desc.uninit_func = uninit_sis;
-
-	if (inHQSpace ())
+	/* hyperspace */
+	if (LOBYTE (GLOBAL (CurrentActivity)) == IN_HYPERSPACE)
 	{
 		for (i = 0; i < NUM_VIEWS; ++i)
 		{
-			new_sis_desc.ship_data.ship_rsc[i] = NULL_RESOURCE;
-			new_sis_desc.ship_data.weapon_rsc[i] = NULL_RESOURCE;
-			new_sis_desc.ship_data.special_rsc[i] = NULL_RESOURCE;
+			new_exp_desc.ship_data.ship_rsc[i] = NULL_RESOURCE;
+			new_exp_desc.ship_data.weapon_rsc[i] = NULL_RESOURCE;
+			new_exp_desc.ship_data.special_rsc[i] = NULL_RESOURCE;
 		}
-		new_sis_desc.ship_info.icons_rsc = NULL_RESOURCE;
-		new_sis_desc.ship_data.captain_control.captain_rsc = NULL_RESOURCE;
-		new_sis_desc.ship_data.victory_ditty_rsc = NULL_RESOURCE;
-		new_sis_desc.ship_data.ship_sounds_rsc = NULL_RESOURCE;
+		
+		new_exp_desc.ship_info.icons_rsc = NULL_RESOURCE;
+		new_exp_desc.ship_data.captain_control.captain_rsc = NULL_RESOURCE;
+		new_exp_desc.ship_data.victory_ditty_rsc = NULL_RESOURCE;
+		new_exp_desc.ship_data.ship_sounds_rsc = NULL_RESOURCE;
 
-		new_sis_desc.ship_data.ship_rsc[0] = SIS_HYPER_MASK_PMAP_ANIM;
+		// JMS: Hack: Blue ship in Orz space, green in quasi, red in hyperspace...
+		// Need to use separate set of frames for different colors since
+		// frame PNGs are in RGB mode instead of indexed color.
+		if (GET_GAME_STATE (ORZ_SPACE_SIDE) > 1)
+			new_exp_desc.ship_data.ship_rsc[0] = SIS_ORZ_MASK_PMAP_ANIM;
+		else if (GET_GAME_STATE (ARILOU_SPACE_SIDE) > 1)
+			new_exp_desc.ship_data.ship_rsc[0] = SIS_QUASI_MASK_PMAP_ANIM;
+		else
+			new_exp_desc.ship_data.ship_rsc[0] = SIS_HYPER_MASK_PMAP_ANIM;
 
-		new_sis_desc.preprocess_func = sis_hyper_preprocess;
-		new_sis_desc.postprocess_func = sis_hyper_postprocess;
+		new_exp_desc.preprocess_func = exp_hyper_preprocess;
+		new_exp_desc.postprocess_func = exp_hyper_postprocess;
 
-		new_sis_desc.characteristics.max_thrust -= RES_SCALE (4);
-	}
-	else
-	{
-		new_sis_desc.preprocess_func = sis_battle_preprocess;
-		new_sis_desc.postprocess_func = sis_battle_postprocess;
-		new_sis_desc.init_weapon_func = initialize_blasters;
-		new_sis_desc.cyborg_control.intelligence_func = sis_intelligence;
-
-		if (optFlagshipColor == OPT_3DO)
+		 // JMS_GFX
+		if (RESOLUTION_FACTOR > 0)
 		{
-			new_sis_desc.ship_info.icons_rsc = SIS_ICON_MASK_PMAP_ANIM_RED;
-			new_sis_desc.ship_data.ship_rsc[0] = SIS_BIG_MASK_PMAP_ANIM_RED;
-			new_sis_desc.ship_data.ship_rsc[1] = SIS_MED_MASK_PMAP_ANIM_RED;
-			new_sis_desc.ship_data.ship_rsc[2] = SIS_SML_MASK_PMAP_ANIM_RED;
+			new_exp_desc.characteristics.max_thrust = (10 << RESOLUTION_FACTOR) - (4 << RESOLUTION_FACTOR); // JMS_GFX
+			new_exp_desc.characteristics.thrust_increment <<= RESOLUTION_FACTOR;
 		}
 		else
-		{
-			new_sis_desc.ship_info.icons_rsc = SIS_ICON_MASK_PMAP_ANIM;
-			new_sis_desc.ship_data.ship_rsc[0] = SIS_BIG_MASK_PMAP_ANIM;
-			new_sis_desc.ship_data.ship_rsc[1] = SIS_MED_MASK_PMAP_ANIM;
-			new_sis_desc.ship_data.ship_rsc[2] = SIS_SML_MASK_PMAP_ANIM;
-		}
-
-		if (GET_GAME_STATE (CHMMR_BOMB_STATE) == 3)
-			SET_GAME_STATE (BOMB_CARRIER, 1);
+			new_exp_desc.characteristics.max_thrust -= 4;
+	}
+	/* Melee fight */
+	else 
+	{
+		new_exp_desc.preprocess_func = exp_battle_preprocess;
+		// new_exp_desc.postprocess_func = exp_battle_postprocess;
+		new_exp_desc.init_weapon_func = initialize_explorer_weaponry;
+		new_exp_desc.cyborg_control.intelligence_func = exp_intelligence;
 	}
 
-	SetCustomShipData (&new_sis_desc, &empty_data);
-	InitModuleSlots (&new_sis_desc, GLOBAL_SIS (ModuleSlots));
-	InitWeaponSlots (&new_sis_desc, GLOBAL_SIS (ModuleSlots));
-	InitDriveSlots (&new_sis_desc, GLOBAL_SIS (DriveSlots));
-	InitJetSlots (&new_sis_desc, GLOBAL_SIS (JetSlots));
+	InitDriveSlots(&new_exp_desc, GLOBAL_SIS (DriveSlots));
+	InitJetSlots(&new_exp_desc, GLOBAL_SIS (JetSlots));
+	
+	// JMS: Give the explorer some stats so it won't be slow as fuck in supermelee
+	// and does not depend on the thruster/jet numbers in adventure mode
+	if (GET_GAME_STATE(WHICH_SHIP_PLAYER_HAS) == CHMMR_EXPLORER_SHIP)
+	{
+		new_exp_desc.characteristics.max_thrust = EXPLORER_MAX_THRUST << RESOLUTION_FACTOR;
+		new_exp_desc.characteristics.thrust_wait = EXPLORER_THRUST_WAIT;
+		new_exp_desc.characteristics.thrust_increment = EXPLORER_THRUST_INCREMENT << RESOLUTION_FACTOR;
+		new_exp_desc.characteristics.turn_wait = EXPLORER_TURN_WAIT;
+	}
 	
 	if (LOBYTE (GLOBAL (CurrentActivity)) == SUPER_MELEE)
 	{
-		new_sis_desc.ship_info.crew_level = new_sis_desc.ship_info.max_crew;
+		new_exp_desc.ship_info.crew_level = new_exp_desc.ship_info.max_crew;
 	}
 	else
 	{
 		// Count the captain too.
-		new_sis_desc.ship_info.max_crew++;
-		new_sis_desc.ship_info.crew_level = GLOBAL_SIS (CrewEnlisted) + 1;
-		new_sis_desc.ship_info.ship_flags |= PLAYER_CAPTAIN;
+		new_exp_desc.ship_info.max_crew++;
+		new_exp_desc.ship_info.crew_level = GLOBAL_SIS (CrewEnlisted) + 1;
+		new_exp_desc.ship_info.ship_flags |= PLAYER_CAPTAIN;
 	}
 	
-	new_sis_desc.ship_info.energy_level = new_sis_desc.ship_info.max_energy;
+	new_exp_desc.ship_info.energy_level = new_exp_desc.ship_info.max_energy;
 
-	RaceDescPtr = &new_sis_desc;
+	RaceDescPtr = &new_exp_desc;
 
 	return (RaceDescPtr);
 }
 
-static void
-uninit_sis (RACE_DESC *pRaceDesc)
+void uninit_exp (RACE_DESC *pRaceDesc)
 {
-	if (!inHQSpace ())
+	if (LOBYTE (GLOBAL (CurrentActivity)) != IN_HYPERSPACE)
 	{
 		GLOBAL_SIS (CrewEnlisted) = pRaceDesc->ship_info.crew_level;
 		if (pRaceDesc->ship_info.ship_flags & PLAYER_CAPTAIN)
 			GLOBAL_SIS (CrewEnlisted)--;
 	}
 
-	SetCustomShipData (pRaceDesc, NULL);
+	HFree ((void *)pRaceDesc->data);
+	pRaceDesc->data = 0;
 }
-
-

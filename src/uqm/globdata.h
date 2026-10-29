@@ -1230,6 +1230,11 @@ typedef struct
 	QUEUE stowed_ship_q;
 			/* List of escort ships available at starbase;
 			 * queue element is SHIP_FRAGMENT */
+#ifdef P6014_CAMPAIGN
+	/* p6014: centre of the non-Euclidean Orz portal space, used by the
+	 * Explorer's autopilot pathing. */
+	POINT autopilotOrzSpaceCenter;
+#endif
 } GAME_STATE;
 
 typedef struct

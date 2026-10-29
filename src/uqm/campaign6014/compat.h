@@ -110,8 +110,6 @@ extern BOOLEAN p6014_init_starseed (void);
 }
 #endif
 
-#endif /* CAMPAIGN6014_COMPAT_H */
-
 /* p6014 SIS/explorer constants */
 #define EXPLORER_STORAGE_BAY_CAPACITY 250
 #define EXPLORER_MAX_FUEL_BARS 20
@@ -132,3 +130,9 @@ extern BOOLEAN p6014_init_starseed (void);
 	  BUILD_COLOR (MAKE_RGB15_INIT (0x00, 0x10, 0x00), 0x65), \
 	  BUILD_COLOR (MAKE_RGB15_INIT (0x00, 0x18, 0x00), 0x65), \
 	  BUILD_COLOR (MAKE_RGB15_INIT (0x0A, 0x1E, 0x09), 0x65) }
+
+#ifndef ENABLE_NON_EUCLIDEAN_ORZ_SPACE
+#define ENABLE_NON_EUCLIDEAN_ORZ_SPACE 1
+#endif
+
+#endif /* CAMPAIGN6014_COMPAT_H */
