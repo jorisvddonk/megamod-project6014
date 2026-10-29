@@ -363,6 +363,28 @@ p6014_init_starseed (void)
 	InitPlot (plot_map);
 	DefaultPlot (plot_map, star_array);
 
+	{
+		COUNT orz = NUM_SOLAR_SYSTEMS, spathi = NUM_SOLAR_SYSTEMS;
+		COUNT j;
+
+		for (j = 0; j < NUM_SOLAR_SYSTEMS; ++j)
+		{
+			if (star_array[j].Index == ORZ_DEFINED)
+				orz = j;
+			else if (star_array[j].Index == SPATHI_DEFINED)
+				spathi = j;
+		}
+		p6014_log ("starseed: orz star=%d (%d,%d) plot=(%d,%d)", (int) orz,
+				(int) star_array[orz].star_pt.x, (int) star_array[orz].star_pt.y,
+				(int) plot_map[ORZ_DEFINED].star_pt.x,
+				(int) plot_map[ORZ_DEFINED].star_pt.y);
+		p6014_log ("starseed: spathi star=%d (%d,%d) plot=(%d,%d)",
+				(int) spathi,
+				(int) star_array[spathi].star_pt.x,
+				(int) star_array[spathi].star_pt.y,
+				(int) plot_map[SPATHI_DEFINED].star_pt.x,
+				(int) plot_map[SPATHI_DEFINED].star_pt.y);
+	}
 	return TRUE;
 }
 
