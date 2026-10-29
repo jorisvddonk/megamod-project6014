@@ -92,16 +92,31 @@ GenerateDefault_uninitNpcs (SOLARSYS_STATE *solarSys)
 bool
 GenerateDefault_generatePlanets (SOLARSYS_STATE *solarSys)
 {
+#ifdef P6014_CAMPAIGN
+	{	// p6014 seeds from the star position and uses its own layout pass
+		extern bool p6014_generate_default_planets (SOLARSYS_STATE *);
+		return p6014_generate_default_planets (solarSys);
+	}
+#else
 	FillOrbits (solarSys, (BYTE)~0, solarSys->PlanetDesc, FALSE);
 	GeneratePlanets (solarSys);
 	return true;
+#endif
 }
 
 bool
 GenerateDefault_generateMoons (SOLARSYS_STATE *solarSys, PLANET_DESC *planet)
 {
+#ifdef P6014_CAMPAIGN
+	{	// p6014's orbit filler (differs from MegaMod's)
+		extern bool p6014_generate_default_moons (SOLARSYS_STATE *,
+				PLANET_DESC *);
+		return p6014_generate_default_moons (solarSys, planet);
+	}
+#else
 	FillOrbits (solarSys, planet->NumPlanets, solarSys->MoonDesc, FALSE);
 	return true;
+#endif
 }
 
 bool
