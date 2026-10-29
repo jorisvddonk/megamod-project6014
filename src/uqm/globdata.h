@@ -1234,6 +1234,8 @@ typedef struct
 	 * Explorer's autopilot pathing. Kept in both builds so the shared
 	 * Explorer ship code compiles. */
 	POINT autopilotOrzSpaceCenter;
+	/* p6014: autopilot radius used inside Orz space. */
+	SDWORD autopilotOrzSpaceRadius;
 } GAME_STATE;
 
 typedef struct
