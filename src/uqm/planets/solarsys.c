@@ -2886,6 +2886,12 @@ ExploreSolarSys (void)
 	pSolarSysState = &SolarSysState;
 
 	memset (pSolarSysState, 0, sizeof (*pSolarSysState));
+#ifdef P6014_CAMPAIGN
+	// No existing collision yet. Zero means "waiting on planet 0", which makes
+	// getCollisionFrame() return the degenerate hyperspace star frame for every
+	// planet and disables planet collisions entirely.
+	pSolarSysState->WaitIntersect = (COUNT)~0;
+#endif
 
 	SolarSysState.genFuncs = getGenerateFunctions (CurStarDescPtr->Index);
 #ifdef DEBUG_STARSEED
