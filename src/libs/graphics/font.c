@@ -103,6 +103,9 @@ font_GetTextRect (TEXT *lpText)
 void
 font_DrawText (TEXT *lpText)
 {
+	if (lpText == NULL || lpText->pStr == NULL)
+		return;
+
 	RECT ClipRect;
 	POINT origin;
 	TEXT text;
