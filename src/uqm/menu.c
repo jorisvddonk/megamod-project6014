@@ -144,8 +144,10 @@ DrawPCMenu (BYTE beg_index, BYTE end_index, BYTE NewState, BYTE hilite, RECT *r)
 			if (!label)
 			{	// gamestring index out of range: log and skip instead of
 				// crashing in utf8StringCopy (NULL source).
-				P6014_LOG ("menu: missing gamestring beg=%d end=%d i=%d j=%d"
-						" idx=%d submenu=%d pc=%d", (int) beg_index,
+				P6014_LOG ("menu: missing gamestring entries=%d beg=%d"
+						" end=%d i=%d j=%d idx=%d submenu=%d pc=%d",
+						(int) GetStringTableCount (GameStrings),
+						(int) beg_index,
 						(int) end_index, (int) i, (int) j,
 						(int) (MAINMENU_STRING_BASE + j),
 						(int) optSubmenu, (int) optWhichMenu);
