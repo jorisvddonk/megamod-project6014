@@ -1,0 +1,32 @@
+#!/bin/bash
+# Start the Project 6014 campaign build.
+set -e
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+BUILD="$ROOT/build-p6014"
+CONTENT="${P6014_CONTENT:-$HOME/projects/megamod-content-p6014}"
+MM_CONTENT="${MM_CONTENT:-$HOME/projects/megamod-content}"
+P6014_SRC="${P6014_SRC:-$HOME/projects/project6014/sc2/content}"
+CFG="${P6014_CONFIG_DIR:-$HOME/.uqm-megamod-p6014}"
+
+if [ ! -x "$BUILD/Project6014Debug" ] && [ ! -x "$BUILD/Project6014" ]; then
+	echo "Building Project 6014 campaign..." >&2
+	cmake -S "$ROOT" -B "$BUILD" -G Ninja -DP6014_CAMPAIGN=ON "${CMAKE_EXTRA_ARGS[@]}"
+	cmake --build "$BUILD"
+fi
+
+if [ ! -f "$CONTENT/p6014-extra.rmp" ]; then
+	echo "Assembling Project 6014 content at $CONTENT..." >&2
+	"$ROOT/tools/assemble-campaign-content.py" \
+		--mm "$MM_CONTENT" --p6014 "$P6014_SRC" --out "$CONTENT"
+fi
+
+# The campaign currently needs SD (1x) presentation; keep its own config dir.
+mkdir -p "$CFG"
+if [ ! -f "$CFG/uqm.cfg" ]; then
+	printf 'resolutionfactor = INT32:0\n' > "$CFG/uqm.cfg"
+fi
+
+BIN="$BUILD/Project6014Debug"
+[ -x "$BIN" ] || BIN="$BUILD/Project6014"
+cd "$ROOT"
+exec env UQM_CONFIG_DIR="$CFG" "$BIN" -n "$CONTENT" "$@"
