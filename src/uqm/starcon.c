@@ -32,6 +32,8 @@
 #include "master.h"
 #include "controls.h"
 #include "starcon.h"
+#include <stdlib.h>
+#include "campaign6014/compat.h"
 #include "clock.h"
 		// for GameClockTick()
 #include "hyper.h"
