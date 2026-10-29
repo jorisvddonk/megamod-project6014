@@ -339,6 +339,11 @@ DoStarBase (MENU_STATE *pMS)
 
 #ifdef P6014_CAMPAIGN
 		/* p6014: Procyon's starbase uses its own art. */
+		P6014_LOG ("starbase: starIndex=%d curStar=%p art=%s",
+				CurStarDescPtr ? CurStarDescPtr->Index : -1,
+				(void *) CurStarDescPtr,
+				CurStarDescPtr && CurStarDescPtr->Index == CHMMR_DEFINED
+				? STARBASE_PROCYON_ANIM : STARBASE_ANIM);
 		pMS->CurFrame = CaptureDrawable (LoadGraphic (
 				CurStarDescPtr && CurStarDescPtr->Index == CHMMR_DEFINED
 				? STARBASE_PROCYON_ANIM : STARBASE_ANIM));
@@ -394,6 +399,12 @@ ExitStarBase:
 			/* p6014: Procyon's commander is the Chmmr, Syreen has its own
 			 * base dialogue, and talking to the commander makes chasing
 			 * ships stand down. */
+			P6014_LOG ("starbase: TALK starIndex=%d -> %s",
+					CurStarDescPtr ? CurStarDescPtr->Index : -1,
+					CurStarDescPtr && CurStarDescPtr->Index == CHMMR_DEFINED
+					? "CHMMR_CONVERSATION" :
+					CurStarDescPtr && CurStarDescPtr->Index == SYREEN_DEFINED
+					? "SYREENBASE_CONVERSATION" : "COMMANDER_CONVERSATION");
 			if (CurStarDescPtr && CurStarDescPtr->Index == CHMMR_DEFINED)
 			{
 				InitCommunication (CHMMR_CONVERSATION);

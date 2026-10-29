@@ -8,6 +8,30 @@
  */
 
 #include "compat.h"
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+void
+p6014_log (const char *fmt, ...)
+{
+	FILE *fp;
+	const char *path = getenv ("P6014_DEBUG_LOG");
+	va_list ap;
+
+	if (!path || !*path)
+		path = "/tmp/p6014-debug.log";
+	fp = fopen (path, "a");
+	if (!fp)
+		return;
+	fprintf (fp, "[p6014] ");
+	va_start (ap, fmt);
+	vfprintf (fp, fmt, ap);
+	va_end (ap);
+	fputc ('\n', fp);
+	fclose (fp);
+}
 
 #include "../build.h"
 #include "../globdata.h"

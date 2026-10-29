@@ -16,6 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
+#include "campaign6014/compat.h"
 #include "solarsys.h"
 #include "lander.h"
 #include "../build.h"
@@ -536,6 +537,10 @@ LoadIPData (void)
 		SpaceJunkFrame = CaptureDrawable (
 						LoadGraphic (IPBKGND_MASK_PMAP_ANIM));
 		SISIPFrame = CaptureDrawable (LoadGraphic (SIS_IP_MASK));
+#ifdef P6014_CAMPAIGN
+		P6014_LOG ("solarsys: SISIP art = %s frames=%d", SIS_IP_MASK,
+				(int) GetFrameCount (SISIPFrame));
+#endif
 
 		OrbitalCMap = CaptureColorMap (LoadColorMap (ORBPLAN_COLOR_MAP));
 		OrbitalFrame = CaptureDrawable (

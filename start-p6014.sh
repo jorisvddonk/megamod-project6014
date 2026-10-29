@@ -30,4 +30,6 @@ fi
 BIN="$BUILD/Project6014Debug"
 [ -x "$BIN" ] || BIN="$BUILD/Project6014"
 cd "$ROOT"
-exec env UQM_CONFIG_DIR="$CFG" "$BIN" -n "$CONTENT" "$@"
+: > /tmp/p6014-debug.log
+echo "Debug log: /tmp/p6014-debug.log" >&2
+exec env UQM_CONFIG_DIR="$CFG" P6014_DEBUG_LOG=/tmp/p6014-debug.log "$BIN" -n "$CONTENT" "$@"

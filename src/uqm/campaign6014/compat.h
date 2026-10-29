@@ -106,6 +106,10 @@ extern COUNT ActivateStarShip (COUNT which_ship, SIZE state);
 extern void p6014_selftest (void);
 extern BOOLEAN p6014_init_starseed (void);
 
+/* Debug logging: append to $P6014_DEBUG_LOG or /tmp/p6014-debug.log. */
+void p6014_log (const char *fmt, ...);
+#define P6014_LOG(...) p6014_log (__VA_ARGS__)
+
 #if defined(__cplusplus)
 }
 #endif
