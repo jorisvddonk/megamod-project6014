@@ -628,6 +628,16 @@ TFB_ScreenShot (void)
 			UQM_MAJOR_VERSION, UQM_MINOR_VERSION, UQM_PATCH_VERSION,
 			RES_BOOL (UQM_EXTRA_VERSION, "HD " UQM_EXTRA_VERSION));
 
+	if (getenv ("P6014_DEBUG_LOG"))
+	{
+		FILE *fp = fopen (getenv ("P6014_DEBUG_LOG"), "a");
+		if (fp)
+		{
+			fprintf (fp, "[p6014] screenshot request: %s\n", fullPath);
+			fclose (fp);
+		}
+	}
+
 	if (stat (shotDirName, &sb) == 0 && S_ISDIR (sb.st_mode))
 	{
 		if (TFB_SDL_ScreenShot (fullPath))

@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include "libs/reslib.h"
 
 void
 p6014_log (const char *fmt, ...)
@@ -296,3 +297,9 @@ BOOLEAN hires4xPackPresent = FALSE;
 
 /* p6014 restart mouse-button global (MegaMod uses input state instead). */
 volatile int MouseButtonDown = 0;
+
+const char *
+p6014_res_string (const char *key)
+{
+	return res_GetString (key);
+}

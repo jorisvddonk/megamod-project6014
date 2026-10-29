@@ -1098,10 +1098,13 @@ RACE_DESC* init_exp (void)
 	/* hyperspace */
 	if (LOBYTE (GLOBAL (CurrentActivity)) == IN_HYPERSPACE)
 	{
-		P6014_LOG ("init_exp: HYPERSPACE ship art = %s", 
+		P6014_LOG ("init_exp: HYPERSPACE ship art = %s -> %s", 
 				GET_GAME_STATE (ORZ_SPACE_SIDE) > 1 ? SIS_ORZ_MASK_PMAP_ANIM :
 				GET_GAME_STATE (ARILOU_SPACE_SIDE) > 1 ? SIS_QUASI_MASK_PMAP_ANIM :
-				SIS_HYPER_MASK_PMAP_ANIM);
+				SIS_HYPER_MASK_PMAP_ANIM,
+				p6014_res_string (GET_GAME_STATE (ORZ_SPACE_SIDE) > 1 ? SIS_ORZ_MASK_PMAP_ANIM :
+				GET_GAME_STATE (ARILOU_SPACE_SIDE) > 1 ? SIS_QUASI_MASK_PMAP_ANIM :
+				SIS_HYPER_MASK_PMAP_ANIM));
 		for (i = 0; i < NUM_VIEWS; ++i)
 		{
 			new_exp_desc.ship_data.ship_rsc[i] = NULL_RESOURCE;
@@ -1139,7 +1142,8 @@ RACE_DESC* init_exp (void)
 	/* Melee fight */
 	else 
 	{
-		P6014_LOG ("init_exp: BATTLE ship art = %s", SIS_BIG_MASK_PMAP_ANIM);
+		P6014_LOG ("init_exp: BATTLE ship art = %s -> %s", SIS_BIG_MASK_PMAP_ANIM,
+				p6014_res_string (SIS_BIG_MASK_PMAP_ANIM));
 		new_exp_desc.preprocess_func = exp_battle_preprocess;
 		// new_exp_desc.postprocess_func = exp_battle_postprocess;
 		new_exp_desc.init_weapon_func = initialize_explorer_weaponry;

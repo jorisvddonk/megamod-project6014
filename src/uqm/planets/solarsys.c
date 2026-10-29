@@ -538,7 +538,8 @@ LoadIPData (void)
 						LoadGraphic (IPBKGND_MASK_PMAP_ANIM));
 		SISIPFrame = CaptureDrawable (LoadGraphic (SIS_IP_MASK));
 #ifdef P6014_CAMPAIGN
-		P6014_LOG ("solarsys: SISIP art = %s frames=%d", SIS_IP_MASK,
+		P6014_LOG ("solarsys: SISIP art = %s -> %s frames=%d", SIS_IP_MASK,
+				p6014_res_string (SIS_IP_MASK),
 				(int) GetFrameCount (SISIPFrame));
 #endif
 
