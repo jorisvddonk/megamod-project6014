@@ -102,6 +102,7 @@ p6014_log (const char *fmt, ...)
 #include "../globdata.h"
 #include "../gamestr.h"
 #include "libs/strlib.h"
+#include "libs/strings/strintrn.h"
 #include "../starmap.h"
 #include "../planets/planets.h"
 #include "../sis.h"
@@ -415,10 +416,16 @@ const UNICODE *
 p6014_game_string (const char *name)
 {
 	STRING s;
+	STRING_TABLE table;
 
+	// MegaMod loads its gamestrings table without a name hash, so name
+	// lookups are only usable if the index exists.
 	if (!GameStrings)
 		return NULL;
-	s = GetStringByName (GameStrings, name);
+	table = GetStringTable (GameStrings);
+	if (!table || !table->nameIndex)
+		return NULL;
+	s = GetStringByName (table, name);
 
 	return s ? (const UNICODE *) GetStringAddress (s) : NULL;
 }
