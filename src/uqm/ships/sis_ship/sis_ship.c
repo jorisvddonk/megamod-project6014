@@ -18,7 +18,7 @@
 
 // JMS_GFX 2011: Merged the resolution Factor stuff from UQM-HD.
 
-#include "campaign6014/compat.h"
+#include "../../campaign6014/compat.h"
 #include "../ship.h"
 #include "sis_ship.h"
 #include "resinst.h"
