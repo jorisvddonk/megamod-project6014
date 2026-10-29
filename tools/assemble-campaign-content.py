@@ -117,7 +117,7 @@ def main():
             for sib in src.parent.iterdir():
                 if sib == src or not sib.is_file():
                     continue
-                if sib.name.startswith(stem + ".") or sib.name.startswith(stem + "-"):
+                if sib.name.startswith(stem):
                     sdst = dst.parent / sib.name
                     if not sdst.exists() and not sdst.is_symlink():
                         os.symlink(sib.resolve(), sdst)
