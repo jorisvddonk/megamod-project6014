@@ -22,6 +22,7 @@
 //#define FLASH_INTERNAL
 
 #include "restart.h"
+#include <stdlib.h>
 
 #include "options.h"
 #include "colors.h"
@@ -497,6 +498,17 @@ static BOOLEAN
 TryStartGame (void)
 {
 	MENU_STATE MenuState;
+
+#ifdef P6014_CAMPAIGN
+	/* Headless self-check: skip the menu and start a new game. Used to
+	 * verify the SIS port without input automation. */
+	if (getenv ("P6014_SELFTEST"))
+	{
+		LastActivity = CHECK_LOAD | CHECK_RESTART;
+		GLOBAL (CurrentActivity) = IN_INTERPLANETARY;
+		return TRUE;
+	}
+#endif
 
 	LastActivity = GLOBAL (CurrentActivity);
 	GLOBAL (CurrentActivity) = 0;

@@ -30,6 +30,8 @@ fi
 BIN="$BUILD/Project6014Debug"
 [ -x "$BIN" ] || BIN="$BUILD/Project6014"
 cd "$ROOT"
+# Fresh logs every launch: a stale engine log is worse than none.
 : > /tmp/p6014-debug.log
-echo "Debug log: /tmp/p6014-debug.log" >&2
+: > /tmp/p6014-engine.log
+echo "Debug log: /tmp/p6014-debug.log (engine log: /tmp/p6014-engine.log)" >&2
 exec env UQM_CONFIG_DIR="$CFG" P6014_DEBUG_LOG=/tmp/p6014-debug.log "$BIN" -n "$CONTENT" --logfile=/tmp/p6014-engine.log "$@"
