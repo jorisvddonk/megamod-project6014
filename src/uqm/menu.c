@@ -24,6 +24,9 @@
 #include "options.h"
 #include "setup.h"
 #include "gamestr.h"
+#ifdef P6014_CAMPAIGN
+#include "campaign6014/compat.h"
+#endif
 #include "libs/graphics/gfx_common.h"
 #include "libs/tasklib.h"
 #include "libs/log.h"
@@ -133,10 +136,24 @@ DrawPCMenu (BYTE beg_index, BYTE end_index, BYTE NewState, BYTE hilite, RECT *r)
 		j = i > PM_EXIT_SETTINGS ?
 				(i - (PM_CHANGE_CAPTAIN - PM_READ_VERY_SLOW)) : i;
 
-		utf8StringCopy (buf, sizeof buf,
-						(i == PM_FUEL) ? pm_fuel_str :
-						(i == PM_CREW) ? pm_crew_str :
-						GAME_STRING (MAINMENU_STRING_BASE + j));
+		{
+			UNICODE *label = (i == PM_FUEL) ? pm_fuel_str :
+					(i == PM_CREW) ? pm_crew_str :
+					GAME_STRING (MAINMENU_STRING_BASE + j);
+#ifdef P6014_CAMPAIGN
+			if (!label)
+			{	// gamestring index out of range: log and skip instead of
+				// crashing in utf8StringCopy (NULL source).
+				P6014_LOG ("menu: missing gamestring beg=%d end=%d i=%d j=%d"
+						" idx=%d submenu=%d pc=%d", (int) beg_index,
+						(int) end_index, (int) i, (int) j,
+						(int) (MAINMENU_STRING_BASE + j),
+						(int) optSubmenu, (int) optWhichMenu);
+				label = (UNICODE *) "";
+			}
+#endif
+			utf8StringCopy (buf, sizeof buf, label);
+		}
 		if (hilite && pos == i)
 		{
 			// Currently selected menu option.
