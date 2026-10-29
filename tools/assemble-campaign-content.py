@@ -85,6 +85,9 @@ def main():
     def needed(key):
         if key in FORCE_IDS:
             return key in p6_rmp
+        # p6014's flagship/SIS ship art differs from MegaMod's Vindicator
+        if key.startswith(("ship.flagship.", "ship.explorer.")):
+            return key in p6_rmp
         if key in mm_rmp:
             return False
         return key.startswith(tuple(f"ship.{s}." for s in SHIPS)) or \
