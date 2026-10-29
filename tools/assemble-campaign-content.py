@@ -140,6 +140,14 @@ def main():
         else:
             link_path(path)
 
+    # Campaign intro/ending: take all p6014 cutscene resources (slides, text,
+    # movies) that p6014 defines, so the campaign's own intro plays with its
+    # captions instead of the MegaMod cutscenes.
+    for k, v in p6_rmp.items():
+        path = v.split(":", 1)[1]
+        if path.startswith("base/cutscene/") and k not in entries:
+            entries[k] = v
+
     # --- HD overlay ---
     hd_out = out / "addons" / "mm-hd"
     hd_out.mkdir()
