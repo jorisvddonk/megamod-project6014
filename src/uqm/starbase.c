@@ -16,6 +16,8 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
+#include "campaign6014/compat.h"
+#include "ipdisp.h"
 #include "build.h"
 #include "colors.h"
 #include "controls.h"
@@ -335,7 +337,14 @@ DoStarBase (MENU_STATE *pMS)
 
 		pMS->Initialized = TRUE;
 
+#ifdef P6014_CAMPAIGN
+		/* p6014: Procyon's starbase uses its own art. */
+		pMS->CurFrame = CaptureDrawable (LoadGraphic (
+				CurStarDescPtr && CurStarDescPtr->Index == CHMMR_DEFINED
+				? STARBASE_PROCYON_ANIM : STARBASE_ANIM));
+#else
 		pMS->CurFrame = CaptureDrawable (LoadGraphic (STARBASE_ANIM));
+#endif
 		pMS->hMusic = LoadMusic (STARBASE_MUSIC);
 
 		SetContext (ScreenContext);
@@ -381,6 +390,15 @@ ExitStarBase:
 		if (pMS->CurState == TALK_COMMANDER)
 		{
 			FlushInput ();
+#ifdef P6014_CAMPAIGN
+			/* p6014: Procyon's base commander is the Chmmr. */
+			if (CurStarDescPtr && CurStarDescPtr->Index == CHMMR_DEFINED)
+			{
+				InitCommunication (CHMMR_CONVERSATION);
+				NotifyOthers (CHMMR_SHIP, IPNL_ALL_CLEAR);
+			}
+			else
+#endif
 			InitCommunication (COMMANDER_CONVERSATION);
 			// XXX: InitCommunication() clears these flags, and we need them
 			//   This marks that we are in Starbase.

@@ -136,4 +136,7 @@ extern BOOLEAN p6014_init_starseed (void);
 #define ENABLE_NON_EUCLIDEAN_ORZ_SPACE 1
 #endif
 
+#define STARBASE_PROCYON_ANIM "graphics.starbase_procyon"
+#define STARBASE_GAIA_ANIM "graphics.starbase_gaia"
+
 #endif /* CAMPAIGN6014_COMPAT_H */

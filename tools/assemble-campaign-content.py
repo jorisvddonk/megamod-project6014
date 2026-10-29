@@ -25,7 +25,7 @@ EXTRA_IDS = [
     "graphics.circles_a", "graphics.circles_b", "graphics.circles_c",
     "text.lefthurry", "text.gammajanus", "text.shocrashsite",
     "text.gammajanus", "credits.background2x", "credits.background4x",
-    "music.mainmenu",
+    "music.mainmenu", "graphics.starbase_procyon", "graphics.starbase_gaia",
 ]
 SHIP_INDEX = {f"ship.{s}.code": 28 + i for i, s in enumerate(SHIPS)}
 # p6014 nav/galaxy art frames differ from MegaMod's; force the campaign's own
@@ -38,6 +38,7 @@ FORCE_IDS = {
     "graphics.flagship", "graphics.flagshipskeleton",
     "graphics.flagshipstatus", "graphics.blueprints", "graphics.shipyard",
     "graphics.outfitmodules",
+    "graphics.starbase", "graphics.starbase_gaia",
 }
 
 
