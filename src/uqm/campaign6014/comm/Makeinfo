@@ -1,3 +1,3 @@
 # Project 6014 campaign comm modules, ported onto the MegaMod LOCDATA layout.
 # Deferred (need deeper ports): starbas (device enum), pkunk (conversation manager).
-uqm_SUBDIRS="blackur chmmr comandr melnorm orz shofixt slyhome slyland spahome spathi syreen vux yehat"
+uqm_SUBDIRS="arilou blackur chmmr comandr druuge ilwrath melnorm mycon orz rebel shofixt slyhome slyland spahome spathi supox syreen thradd umgah urquan utwig vux yehat zoqfot"

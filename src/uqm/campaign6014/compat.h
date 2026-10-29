@@ -118,6 +118,13 @@ extern BOOLEAN p6014_init_starseed (void);
 extern void *p6014_graphics_lock (void);
 #define GraphicsLock p6014_graphics_lock ()
 
+/* p6014 alliance-name helper (removed in MegaMod's commglue). */
+#define ALLIANCE_NAME_BUFSIZE 256
+extern void GetAllianceName (UNICODE *buf, RESPONSE_REF name_1);
+
+/* Removed from MegaMod's commglue; p6014 uses it to disable a phrase. */
+#define RESPONSE_TO_REF(R) (R)
+
 /* p6014 global phrase indices (see NPCPhrase_cb in commglue.c). */
 enum
 {
@@ -129,6 +136,17 @@ enum
 	UNREASONABLE_NUMBER = GLOBAL_ALLIANCE_NAME + 1000,
 };
 
+extern LOCDATA *p6014_init_arilou_comm (void);
+extern LOCDATA *p6014_init_druuge_comm (void);
+extern LOCDATA *p6014_init_ilwrath_comm (void);
+extern LOCDATA *p6014_init_mycon_comm (void);
+extern LOCDATA *p6014_init_rebel_yehat_comm (void);
+extern LOCDATA *p6014_init_supox_comm (void);
+extern LOCDATA *p6014_init_thradd_comm (void);
+extern LOCDATA *p6014_init_umgah_comm (void);
+extern LOCDATA *p6014_init_urquan_comm (void);
+extern LOCDATA *p6014_init_utwig_comm (void);
+extern LOCDATA *p6014_init_zoqfot_comm (void);
 extern LOCDATA *p6014_init_blackurq_comm (void);
 extern LOCDATA *p6014_init_chmmr_comm (void);
 extern LOCDATA *p6014_init_commander_comm (void);

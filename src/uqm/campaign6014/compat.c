@@ -385,3 +385,20 @@ p6014_graphics_lock (void)
 		lock = CreateMutex ("p6014 graphics lock", SYNC_CLASS_TOPLEVEL);
 	return lock;
 }
+
+/* Ported from p6014 commglue.c: resolves one of the alliance-name phrases. */
+void
+GetAllianceName (UNICODE *buf, RESPONSE_REF name_1)
+{
+	COUNT i;
+	STRING S;
+
+	i = GET_GAME_STATE (NEW_ALLIANCE_NAME);
+	S = SetAbsStringTableIndex (CommData.ConversationPhrases, (name_1 - 1) + i);
+	strcpy (buf, (UNICODE *)GetStringAddress (S));
+	if (i == 3)
+	{
+		strcat (buf, GLOBAL_SIS (CommanderName));
+		strcat (buf, (UNICODE *)GetStringAddress (SetRelStringTableIndex (S, 1)));
+	}
+}
