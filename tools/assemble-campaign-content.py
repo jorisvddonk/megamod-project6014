@@ -522,6 +522,18 @@ def main():
                 continue
             if not dst.exists() and not dst.is_symlink():
                 os.symlink(entry.resolve(), dst)
+            elif entry.is_dir() and dst.is_dir():
+                # the -mmod step creates some of these directories early;
+                # merge the original tree into them instead of skipping it
+                def merge(src, dst):
+                    for child in src.iterdir():
+                        target = dst / child.name
+                        if child.is_dir() and target.is_dir():
+                            merge(child, target)
+                        elif not target.exists() and not target.is_symlink():
+                            os.symlink(child.resolve(), target)
+
+                merge(entry, dst)
 
     if dropped:
         print(f"fallback to MegaMod for {len(dropped)} unresolved ids: "
