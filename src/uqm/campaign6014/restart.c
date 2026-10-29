@@ -414,6 +414,7 @@ static BOOLEAN
 RestartMenu (MENU_STATE *pMS)
 {
 	P6014_LOG ("restart: RestartMenu");
+	p6014_ensure_gamestrings ();
 	TimeCount TimeOut;
 
 	ReinitQueue (&race_q[0]);
