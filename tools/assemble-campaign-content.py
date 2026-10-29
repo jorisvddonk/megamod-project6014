@@ -57,6 +57,9 @@ FORCE_IDS = {
     "graphics.outfitmodules",
     "graphics.starbase", "graphics.starbase_gaia",
 }
+# MegaMod's own sis.c/status.c draw these panels; p6014's art for them is
+# laid out for p6014's SIS geometry, so keep MegaMod's art in every mode.
+FORCE_IDS -= P6014_HD_EXCLUDE
 
 
 def parse_rmp(path):
@@ -161,6 +164,10 @@ def main():
 
     # --- base overlay ---
     def needed(key):
+        if key in P6014_HD_EXCLUDE:
+            # MegaMod's sis.c/status.c own the SIS geometry; never override
+            # the art those panels are drawn from.
+            return False
         if key in FORCE_IDS:
             return True
         # p6014's flagship/SIS ship art differs from MegaMod's Vindicator
@@ -319,6 +326,19 @@ def main():
             if entry.name == "hires4x.rmp":
                 continue
             dst = hd2 / entry.name
+            if entry.is_dir() and entry.name == "cutscene":
+                # Presentation scripts reference addon-relative paths; copy
+                # them rewritten (their images stay symlinked).
+                for f in entry.rglob("*"):
+                    rel = f.relative_to(entry)
+                    out = dst / rel
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    if f.suffix in (".txt", ".ani"):
+                        out.write_text(f.read_text(errors="ignore").replace(
+                            "addons/hires4x/", "addons/p6014-hd/"))
+                    elif f.is_file() and not out.exists():
+                        os.symlink(f.resolve(), out)
+                continue
             if not dst.exists() and not dst.is_symlink():
                 os.symlink(entry.resolve(), dst)
 
