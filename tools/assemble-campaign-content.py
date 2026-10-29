@@ -27,6 +27,23 @@ EXTRA_IDS = [
     "text.gammajanus", "credits.background2x", "credits.background4x",
     "music.mainmenu", "graphics.starbase_procyon", "graphics.starbase_gaia",
 ]
+# p6014's 4x art for these ids is laid out for p6014's own SIS geometry,
+# which the campaign does not use (MegaMod's sis.c/status.c draw the SIS).
+# Loading them produces misplaced/overlapping panels, so keep MegaMod's
+# coherent HD art for the SIS frame and menus until sis.c is ported.
+P6014_HD_EXCLUDE = {
+    "graphics.flagshipstatus",
+    "ship.flagship.graphics.captain",
+    "graphics.activity",
+    "graphics.playmenu",
+    "graphics.meleemenu",
+    "graphics.modulesmenu",
+    "graphics.flagshipskeleton",
+    "graphics.blueprints",
+    "graphics.shipyard",
+    "graphics.outfitmodules",
+}
+
 SHIP_INDEX = {f"ship.{s}.code": 28 + i for i, s in enumerate(SHIPS)}
 # p6014 nav/galaxy art frames differ from MegaMod's; force the campaign's own
 FORCE_IDS = {
@@ -294,6 +311,9 @@ def main():
         hd2.mkdir(parents=True, exist_ok=True)
         rmp = (p6hd / "hires4x.rmp").read_text()
         rmp = rmp.replace("addons/hires4x/", "addons/p6014-hd/")
+        rmp = "".join(
+            line for line in rmp.splitlines(True)
+            if line.split("=", 1)[0].strip() not in P6014_HD_EXCLUDE)
         (hd2 / "p6014-hd.rmp").write_text(rmp)
         for entry in p6hd.iterdir():
             if entry.name == "hires4x.rmp":

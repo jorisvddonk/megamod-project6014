@@ -347,3 +347,17 @@ Deferred, still MegaMod behaviour:
 `planets/generate/{gensol,gensyr,gensly,genvux,genorz,genthrad}.c`.
 Each is a candidate for "p6014 logic is missing" bugs; run the audit after any
 content/port change.
+
+## HD presentation (partial)
+
+In HD the canvas is 4x. The assembler emits p6014's own `hires4x` pack as the
+`p6014-hd` addon (loaded last in HD builds), which fixes the intro/ending
+slides, comm portraits, ship art and fonts.
+
+Still **1x layout in 4x space**: MegaMod's `sis.c`/`status.c` and menu code own
+the SIS geometry, while p6014's 4x SIS/menu art is laid out for p6014's own
+geometry. Those ids are therefore excluded from `p6014-hd`
+(`P6014_HD_EXCLUDE` in the assembler): the sidebar keeps MegaMod's coherent HD
+art (including the Vindicator captain portrait) until p6014's `sis.c`,
+`status.c` and menu drawing are ported. `tools/audit-campaign-gaps.py` lists
+them under the story-layer review.
