@@ -453,9 +453,21 @@ def main():
         hd2.mkdir(parents=True, exist_ok=True)
         rmp = (p6hd / "hires4x.rmp").read_text()
         rmp = rmp.replace("addons/hires4x/", "addons/p6014-hd/")
+        # Only let the HD pack override art that genuinely belongs to the
+        # campaign's own content: conversation portraits, ships, cutscenes.
+        # MegaMod's SIS/menus/space/lander/battle art is laid out for its own
+        # 4x geometry, so p6014 art there breaks layouts (black panels,
+        # unresponsive menus). Everything else stays MegaMod HD.
+        HD_KEEP_PREFIXES = ("comm.", "ship.", "slides.")
+
         def hd_has(line):
             key, _, value = line.partition("=")
-            if key.strip() in P6014_HD_EXCLUDE:
+            key = key.strip()
+            if key in P6014_HD_EXCLUDE:
+                return False
+            if not key.startswith(HD_KEEP_PREFIXES) and not key.startswith(
+                    ("graphics.flagshipstatus", "graphics.flagship",
+                     "ship.flagship.graphics.captain")):
                 return False
             if ":" not in value:
                 return True
