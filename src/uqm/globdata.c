@@ -571,8 +571,15 @@ InitGameStructures (void)
 	// The new seed will be saved to SIS and optCustomSeed
 	// If non-starseed, this will give us a default plot map,
 	// so we still need this.
+#ifdef P6014_CAMPAIGN
+	// Project 6014 uses its own fixed starmap; MegaMod would otherwise build
+	// its plot from its own star table (original-game homeworld locations).
+	if (!p6014_init_starseed ())
+		return (FALSE);
+#else
 	if (!InitStarseed (TRUE))
 		return (FALSE);
+#endif
 	GLOBAL_SIS (Seed) = optCustomSeed;	// In case Starseed rolls the seed
 
 	PlayFrame = CaptureDrawable (LoadGraphic (PLAYMENU_ANIM));
