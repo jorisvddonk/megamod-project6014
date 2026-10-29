@@ -1114,9 +1114,39 @@ CheckIntersect (void)
 				PlanetIntersect.IntersectStamp.origin.x,
 				PlanetIntersect.IntersectStamp.origin.y);*/
 		
+#ifdef P6014_CAMPAIGN
+		{	// Collision diagnostics: report near-misses with both frame sizes.
+			static TimeCount lastLog;
+			SIZE dx = GLOBAL (ShipStamp.origin).x
+					- pCurDesc->image.origin.x;
+			SIZE dy = GLOBAL (ShipStamp.origin).y
+					- pCurDesc->image.origin.y;
+
+			if (dx * dx + dy * dy < RES_SCALE (60) * RES_SCALE (60)
+					&& GetTimeCounter () - lastLog > ONE_SECOND)
+			{
+				RECT rs, rp;
+
+				lastLog = GetTimeCounter ();
+				GetFrameRect (ShipIntersect.IntersectStamp.frame, &rs);
+				GetFrameRect (PlanetIntersect.IntersectStamp.frame, &rp);
+				P6014_LOG ("solarsys: near planet d=(%d,%d) ship=%dx%d"
+						" planet=%dx%d inner=%d",
+						(int) dx, (int) dy,
+						(int) rs.extent.width, (int) rs.extent.height,
+						(int) rp.extent.width, (int) rp.extent.height,
+						(int) playerInInnerSystem ());
+			}
+		}
+#endif
 		if (DrawablesIntersect (&ShipIntersect,
 				&PlanetIntersect, MAX_TIME_VALUE))
 		{
+#ifdef P6014_CAMPAIGN
+			P6014_LOG ("solarsys: planet hit %d/%d inner=%d",
+					(int) PlanetOffset, (int) MoonOffset,
+					(int) playerInInnerSystem ());
+#endif
 #ifdef DEBUG_SOLARSYS
 			log_add (log_Debug, "1: Planet %d, Moon %d", PlanetOffset,
 					MoonOffset);
