@@ -1360,9 +1360,11 @@ DoScan (MENU_STATE *pMS)
 			COUNT fuel_required;
 
 			if (pSolarSysState->pOrbitalDesc->data_index & PLANET_SHIELDED
+					|| pSolarSysState->pOrbitalDesc->flags & PLANET_RESTRICTED
 					|| pSolarSysState->SysInfo.PlanetInfo.AtmoDensity ==
 						GAS_GIANT_ATMOSPHERE)
-			{	// cannot dispatch to shielded planets or gas giants
+			{	// cannot dispatch to shielded planets, restricted planets
+				// or gas giants
 				PlayMenuSound (MENU_SOUND_FAILURE);
 				return TRUE;
 			}
