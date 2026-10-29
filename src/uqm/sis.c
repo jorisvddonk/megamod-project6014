@@ -16,6 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
+#include "campaign6014/compat.h"
 #include "sis.h"
 
 #include "colors.h"
@@ -1547,6 +1548,11 @@ GetCrewPodCapacity (void)
 	COUNT capacity = 0;
 	COUNT slotI;
 
+#ifdef P6014_CAMPAIGN
+	if (GET_GAME_STATE (WHICH_SHIP_PLAYER_HAS) == CHMMR_EXPLORER_SHIP)
+		return EXPLORER_CREW_CAPACITY;
+#endif
+
 	for (slotI = 0; slotI < NUM_MODULE_SLOTS; slotI++)
 	{
 		BYTE moduleType = GLOBAL_SIS (ModuleSlots[slotI]);
@@ -1649,6 +1655,11 @@ GetStorageBayCapacity (void)
 {
 	COUNT capacity = 0;
 	COUNT slotI;
+
+#ifdef P6014_CAMPAIGN
+	if (GET_GAME_STATE (WHICH_SHIP_PLAYER_HAS) == CHMMR_EXPLORER_SHIP)
+		return EXPLORER_STORAGE_BAY_CAPACITY;
+#endif
 
 	for (slotI = 0; slotI < NUM_MODULE_SLOTS; slotI++)
 	{
@@ -1757,6 +1768,11 @@ GetFuelTankCapacity (void)
 {
 	DWORD capacity = FUEL_RESERVE;
 	COUNT slotI;
+
+#ifdef P6014_CAMPAIGN
+	if (GET_GAME_STATE (WHICH_SHIP_PLAYER_HAS) == CHMMR_EXPLORER_SHIP)
+		return EXPLORER_FUEL_CAPACITY;
+#endif
 
 	for (slotI = 0; slotI < NUM_MODULE_SLOTS; slotI++)
 	{
