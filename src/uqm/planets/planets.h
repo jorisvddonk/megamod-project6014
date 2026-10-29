@@ -133,6 +133,9 @@ enum
 #define MIN_BRIGHTNESS(a) ((a == ENERGY_SCAN) ? (50) : (55))
 #define MAX_BRIGHTNESS(a) ((a == ENERGY_SCAN) ? (90) : (135))
 
+/* p6014: restricted worlds cannot be landed on. */
+#define PLANET_RESTRICTED (1 << 1)
+
 typedef struct planet_desc PLANET_DESC;
 typedef struct star_desc STAR_DESC;
 typedef struct node_info NODE_INFO;
@@ -210,6 +213,7 @@ struct planet_desc
 	DWORD rand_seed;    // seed for topography and node generation
 
 	BYTE data_index;    // what planet is this
+	BYTE flags;         // p6014: PLANET_RESTRICTED etc.
 	BYTE NumPlanets;    // number of moons
 	SIZE radius;        // radius of planet orbit
 	POINT location;     // coords on screen

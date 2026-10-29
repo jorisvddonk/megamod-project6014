@@ -127,6 +127,9 @@ def main():
     for size in ("big", "med", "sml"):
         p6_rmp[f"ship.flagship.graphics.flagship.{'large' if size=='big' else 'medium' if size=='med' else 'small'}"] = \
             f"GFXRES:base/ships/explorer/Explorer-{size}.ani"
+    # The in-system nav icon comes from ship.flagship.icons; point it at the
+    # Explorer too (p6014 keeps the Vindicator art there).
+    p6_rmp["ship.flagship.icons"] = "GFXRES:base/ships/explorer/Explorer-icons.ani"
 
     # --- base overlay ---
     def needed(key):
