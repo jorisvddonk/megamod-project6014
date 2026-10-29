@@ -648,6 +648,8 @@ init_race (CONVERSATION comm_id)
 		// dialogue phrase indices match the campaign's text files.
 		case ARILOU_CONVERSATION:
 			return p6014_init_arilou_comm ();
+		case ANDROSYNTH_CONVERSATION:
+			return p6014_init_androsynth_comm ();
 		case BLACKURQ_CONVERSATION:
 			return p6014_init_blackurq_comm ();
 		case CHMMR_CONVERSATION:
@@ -664,6 +666,8 @@ init_race (CONVERSATION comm_id)
 			return p6014_init_human_comm ();
 		case ILWRATH_CONVERSATION:
 			return p6014_init_ilwrath_comm ();
+		case LURG_CONVERSATION:
+			return p6014_init_lurg_comm ();
 		case MELNORME_CONVERSATION:
 			return p6014_init_melnorme_comm ();
 		case MYCON_CONVERSATION:
@@ -674,6 +678,8 @@ init_race (CONVERSATION comm_id)
 		// (conversation.c, needs glib); stays on MegaMod's module for now.
 		case SHOFIXTI_CONVERSATION:
 			return p6014_init_shofixti_comm ();
+		case SHOFIXTICOLONY_CONVERSATION:
+			return p6014_init_shofixticolony_comm ();
 		case SLYLANDRO_CONVERSATION:
 			return p6014_init_slyland_comm ();
 		case SLYLANDRO_HOME_CONVERSATION:
@@ -681,13 +687,19 @@ init_race (CONVERSATION comm_id)
 		case SPATHI_CONVERSATION:
 			if (GET_GAME_STATE (GLOBAL_FLAGS_AND_DATA) & (1 << 7))
 				return p6014_init_spahome_comm ();
-			break;
+			return p6014_init_spathi_comm ();
 		case SUPOX_CONVERSATION:
 			return p6014_init_supox_comm ();
+		case SYREENBASE_CONVERSATION:
+			return p6014_init_syreenbase_comm ();
+		case SYREENHOME_CONVERSATION:
+			return p6014_init_syreenhome_comm ();
 		case SYREEN_CONVERSATION:
 			return p6014_init_syreen_comm ();
 		case THRADD_CONVERSATION:
 			return p6014_init_thradd_comm ();
+		case TRANSPORT_CONVERSATION:
+			return p6014_init_transport_comm ();
 		case UMGAH_CONVERSATION:
 			return p6014_init_umgah_comm ();
 		case URQUAN_CONVERSATION:
@@ -698,6 +710,8 @@ init_race (CONVERSATION comm_id)
 			return p6014_init_vux_comm ();
 		case YEHAT_CONVERSATION:
 			return p6014_init_yehat_comm ();
+		case YEHATPKUNK_CONVERSATION:
+			return p6014_init_yehatpkunk_comm ();
 		case YEHAT_REBEL_CONVERSATION:
 			return p6014_init_rebel_yehat_comm ();
 		case ZOQFOTPIK_CONVERSATION:
