@@ -263,6 +263,23 @@ while (--ac > 0)
 	}
 	log_add (log_Info, "We've loaded the Kernel");
 
+#ifdef P6014_CAMPAIGN
+	if (getenv ("P6014_SOLSYS_DUMP") != NULL)
+	{	// solar-system layout dump (dev aid): run before the menu, then exit
+		extern STAR_DESC starmap_array[];
+		extern const BYTE element_array[];
+		extern const PlanetFrame planet_array[];
+		COUNT i;
+
+		for (i = 0; i < NUM_SOLAR_SYSTEMS; ++i)
+			star_array[i] = starmap_array[i];
+		Elements = element_array;
+		PlanData = planet_array;
+		p6014_dump_all_systems ();
+		exit (EXIT_SUCCESS);
+	}
+#endif
+
 	GLOBAL (CurrentActivity) = 0;
 	luaUqm_initState ();
 	// show logo then splash and init the kernel in the meantime

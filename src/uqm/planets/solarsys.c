@@ -401,8 +401,14 @@ GenerateMoons (SOLARSYS_STATE *system, PLANET_DESC *planet)
 	COUNT i;
 	//COUNT facing; ununsed
 	PLANET_DESC *pMoonDesc;
+#ifdef P6014_CAMPAIGN
+	DWORD old_seed;
 
+	// p6014 seeds the shared RNG with the planet's seed for its moons
+	old_seed = TFB_SeedRandom (planet->rand_seed);
+#else
 	RandomContext_SeedRandom (SysGenRNG, planet->rand_seed);
+#endif
 	
 	//facing = NORMALIZE_FACING (ANGLE_TO_FACING (
 	//		ARCTAN (planet->location.x, planet->location.y))); unused
@@ -420,6 +426,10 @@ GenerateMoons (SOLARSYS_STATE *system, PLANET_DESC *planet)
 	// These are moved down here to satisfy the ComputeSpeed function
 	(*system->genFuncs->generateName) (system, planet);
 	(*system->genFuncs->generateMoons) (system, planet);
+
+#ifdef P6014_CAMPAIGN
+	TFB_SeedRandom (old_seed);
+#endif
 }
 
 FRAME
@@ -764,6 +774,9 @@ LoadSolarSys (void)
 	COUNT i;
 	PLANET_DESC *orbital = NULL;
 	PLANET_DESC *pCurDesc;
+#ifdef P6014_CAMPAIGN
+	DWORD p6014_old_seed;
+#endif
 #define NUM_TEMP_RANGES 5
 	Color temp_color_array[NUM_TEMP_RANGES] =
 	{
@@ -785,15 +798,29 @@ LoadSolarSys (void)
 		}
 	}
 
+#ifdef P6014_CAMPAIGN
+	// p6014 seeds the shared RNG from the star's universe coordinates and
+	// draws the sun's seed from it; see seedRandomForSolarSys() in p6014's
+	// planets/solarsys.c. MegaMod's RandomContext (SysGenRNG) is left alone:
+	// in campaign builds the generators use TFB_Random like p6014 does.
+	p6014_old_seed = TFB_SeedRandom (MAKE_DWORD (
+			CurStarDescPtr->star_pt.x - 5000,
+			CurStarDescPtr->star_pt.y - 6000));
+#else
 	RandomContext_SeedRandom (SysGenRNG,
 			GetRandomSeedForStar (CurStarDescPtr));
+#endif
 
 	SunFrame = SetAbsFrameIndex (SunFrame,
 			STAR_TYPE (CurStarDescPtr->Type) * STAR_INDEX_MULTIPLIER);
 
 	pCurDesc = &pSolarSysState->SunDesc[0];
 	pCurDesc->pPrevDesc = 0;
+#ifdef P6014_CAMPAIGN
+	pCurDesc->rand_seed = TFB_Random ();
+#else
 	pCurDesc->rand_seed = RandomContext_Random (SysGenRNG);
+#endif
 	pCurDesc->data_index = STAR_TYPE (CurStarDescPtr->Type);
 	pCurDesc->location.x = 0;
 	pCurDesc->location.y = 0;
@@ -801,6 +828,31 @@ LoadSolarSys (void)
 	pCurDesc->image.frame = SunFrame;
 
 	(*pSolarSysState->genFuncs->generatePlanets) (pSolarSysState);
+#ifdef P6014_CAMPAIGN
+	{	// evidence: the layout this system ended up with (after any
+		// per-system generator overrides, like p6014's own dump)
+		COUNT k;
+		char line[512];
+		int len = 0;
+
+		len += snprintf (line + len, sizeof line - len,
+				"solsys: star=%d seed=%08x planets=%d",
+				(int) (CurStarDescPtr - star_array),
+				(unsigned) MAKE_DWORD (CurStarDescPtr->star_pt.x - 5000,
+						CurStarDescPtr->star_pt.y - 6000),
+				(int) pSolarSysState->SunDesc[0].NumPlanets);
+		for (k = 0; k < pSolarSysState->SunDesc[0].NumPlanets
+				&& len < (int) sizeof line - 40; ++k)
+			len += snprintf (line + len, sizeof line - len,
+					" [%d:%d r%d m%d]",
+					(int) k,
+					(int) (pSolarSysState->PlanetDesc[k].data_index
+							& ~PLANET_SHIELDED),
+					(int) (pSolarSysState->PlanetDesc[k].radius >> 6),
+					(int) pSolarSysState->PlanetDesc[k].NumPlanets);
+		p6014_log ("%s", line);
+	}
+#endif
 	if (GET_GAME_STATE (PLANETARY_CHANGE))
 	{
 		PutPlanetInfo ();
@@ -889,6 +941,11 @@ LoadSolarSys (void)
 
 		GLOBAL (ShipStamp.frame) = SetAbsFrameIndex (SISIPFrame, i - 1);
 	}
+
+#ifdef P6014_CAMPAIGN
+	// Restore the RNG state, exactly as p6014's LoadSolarSys does.
+	TFB_SeedRandom (p6014_old_seed);
+#endif
 
 	return orbital;
 }

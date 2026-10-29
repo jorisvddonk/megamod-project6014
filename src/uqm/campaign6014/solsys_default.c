@@ -16,27 +16,22 @@
 #include "uqm/starmap.h"
 #include "uqm/units.h"
 #include "libs/mathlib.h"
+#include <stdio.h>
 
 static void p6014_generate_planets (SOLARSYS_STATE *solarSys);
 
-/* p6014's seedRandomForSolarSys(): the system's layout is seeded from the
- * star's universe position, not from MegaMod's RandomContext. */
-static DWORD
-p6014_seed_solar_sys (void)
-{
-	return TFB_SeedRandom (MAKE_DWORD (CurStarDescPtr->star_pt.x - 5000,
-			CurStarDescPtr->star_pt.y - 5000));
-}
+/* The RNG is seeded by LoadSolarSys (planets/solarsys.c) exactly as p6014
+ * does it: seedRandomForSolarSys() over the star's universe position, then
+ * one draw for the sun's rand_seed. By the time the generator runs, the RNG
+ * is therefore in the same state as in p6014. */
 
 bool
 p6014_generate_default_planets (SOLARSYS_STATE *solarSys)
 {
-	DWORD old_seed = p6014_seed_solar_sys ();
-
 	FillOrbits (solarSys, (BYTE) ~0, solarSys->PlanetDesc, FALSE);
 	p6014_generate_planets (solarSys);
 
-	TFB_SeedRandom (old_seed);
+
 	return true;
 }
 
@@ -97,3 +92,55 @@ p6014_generate_planets (SOLARSYS_STATE *solarSys)
 		planet->NumPlanets = num_moons;
 	}
 }
+
+#ifdef P6014_CAMPAIGN
+/* Development aid: dump every star system's generated layout.
+ *
+ * Mirrors p6014's LoadSolarSys() seeding exactly (star coordinates, one draw
+ * for the sun, then generatePlanets) so the output can be diffed against
+ * p6014's own p6014_dump_solar_systems(). Triggered by P6014_SOLSYS_DUMP=1.
+ */
+void
+p6014_dump_all_systems (void)
+{
+	COUNT i;
+
+	for (i = 0; i < NUM_SOLAR_SYSTEMS; ++i)
+	{
+		SOLARSYS_STATE state;
+		PLANET_DESC *planet;
+		DWORD old_seed;
+		COUNT j;
+
+		memset (&state, 0, sizeof state);
+		pSolarSysState = &state;
+		CurStarDescPtr = &star_array[i];
+		state.genFuncs = getGenerateFunctions (CurStarDescPtr->Index);
+		if (!state.genFuncs)
+			continue;
+
+		state.SunDesc[0].data_index = STAR_TYPE (CurStarDescPtr->Type);
+
+		old_seed = TFB_SeedRandom (MAKE_DWORD (
+				CurStarDescPtr->star_pt.x - 5000,
+				CurStarDescPtr->star_pt.y - 6000));
+		state.SunDesc[0].rand_seed = TFB_Random ();
+		(*state.genFuncs->generatePlanets) (&state);
+		TFB_SeedRandom (old_seed);
+
+		printf ("p6014solsys: star=%d seed=%08x planets=%d", (int) i,
+				(unsigned) MAKE_DWORD (CurStarDescPtr->star_pt.x - 5000,
+						CurStarDescPtr->star_pt.y - 6000),
+				(int) state.SunDesc[0].NumPlanets);
+		for (j = 0, planet = &state.PlanetDesc[0];
+				j < state.SunDesc[0].NumPlanets; ++j, ++planet)
+			printf (" [%d:%d r%d m%d s%08x]", (int) j,
+					(int) (planet->data_index & ~PLANET_SHIELDED),
+					(int) (planet->radius >> 6),
+					(int) planet->NumPlanets,
+					(unsigned) planet->rand_seed);
+		printf ("\n");
+		fflush (stdout);
+	}
+}
+#endif /* P6014_CAMPAIGN */
