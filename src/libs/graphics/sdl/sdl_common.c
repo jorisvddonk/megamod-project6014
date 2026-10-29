@@ -631,7 +631,19 @@ TFB_ScreenShot (void)
 	if (stat (shotDirName, &sb) == 0 && S_ISDIR (sb.st_mode))
 	{
 		if (TFB_SDL_ScreenShot (fullPath))
+		{
+			const char *debugLog = getenv ("P6014_DEBUG_LOG");
 			log_add (log_Info, "Screenshot saved at path, '%s'", fullPath);
+			if (debugLog && *debugLog)
+			{
+				FILE *fp = fopen (debugLog, "a");
+				if (fp)
+				{
+					fprintf (fp, "[p6014] screenshot: %s\n", fullPath);
+					fclose (fp);
+				}
+			}
+		}
 		else
 			log_add (log_Debug, "Screenshot not saved due to an error");
 	}
