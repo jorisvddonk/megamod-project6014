@@ -116,6 +116,7 @@ struct solarsys_state; struct planet_desc;
 extern bool p6014_generate_default_planets (struct solarsys_state *);
 extern bool p6014_generate_default_moons (struct solarsys_state *,
 		struct planet_desc *);
+extern void p6014_dump_all_systems (void);
 extern void p6014_control_init (void);
 /* p6014 sis.c: Explorer fuel-gauge geometry used by outfit/shipyard. */
 extern DWORD GetFTankCapacity (POINT *ppt);

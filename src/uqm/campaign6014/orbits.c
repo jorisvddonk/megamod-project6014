@@ -28,6 +28,8 @@
 
 #include <math.h> // JMS: For 'pow'
 #include "campaign6014/compat.h"
+#include <stdio.h>
+#include <stdlib.h>
 #include "uqm/starmap.h"
 
 
@@ -582,6 +584,7 @@ char scolor[] = {'B', 'G', 'O', 'R', 'W', 'Y'};
 					break;
 			}
 		} while (LOBYTE (LOWORD (rand_val)) >= chance);
+
 
 		if (pPD->data_index < FIRST_GAS_GIANT)
 			min_radius = Suns[StarSize].MinRockyDist;

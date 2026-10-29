@@ -4,3 +4,8 @@ uqm_CFILES="gendefault.c genand.c genburv.c genchmmr.c gencol.c gendru.c
 		genthrad.c gentrap.c genutw.c genvault.c genvux.c genwreck.c
 		genyeh.c genzfpscout.c genzoq.c"
 uqm_HFILES="genall.h gendefault.h"
+
+# Campaign builds use p6014's copies of these generators (campaign6014/generate).
+if [ "$uqm_P6014_CAMPAIGN" = "1" ]; then
+	uqm_CFILES=$(echo " $uqm_CFILES " | sed -e 's/[[:space:]]genand\.c//g; s/[[:space:]]genburv\.c//g; s/[[:space:]]genchmmr\.c//g; s/[[:space:]]gencol\.c//g; s/[[:space:]]gendru\.c//g; s/[[:space:]]genilw\.c//g; s/[[:space:]]genmel\.c//g; s/[[:space:]]genmyc\.c//g; s/[[:space:]]genorz\.c//g; s/[[:space:]]genpku\.c//g; s/[[:space:]]genrain\.c//g; s/[[:space:]]gensam\.c//g; s/[[:space:]]genshof\.c//g; s/[[:space:]]gensly\.c//g; s/[[:space:]]gensol\.c//g; s/[[:space:]]genspa\.c//g; s/[[:space:]]gensup\.c//g; s/[[:space:]]gensyr\.c//g; s/[[:space:]]genthrad\.c//g; s/[[:space:]]gentrap\.c//g; s/[[:space:]]genutw\.c//g; s/[[:space:]]genvault\.c//g; s/[[:space:]]genvux\.c//g; s/[[:space:]]genwreck\.c//g; s/[[:space:]]genyeh\.c//g; s/[[:space:]]genzoq\.c//g')
+fi
