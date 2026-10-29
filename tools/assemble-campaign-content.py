@@ -204,6 +204,19 @@ def main():
             if f.is_file() and not (dstdir / f.name).exists():
                 os.symlink(f.resolve(), dstdir / f.name)
 
+    # p6014 cutscene resources (intro slides/text, ending, credits, spins) are
+    # plain file overrides not declared in its uqm.rmp; link every file so the
+    # campaign intro plays p6014's slides instead of MegaMod's.
+    cutscene_root = p6 / "base" / "cutscene"
+    if cutscene_root.is_dir():
+        for f in cutscene_root.rglob("*"):
+            if f.is_file():
+                rel = f.relative_to(p6)
+                dst = out / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                if not dst.exists() and not dst.is_symlink():
+                    os.symlink(f.resolve(), dst)
+
     # Campaign intro/ending: take all p6014 cutscene resources (slides, text,
     # movies) that p6014 defines, so the campaign's own intro plays with its
     # captions instead of the MegaMod cutscenes.
