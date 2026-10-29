@@ -111,6 +111,7 @@ extern COUNT ActivateStarShip (COUNT which_ship, SIZE state);
 extern void p6014_selftest (void);
 extern BOOLEAN p6014_init_starseed (void);
 extern void p6014_apply_fleet_table (void);
+/* p6014 sis.c: Explorer fuel-gauge geometry used by outfit/shipyard. */
 extern DWORD GetFTankCapacity (POINT *ppt);
 
 extern FRAME p6014_nebulae_frame (void);
