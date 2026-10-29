@@ -285,6 +285,23 @@ def main():
         dst.parent.mkdir(parents=True, exist_ok=True)
         os.symlink(src.resolve(), dst)
 
+    # --- p6014 4x art addon ---
+    # Loaded last in HD builds (see setup.c): covers campaign-specific 4x art
+    # that MegaMod's HD pack does not have (intro slides, comm, SIS, menus).
+    p6hd = p6 / "addons" / "hires4x"
+    if p6hd.is_dir():
+        hd2 = out / "addons" / "p6014-hd"
+        hd2.mkdir(parents=True, exist_ok=True)
+        rmp = (p6hd / "hires4x.rmp").read_text()
+        rmp = rmp.replace("addons/hires4x/", "addons/p6014-hd/")
+        (hd2 / "p6014-hd.rmp").write_text(rmp)
+        for entry in p6hd.iterdir():
+            if entry.name == "hires4x.rmp":
+                continue
+            dst = hd2 / entry.name
+            if not dst.exists() and not dst.is_symlink():
+                os.symlink(entry.resolve(), dst)
+
     print(f"base ids: {len(entries)}, hd ids: {len(hd_entries)}")
     print(f"content assembled at {out}")
 
