@@ -1127,14 +1127,21 @@ CheckIntersect (void)
 			{
 				RECT rs, rp;
 
+				RECT rimg;
+
 				lastLog = GetTimeCounter ();
 				GetFrameRect (ShipIntersect.IntersectStamp.frame, &rs);
 				GetFrameRect (PlanetIntersect.IntersectStamp.frame, &rp);
+				GetFrameRect (pCurDesc->image.frame, &rimg);
 				P6014_LOG ("solarsys: near planet d=(%d,%d) ship=%dx%d"
-						" planet=%dx%d inner=%d",
+						" collframe=%dx%d image=%dx%d wait=%d"
+						" newwait=%d inner=%d",
 						(int) dx, (int) dy,
 						(int) rs.extent.width, (int) rs.extent.height,
 						(int) rp.extent.width, (int) rp.extent.height,
+						(int) rimg.extent.width, (int) rimg.extent.height,
+						(int) pSolarSysState->WaitIntersect,
+						(int) MAKE_WORD (PlanetOffset, MoonOffset),
 						(int) playerInInnerSystem ());
 			}
 		}
