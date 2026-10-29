@@ -411,6 +411,17 @@ def main():
             mmod_scale_ani(p6hd / "ships" / "flagship", "flagship-cap.ani",
                            mm_hd_zip, "mm-hd/ships/flagship/flagship-cap.ani",
                            sh, "flagship-cap-mmod.ani", 232, 128)
+        # The in-system flagship stamp also drives IP collision detection;
+            # MegaMod expects its own frame geometry, so rescale the Explorer.
+        nav = hd2 / "nav"
+        nav.mkdir(parents=True, exist_ok=True)
+        if (p6hd / "nav" / "explorer_ip.ani").exists():
+            mmod["graphics.flagship"] = (
+                "GFXRES:addons/p6014-hd/nav/explorer_ip-mmod.ani")
+            mmod_scale_ani(p6hd / "nav", "explorer_ip.ani", mm_hd_zip,
+                           "mm-hd/nav/flagship.ani", nav,
+                           "explorer_ip-mmod.ani", 52, 52)
+
         if mmod:
             with (hd2 / "p6014-hd.rmp").open("a") as fp:
                 fp.write("\n")
