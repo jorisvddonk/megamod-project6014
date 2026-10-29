@@ -17,15 +17,7 @@
 #ifndef SIS_SHIP_H
 #define SIS_SHIP_H
 
-#if defined(__cplusplus)
-extern "C" {
-#endif
-
-RACE_DESC *init_sis (void);
-
-#if defined(__cplusplus)
-}
-#endif
+RACE_DESC *init_exp (void);
 
 #endif  /* SIS_SHIP_H */
 

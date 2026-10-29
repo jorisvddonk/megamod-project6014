@@ -113,7 +113,7 @@ CodeResToInitFunc(ShipCodeRes res)
 		case YEHAT_CODE_RES: return &init_yehat;
 		case ZOQFOT_CODE_RES: return &init_zoqfotpik;
 		case SAMATRA_CODE_RES: return &init_samatra;
-		case SIS_CODE_RES: return &init_sis;
+		case SIS_CODE_RES: return &init_exp;
 		case PROBE_CODE_RES: return &init_probe;
 		case BAUL_CODE_RES: return &init_baul;
 		case FOONFOON_CODE_RES: return &init_foonfoon;
