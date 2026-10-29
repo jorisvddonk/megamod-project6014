@@ -443,3 +443,29 @@ p6014_game_string_or (const char *name, COUNT fallback)
 
 	return s ? s : GAME_STRING (fallback);
 }
+
+/* Startup diagnostic: how many strings the runtime table actually has. */
+void
+p6014_log_gamestrings (void)
+{
+	STRING_TABLE t;
+	COUNT sample[] = { 597, 639, 652, 667, 674, 679, 682, 691 };
+	COUNT i;
+
+	if (!GameStrings)
+	{
+		p6014_log ("gamestrings: GameStrings is NULL");
+		return;
+	}
+	t = GetStringTable (GameStrings);
+	p6014_log ("gamestrings: entries=%d flags=%d names=%d",
+			t ? (int) t->size : -1, t ? t->flags : -1,
+			(t && (t->flags & HAS_NAMEINDEX)) ? 1 : 0);
+	for (i = 0; i < sizeof sample / sizeof sample[0]; i++)
+	{
+		STRING s = SetAbsStringTableIndex (GameStrings, sample[i]);
+
+		p6014_log ("gamestrings[%d] = %s", (int) sample[i],
+				s ? (const char *) GetStringAddress (s) : "<null entry>");
+	}
+}
