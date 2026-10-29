@@ -112,6 +112,10 @@ p6014_log (const char *fmt, ...)
 #include "../starmap.h"
 #include "../planets/planets.h"
 #include "../sis.h"
+#include "../master.h"
+#include "../starbase.h"
+#include "../colors.h"
+#include "../units.h"
 #include "../setup.h"
 #include "libs/log.h"
 #include "libs/mathlib.h"
@@ -618,3 +622,183 @@ p6014_apply_fleet_table (void)
 	}
 	p6014_log ("fleets: applied p6014 SoI table");
 }
+
+
+/* MegaMod's sis.c keeps these static; the p6014 fuel-gauge code needs them. */
+static DWORD
+p6014_fuel_total (void)
+{
+	return GLOBAL_SIS (FuelOnBoard);
+}
+
+static BOOLEAN
+p6014_fuel_tank_for_unit (DWORD unitNr, COUNT *slotNr, DWORD *compartmentNr)
+{
+	COUNT slotI = NUM_MODULE_SLOTS;
+	DWORD capacity = FUEL_RESERVE;
+
+	while (slotI--)
+	{
+		BYTE moduleType = GLOBAL_SIS (ModuleSlots[slotI]);
+
+		capacity += GetModuleFuelCapacity (moduleType);
+		if (unitNr < capacity)
+		{
+			*slotNr = slotI;
+			*compartmentNr = capacity - unitNr;
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+
+/* Ported from p6014's sis.c: the Explorer fuel gauge geometry that the
+ * p6014 outfit/shipyard screens drive. */
+DWORD
+GetFTankCapacity (POINT *ppt)
+{
+	DWORD capacity;
+
+	capacity = GetFuelTankCapacity();
+
+	if (GET_GAME_STATE(WHICH_SHIP_PLAYER_HAS) == CHMMR_EXPLORER_SHIP)
+	{
+		if (ppt)
+		{
+			COUNT which_row;
+			static const Color fuel_colors[] = FUEL_COLOR_TABLE;
+	  
+			which_row = (COUNT)(p6014_fuel_total() * EXPLORER_MAX_FUEL_BARS
+					    / (EXPLORER_FUEL_CAPACITY));
+	
+			ppt->x = (31 << RESOLUTION_FACTOR) + which_row; // JMS_GFX
+			ppt->y = RES_CASE(22, 48, 97); // JMS_GFX
+		
+			which_row = (COUNT)(p6014_fuel_total() * 10 / (EXPLORER_FUEL_CAPACITY));
+				
+			SetContextForeGroundColor (fuel_colors[which_row]);
+			SetContextBackGroundColor (fuel_colors[which_row + 1]);
+		}
+	}
+	else
+	{
+		DWORD fuelAmount;
+		COUNT slotNr;
+		DWORD compartmentNr;
+		BYTE moduleType;
+		DWORD volume;
+
+		COUNT rowNr;
+				
+		static const Color fuelColors[] = FUEL_COLOR_TABLE;
+
+		fuelAmount = p6014_fuel_total ();
+		if (fuelAmount < FUEL_RESERVE)
+		{
+			// Fuel is in the SIS reserve, not in a fuel tank.
+			// *ppt is unchanged
+			return capacity;
+		}
+		if (!p6014_fuel_tank_for_unit (fuelAmount, &slotNr, &compartmentNr))
+		{
+			// Fuel does not fit. *ppt is unchanged.
+			return capacity;
+		}
+
+		moduleType = GLOBAL_SIS (ModuleSlots[slotNr]);
+		volume = GetModuleFuelCapacity (moduleType);
+
+		rowNr = ((volume - compartmentNr) * MAX_FUEL_BARS / HEFUEL_TANK_CAPACITY);
+		
+		ppt->x = (21 << RESOLUTION_FACTOR) + (slotNr * SHIP_PIECE_OFFSET);
+		if (volume == FUEL_TANK_CAPACITY)
+			ppt->y = (27 << RESOLUTION_FACTOR) - rowNr;
+		else
+			ppt->y = (30 << RESOLUTION_FACTOR) - rowNr;
+
+		assert (rowNr + 1 < (COUNT) (sizeof fuelColors / sizeof fuelColors[0]));
+		SetContextForeGroundColor (fuelColors[rowNr]);
+		SetContextBackGroundColor (fuelColors[rowNr + 1]);
+	}
+
+	return capacity;
+}
+
+#ifdef P6014_CAMPAIGN
+/* MegaMod's fleet-point helpers live in its shipyard.c, which the
+ * campaign replaces with p6014's; build.c still calls them. */
+COUNT
+ShipPoints (HFLEETINFO hFleet)
+{
+	if (!hFleet)
+		return 0;
+	FLEET_INFO *FleetPtr = LockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+
+	COUNT shipCost = GetShipCostFromIndex (FindMasterShipIndex
+			(FleetPtr->SpeciesID));
+
+	UnlockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+	return shipCost;
+}
+
+COUNT
+ShipCost (BYTE race_id)
+{
+	return ShipPoints (GetStarShipFromIndex
+			(&GLOBAL (avail_race_q), race_id)) * 100;
+}
+
+static SIZE
+p6014_ally_points (void)
+{
+	BYTE i;
+	SIZE maxPoints = DIF_CASE (60, 90, 30);
+
+	for (i = ARILOU_SHIP; i <= LAST_MELEE_ID; i++)
+	{
+		HFLEETINFO hFleet = GetStarShipFromIndex (&GLOBAL (avail_race_q), i);
+		FLEET_INFO *FleetPtr;
+
+		if (!hFleet)
+			continue;
+		FleetPtr = LockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+		if (!FleetPtr)
+			continue;
+		if (FleetPtr->allied_state == GOOD_GUY)
+			maxPoints += ShipPoints (hFleet) * DIF_CASE (2, 3, 1);
+		UnlockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+	}
+	return maxPoints;
+}
+
+static SIZE
+p6014_escort_points (void)
+{
+	HSHIPFRAG hStarShip, hNextShip;
+	SIZE total = 0;
+
+	for (hStarShip = GetHeadLink (&GLOBAL (built_ship_q));
+			hStarShip; hStarShip = hNextShip)
+	{
+		SHIP_FRAGMENT *StarShipPtr;
+
+		StarShipPtr = LockShipFrag (&GLOBAL (built_ship_q), hStarShip);
+		hNextShip = _GetSuccLink (StarShipPtr);
+		total += ShipPoints (GetStarShipFromIndex (&GLOBAL (avail_race_q),
+				StarShipPtr->race_id));
+		UnlockShipFrag (&GLOBAL (built_ship_q), hStarShip);
+	}
+	return total;
+}
+
+BOOLEAN
+CanBuyPoints (HFLEETINFO hFleet)
+{
+	if ((!optFleetPointSys && !DIF_HARD)
+			|| GET_GAME_STATE (CHMMR_BOMB_STATE) == 3)
+		return TRUE;
+
+	return ShipPoints (hFleet) <= (p6014_ally_points () - p6014_escort_points ());
+}
+
+#endif /* P6014_CAMPAIGN */
