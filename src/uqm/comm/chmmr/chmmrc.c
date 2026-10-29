@@ -20,6 +20,8 @@
 #include "resinst.h"
 #include "strings.h"
 
+#include "../../campaign6014/compat.h"
+
 #include "uqm/lua/luacomm.h"
 #include "uqm/build.h"
 #include "uqm/hyper.h"
@@ -563,6 +565,11 @@ Intro (void)
 {
 	BYTE NumVisits;
 
+	P6014_LOG ("chmmr: Intro bomb=%d unleashed=%d emerging=%d visits=%d",
+			(int) GET_GAME_STATE (CHMMR_BOMB_STATE),
+			(int) GET_GAME_STATE (CHMMR_UNLEASHED),
+			(int) GET_GAME_STATE (CHMMR_EMERGING),
+			(int) GET_GAME_STATE (CHMMR_HOME_VISITS));
 	if (GET_GAME_STATE (CHMMR_BOMB_STATE) >= 2)
 	{
 		NumVisits = GET_GAME_STATE (CHMMR_HOME_VISITS);
@@ -690,6 +697,7 @@ init_chmmr_comm (void)
 {
 	LOCDATA *retval;
 
+	P6014_LOG ("chmmr: init_chmmr_comm");
 	chmmr_desc.init_encounter_func = Intro;
 	chmmr_desc.post_encounter_func = post_chmmr_enc;
 	chmmr_desc.uninit_encounter_func = uninit_chmmr;
