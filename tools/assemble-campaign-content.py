@@ -111,12 +111,24 @@ def main():
         dst.parent.mkdir(parents=True, exist_ok=True)
         if not dst.exists() and not dst.is_symlink():
             os.symlink(src.resolve(), dst)
+        # .ani files reference sibling frame images; link those too, otherwise
+        # the MegaMod package's frames (different art) get picked up instead.
+        if src.suffix == ".ani":
+            stem = src.name.split(".")[0]
+            for sib in src.parent.iterdir():
+                if sib == src or not sib.is_file():
+                    continue
+                if sib.name.startswith(stem + ".") or sib.name.startswith(stem + "-"):
+                    sdst = dst.parent / sib.name
+                    if not sdst.exists() and not sdst.is_symlink():
+                        os.symlink(sib.resolve(), sdst)
         return True
 
     dirs_linked = set()
     for k, v in entries.items():
         path = v.split(":", 1)[1]
-        if path in mm_files or path in mm_dirs:
+        forced = k in FORCE_IDS
+        if not forced and (path in mm_files or path in mm_dirs):
             continue
         parts = path.split("/")
         if len(parts) >= 3 and parts[0] == "base" and (
