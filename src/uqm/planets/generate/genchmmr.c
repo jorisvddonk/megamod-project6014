@@ -16,6 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
+#include "../../campaign6014/compat.h"
 #include "genall.h"
 #include "../lander.h"
 #include "../planets.h"
@@ -50,10 +51,18 @@ const GenerateFunctions generateChmmrFunctions = {
 	/* .generateName     = */ GenerateDefault_generateName,
 	/* .generateOrbital  = */ GenerateChmmr_generateOrbital,
 	/* .generateMinerals = */ GenerateDefault_generateMinerals,
+	#ifdef P6014_CAMPAIGN
+	/* .generateEnergy   = */ GenerateDefault_generateEnergy,
+#else
 	/* .generateEnergy   = */ GenerateChmmr_generateEnergy,
+#endif
 	/* .generateLife     = */ GenerateDefault_generateLife,
 	/* .pickupMinerals   = */ GenerateDefault_pickupMinerals,
+	#ifdef P6014_CAMPAIGN
+	/* .pickupEnergy     = */ GenerateDefault_pickupEnergy,
+#else
 	/* .pickupEnergy     = */ GenerateChmmr_pickupEnergy,
+#endif
 	/* .pickupLife       = */ GenerateDefault_pickupLife,
 };
 
@@ -61,6 +70,14 @@ const GenerateFunctions generateChmmrFunctions = {
 static bool
 GenerateChmmr_generatePlanets (SOLARSYS_STATE *solarSys)
 {
+#ifdef P6014_CAMPAIGN
+	GenerateDefault_generatePlanets (solarSys);
+	solarSys->PlanetDesc[1].data_index = SAPPHIRE_WORLD;
+	solarSys->PlanetDesc[1].flags = PLANET_RESTRICTED;
+	solarSys->PlanetDesc[1].NumPlanets = 1;
+	return true;
+#else
+
 	PLANET_DESC *pPlanet;
 	PLANET_DESC *pSunDesc = &solarSys->SunDesc[0];
 
@@ -125,11 +142,36 @@ GenerateChmmr_generatePlanets (SOLARSYS_STATE *solarSys)
 	}
 
 	return true;
+
+#endif
 }
 
 static bool
 GenerateChmmr_generateMoons (SOLARSYS_STATE *solarSys, PLANET_DESC *planet)
 {
+#ifdef P6014_CAMPAIGN
+	GenerateDefault_generateMoons (solarSys, planet);
+
+	if (matchWorld (solarSys, planet, 1, MATCH_PLANET))
+	{
+		COUNT angle;
+		DWORD rand_val;
+
+		/* p6014: the Chmmr starbase orbits Procyon II as a moon. */
+		solarSys->MoonDesc[0].data_index = HIERARCHY_STARBASE;
+		solarSys->MoonDesc[0].radius = MIN_MOON_RADIUS;
+		rand_val = TFB_Random ();
+		angle = NORMALIZE_ANGLE (LOWORD (rand_val));
+		solarSys->MoonDesc[0].location.x =
+				COSINE (angle, solarSys->MoonDesc[0].radius);
+		solarSys->MoonDesc[0].location.y =
+				SINE (angle, solarSys->MoonDesc[0].radius);
+		ComputeSpeed (&solarSys->MoonDesc[0], TRUE, 1);
+	}
+
+	return true;
+#else
+
 	GenerateDefault_generateMoons (solarSys, planet);
 
 	if (CurStarDescPtr->Index == CHMMR_DEFINED
@@ -154,12 +196,44 @@ GenerateChmmr_generateMoons (SOLARSYS_STATE *solarSys, PLANET_DESC *planet)
 	}
 
 	return true;
+
+#endif
 }
 
 static bool
 GenerateChmmr_generateOrbital (SOLARSYS_STATE *solarSys,
 		PLANET_DESC *world)
 {
+#ifdef P6014_CAMPAIGN
+	if (matchWorld (solarSys, world, 1, MATCH_PLANET))
+	{
+		if (GET_GAME_STATE (CHMMR_UNLEASHED))
+		{
+			SET_GAME_STATE (GLOBAL_FLAGS_AND_DATA, 1 << 7);
+			InitCommunication (CHMMR_CONVERSATION);
+			if (GET_GAME_STATE (CHMMR_BOMB_STATE) == 2)
+				GLOBAL (CurrentActivity) |= END_INTERPLANETARY;
+			return true;
+		}
+	}
+	else if (matchWorld (solarSys, world, 1, 0))
+	{
+		CloneShipFragment (CHMMR_SHIP, &GLOBAL (npc_built_ship_q), INFINITE_FLEET);
+		GLOBAL (CurrentActivity) |= START_ENCOUNTER;
+		SET_GAME_STATE (GLOBAL_FLAGS_AND_DATA, (BYTE)~0);
+		if (!(GLOBAL (CurrentActivity) & (CHECK_ABORT | CHECK_LOAD)))
+		{
+			GLOBAL (CurrentActivity) &= ~START_INTERPLANETARY;
+			ReinitQueue (&GLOBAL (npc_built_ship_q));
+			GetGroupInfo (GROUPS_RANDOM, GROUP_LOAD_IP);
+		}
+		return true;
+	}
+
+	GenerateDefault_generateOrbital (solarSys, world);
+	return true;
+#else
+
 	if (CurStarDescPtr->Index == CHMMR_DEFINED
 			&& matchWorld (solarSys, world, MATCH_PBYTE, MATCH_PLANET))
 	{
@@ -301,6 +375,8 @@ GenerateChmmr_generateOrbital (SOLARSYS_STATE *solarSys,
 	GenerateDefault_generateOrbital (solarSys, world);
 
 	return true;
+
+#endif
 }
 
 static COUNT

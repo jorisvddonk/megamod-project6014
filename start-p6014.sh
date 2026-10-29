@@ -8,11 +8,12 @@ MM_CONTENT="${MM_CONTENT:-$HOME/projects/megamod-content}"
 P6014_SRC="${P6014_SRC:-$HOME/projects/project6014/sc2/content}"
 CFG="${P6014_CONFIG_DIR:-$HOME/.uqm-megamod-p6014}"
 
-if [ ! -x "$BUILD/Project6014Debug" ] && [ ! -x "$BUILD/Project6014" ]; then
-	echo "Building Project 6014 campaign..." >&2
+# Always run the incremental build so the launched binary matches the sources.
+echo "Building Project 6014 campaign..." >&2
+if [ ! -f "$BUILD/build.ninja" ]; then
 	cmake -S "$ROOT" -B "$BUILD" -G Ninja -DP6014_CAMPAIGN=ON "${CMAKE_EXTRA_ARGS[@]}"
-	cmake --build "$BUILD"
 fi
+cmake --build "$BUILD" >/dev/null
 
 # Reassemble every launch: the assembler is idempotent and this keeps
 # content (merged star names, explorer art ids) in sync with the tools.
