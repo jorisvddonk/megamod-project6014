@@ -355,6 +355,14 @@ p6014_init_starseed (void)
 	constel_array = constell_array;
 	optShipSeed = false;
 	optSeedType = 0;
+
+	// MegaMod addresses homeworlds through plot_map[] (sphere-of-influence
+	// positions, fleet seeding, autopilot targets). Populate it from the star
+	// table: p6014 marks each homeworld with the Index field, and DefaultPlot
+	// maps Index -> star for us.
+	InitPlot (plot_map);
+	DefaultPlot (plot_map, star_array);
+
 	return TRUE;
 }
 
