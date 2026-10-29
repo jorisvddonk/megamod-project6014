@@ -200,6 +200,15 @@ NPCPhrase_cb (int index, CallbackFunction cb)
 	pTimeStamp = GetStringTimeStamp (
 			SetAbsStringTableIndex (CommData.ConversationPhrases, index - 1));
 
+	if (!pClip)
+	{	// Project 6014 conversation files carry no voice clip names. Give
+		// SpliceTrack a (missing) clip name anyway: with the per-page
+		// timestamps it generates silent subtitle chunks, so the text is
+		// displayed even though no speech pack is installed. Without this
+		// the track player stays empty and no dialogue text appears.
+		pClip = "p6014-voice.ogg";
+	}
+
 	if (!StarSeed)
 	{
 		if (luaUqm_comm_stringNeedsInterpolate (pStr))
