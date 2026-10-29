@@ -419,6 +419,15 @@ ProcessInputEvent (const SDL_Event *Event)
 		SDL_StopTextInput ();
 	}
 
+#ifdef P6014_CAMPAIGN
+	if ((Event->type == SDL_KEYDOWN || Event->type == SDL_KEYUP)
+			&& getenv ("P6014_CONTROL"))
+	{
+		extern void p6014_log (const char *fmt, ...);
+		p6014_log ("input: key event type=%d sym=%d", (int) Event->type,
+				(int) Event->key.keysym.sym);
+	}
+#endif
 	/* "Block" numpad input when NUM_LOCK is on */
 	if (!is_numpad_char_event (Event))
 	{

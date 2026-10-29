@@ -69,6 +69,13 @@ TFB_PreInit (void)
 	}
 
 	atexit (TFB_PreQuit);
+
+#ifdef P6014_CAMPAIGN
+	{	/* dev aid: drive the game over a unix socket (P6014_CONTROL=1) */
+		extern void p6014_control_init (void);
+		p6014_control_init ();
+	}
+#endif
 }
 
 static void
