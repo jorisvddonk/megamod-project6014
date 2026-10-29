@@ -217,10 +217,24 @@ enum
 	URQUAN_WARP_DEVICE,
 	WIMBLIS_TRIDENT_DEVICE,
 	GLOWING_ROD_DEVICE,
+#ifdef P6014_CAMPAIGN
+	/* p6014-only plot devices (its enum has no slot in MegaMod's list). */
+	ARTIFACT_2_DEVICE,
+	ARTIFACT_3_DEVICE,
+#endif
 	LUNAR_BASE_DEVICE,
 
 	NUM_DEVICES
 };
+
+
+#ifdef P6014_CAMPAIGN
+/* Project 6014 renamed three devices; the underlying device stays the same,
+ * so the campaign sources can keep p6014's names. */
+#define BLACK_ORB_DEVICE        ROSY_SPHERE_DEVICE
+#define SHIELD_BUSTER_DEVICE    CLEAR_SPINDLE_DEVICE
+#define TEMPORAL_WRAPPER_DEVICE MAIDENS_DEVICE
+#endif
 
 #define YEARS_TO_KOHRAH_VICTORY (optDeCleansing ? 100 : 4)
 

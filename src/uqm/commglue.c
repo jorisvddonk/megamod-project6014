@@ -655,11 +655,9 @@ init_race (CONVERSATION comm_id)
 		case CHMMR_CONVERSATION:
 			return p6014_init_chmmr_comm ();
 		case COMMANDER_CONVERSATION:
-			// TODO: p6014's starbase module needs the 6014 device enum;
-			// until then the base commander stays on MegaMod's module.
 			if (!GET_GAME_STATE (STARBASE_AVAILABLE))
 				return p6014_init_commander_comm ();
-			break;
+			return p6014_init_starbase_comm ();
 		case DRUUGE_CONVERSATION:
 			return p6014_init_druuge_comm ();
 		case HUMAN_CONVERSATION:
@@ -674,6 +672,8 @@ init_race (CONVERSATION comm_id)
 			return p6014_init_mycon_comm ();
 		case ORZ_CONVERSATION:
 			return p6014_init_orz_comm ();
+		case PKUNK_CONVERSATION:
+			return p6014_init_pkunk_comm ();
 		// TODO: p6014's pkunk conversation uses the conversation manager
 		// (conversation.c, needs glib); stays on MegaMod's module for now.
 		case SHOFIXTI_CONVERSATION:
