@@ -368,7 +368,13 @@ InitKernel (void)
 
 	AdvanceLoadProgress ();
 
-	GameStrings = CaptureStringTable (LoadStringTable (STARCON_GAME_STRINGS));
+	{
+		STRING gs = LoadStringTable (STARCON_GAME_STRINGS);
+#ifdef P6014_CAMPAIGN
+		P6014_LOG ("init: text.starcon load -> %p", (void *) gs);
+#endif
+		GameStrings = CaptureStringTable (gs);
+	}
 #ifdef P6014_CAMPAIGN
 	p6014_log_gamestrings ();
 #endif
