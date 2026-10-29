@@ -580,15 +580,8 @@ InitGameStructures (void)
 	// The new seed will be saved to SIS and optCustomSeed
 	// If non-starseed, this will give us a default plot map,
 	// so we still need this.
-#ifdef P6014_CAMPAIGN
-	// Project 6014 uses its own fixed starmap; MegaMod would otherwise build
-	// its plot from its own star table (original-game homeworld locations).
-	if (!p6014_init_starseed ())
-		return (FALSE);
-#else
 	if (!InitStarseed (TRUE))
 		return (FALSE);
-#endif
 	GLOBAL_SIS (Seed) = optCustomSeed;	// In case Starseed rolls the seed
 
 	PlayFrame = CaptureDrawable (LoadGraphic (PLAYMENU_ANIM));
@@ -757,6 +750,10 @@ InitGameStructures (void)
 
 	p6014_ensure_gamestrings ();
 	InitGlobData ();
+	// Project 6014 uses its own fixed starmap (star table + plot map);
+	// MegaMod would otherwise leave its own star layout in place.
+	if (!p6014_init_starseed ())
+		return (FALSE);
 
 	PlayFrame = CaptureDrawable (LoadGraphic (PLAYMENU_ANIM));
 	
@@ -930,8 +927,8 @@ InitGameStructures (void)
 	GLOBAL_SIS (NumLanders) = 1;
 
 	{
-		const char *shipName = P6014_GAME_STRING (NAMING_STRING_BASE + 2);
-		const char *commanderName = P6014_GAME_STRING (NAMING_STRING_BASE + 3);
+		const char *shipName = GAME_STRING (NAMING_STRING_BASE + 2);
+		const char *commanderName = GAME_STRING (NAMING_STRING_BASE + 3);
 
 		if (shipName == NULL)
 			shipName = "Vindicator";

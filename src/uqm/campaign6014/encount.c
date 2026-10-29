@@ -306,16 +306,16 @@ InitEncounter (void)
 			BUILD_COLOR (MAKE_RGB15 (0x00, 0x00, 0x14), 0x01));
 	if (LOBYTE (GLOBAL (CurrentActivity)) == IN_HYPERSPACE)
 	{
-		t.pStr = P6014_GAME_STRING (ENCOUNTER_STRING_BASE + 0);
+		t.pStr = GAME_STRING (ENCOUNTER_STRING_BASE + 0);
 				// "ENCOUNTER IN"
 		t.CharCount = (COUNT)~0;
 		font_DrawText (&t);
 		t.baseline.y += 12 << RESOLUTION_FACTOR; // JMS_GFX
 		if (GET_GAME_STATE (ORZ_SPACE_SIDE) > 1)
-			t.pStr = P6014_GAME_STRING (NAVIGATION_STRING_BASE + 6);
+			t.pStr = GAME_STRING (NAVIGATION_STRING_BASE + 6);
 				// JMS: * Below *
 		else
-			t.pStr = P6014_GAME_STRING (ENCOUNTER_STRING_BASE + 1);
+			t.pStr = GAME_STRING (ENCOUNTER_STRING_BASE + 1);
 				// "DEEP SPACE"
 		t.CharCount = (COUNT)~0;
 		font_DrawText (&t);
@@ -324,7 +324,7 @@ InitEncounter (void)
 	{
 		UNICODE buf[256];
 
-		t.pStr = P6014_GAME_STRING (ENCOUNTER_STRING_BASE + 2);
+		t.pStr = GAME_STRING (ENCOUNTER_STRING_BASE + 2);
 				// "ENCOUNTER AT"
 		t.CharCount = (COUNT)~0;
 		font_DrawText (&t);
@@ -675,7 +675,7 @@ UninitEncounter (void)
 								t.CharCount = (COUNT)~0;
 								font_DrawText (&t);
 								t.baseline.y += 6 << RESOLUTION_FACTOR; // JMS_GFX
-								t.pStr = P6014_GAME_STRING (
+								t.pStr = GAME_STRING (
 										ENCOUNTER_STRING_BASE + 3);
 										// "BATTLE GROUP"
 								t.CharCount = (COUNT)~0;
@@ -702,9 +702,9 @@ UninitEncounter (void)
 									saveMetallicFrame = SaveContextFrame (&save_r);
 								}
 								
-								str1 = P6014_GAME_STRING (ENCOUNTER_STRING_BASE + 4);
+								str1 = GAME_STRING (ENCOUNTER_STRING_BASE + 4);
 										// "Enemy Ships"
-								str2 = P6014_GAME_STRING (ENCOUNTER_STRING_BASE + 5),
+								str2 = GAME_STRING (ENCOUNTER_STRING_BASE + 5),
 										// "Destroyed"
 								DrawFadeText (str1, str2, TRUE, &scavenge_r);
 							}
@@ -797,7 +797,7 @@ UninitEncounter (void)
 					r.corner.x = scavenge_r.corner.x + (10 << RESOLUTION_FACTOR); // JMS_GFX
 					r.extent.width = 132 << RESOLUTION_FACTOR; // JMS_GFX
 					DrawFilledRectangle (&r);
-					sprintf (buf, "%u %s", RecycleAmount, P6014_GAME_STRING (STATUS_STRING_BASE + 1)); // "RU"
+					sprintf (buf, "%u %s", RecycleAmount, GAME_STRING (STATUS_STRING_BASE + 1)); // "RU"
 					t.baseline.x = r.corner.x + (r.extent.width >> 1);
 					t.baseline.y = r.corner.y + (14 << RESOLUTION_FACTOR); // JMS_GFX
 					t.align = ALIGN_CENTER;
@@ -806,9 +806,9 @@ UninitEncounter (void)
 					SetContextForeGroundColor (BUILD_COLOR (MAKE_RGB15 (0x00, 0x00, 0x18), 0x50));
 					font_DrawText (&t);
 
-					str1 = P6014_GAME_STRING (ENCOUNTER_STRING_BASE + 6);
+					str1 = GAME_STRING (ENCOUNTER_STRING_BASE + 6);
 							// "Debris"
-					str2 = P6014_GAME_STRING (ENCOUNTER_STRING_BASE + 7);
+					str2 = GAME_STRING (ENCOUNTER_STRING_BASE + 7);
 							// "Scavenged"
 					
 					// JMS: Now we draw the clean metallic frame to erase the "Enemy ships destroyed"
