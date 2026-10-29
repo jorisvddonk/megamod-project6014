@@ -195,8 +195,8 @@ DoRestart (MENU_STATE *pMS)
 				if (resFactorWasChanged)
 				{
 					SetFlashRect (NULL, FALSE);
-					DoPopupWindow ((UNICODE *) p6014_game_string_or ("must restart",
-					MAINMENU_STRING_BASE + 35));
+					DoPopupWindow (GAME_STRING (MAINMENU_STRING_BASE + 35));
+					// "must restart"
 					// Got to restart -message
 					SetMenuSounds (MENU_SOUND_UP | MENU_SOUND_DOWN, MENU_SOUND_SELECT);	
 					SetTransitionSource (NULL);
@@ -211,8 +211,8 @@ DoRestart (MENU_STATE *pMS)
 				else if (!packsInstalled)
 				{
 					Flash_pause(pMS->flashContext);
-					DoPopupWindow ((UNICODE *) p6014_game_string_or ("Addon not found...",
-					MAINMENU_STRING_BASE + 36));
+					DoPopupWindow (GAME_STRING (MAINMENU_STRING_BASE + 36));
+					// "Addon not found..." (MegaMod's pack-missing text)
 					// Could not find graphics pack - message
 					SetMenuSounds (MENU_SOUND_UP | MENU_SOUND_DOWN, MENU_SOUND_SELECT);	
 					SetTransitionSource (NULL);
@@ -235,8 +235,8 @@ DoRestart (MENU_STATE *pMS)
 				if (resFactorWasChanged)
 				{
 					SetFlashRect (NULL, FALSE);
-					DoPopupWindow ((UNICODE *) p6014_game_string_or ("must restart",
-					MAINMENU_STRING_BASE + 35));
+					DoPopupWindow (GAME_STRING (MAINMENU_STRING_BASE + 35));
+					// "must restart"
 					// Got to restart -message
 					SetMenuSounds (MENU_SOUND_UP | MENU_SOUND_DOWN, MENU_SOUND_SELECT);	
 					SetTransitionSource (NULL);
@@ -251,8 +251,8 @@ DoRestart (MENU_STATE *pMS)
 				else if (!packsInstalled)
 				{
 					Flash_pause(pMS->flashContext);
-					DoPopupWindow ((UNICODE *) p6014_game_string_or ("Addon not found...",
-					MAINMENU_STRING_BASE + 36));
+					DoPopupWindow (GAME_STRING (MAINMENU_STRING_BASE + 36));
+					// "Addon not found..." (MegaMod's pack-missing text)
 					// Could not find graphics pack - message
 					SetMenuSounds (MENU_SOUND_UP | MENU_SOUND_DOWN, MENU_SOUND_SELECT);	
 					SetTransitionSource (NULL);
@@ -275,8 +275,8 @@ DoRestart (MENU_STATE *pMS)
 				if (resFactorWasChanged)
 				{
 					SetFlashRect (NULL, FALSE);
-					DoPopupWindow ((UNICODE *) p6014_game_string_or ("must restart",
-					MAINMENU_STRING_BASE + 35));
+					DoPopupWindow (GAME_STRING (MAINMENU_STRING_BASE + 35));
+					// "must restart"
 					// Got to restart -message
 					SetMenuSounds (MENU_SOUND_UP | MENU_SOUND_DOWN, MENU_SOUND_SELECT);	
 					SetTransitionSource (NULL);
@@ -291,8 +291,8 @@ DoRestart (MENU_STATE *pMS)
 				else if (!packsInstalled)
 				{
 					Flash_pause(pMS->flashContext);
-					DoPopupWindow ((UNICODE *) p6014_game_string_or ("Addon not found...",
-					MAINMENU_STRING_BASE + 36));
+					DoPopupWindow (GAME_STRING (MAINMENU_STRING_BASE + 36));
+					// "Addon not found..." (MegaMod's pack-missing text)
 					// Could not find graphics pack - message
 					SetMenuSounds (MENU_SOUND_UP | MENU_SOUND_DOWN, MENU_SOUND_SELECT);	
 					SetTransitionSource (NULL);
