@@ -103,6 +103,16 @@ def main():
     os.symlink(hd.resolve(), out / "addons" / hd.name)
     shutil.copy(mm / "version", out / "version")
 
+    # Screenshot hotkey: expose F2 in the menu key map (menu.key is loaded
+    # from the content root with the implicit "menu." prefix).
+    with zipfile.ZipFile(base) as z:
+        menu_keys = z.read("menu.key").decode("utf-8", "ignore")
+    menu_keys = re.sub(r"(?m)^screenshot\.\d+ = .*$",
+            "screenshot.1 = STRING:key F2", menu_keys)
+    if "screenshot.1" not in menu_keys:
+        menu_keys = menu_keys.rstrip() + "\nscreenshot.1 = STRING:key F2\n"
+    (out / "menu.key").write_text(menu_keys, encoding="utf-8")
+
     # Star names: p6014 reorders/renames the whole star list, so take its
     # names for the star-name block (first 132 entries) while keeping
     # MegaMod's string layout; later entries are unrelated UI/module strings.
