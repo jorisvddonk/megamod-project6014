@@ -159,6 +159,7 @@ enum
 
 extern LOCDATA *p6014_init_arilou_comm (void);
 extern LOCDATA *p6014_init_druuge_comm (void);
+extern LOCDATA *p6014_init_human_comm (void);
 extern LOCDATA *p6014_init_ilwrath_comm (void);
 extern LOCDATA *p6014_init_mycon_comm (void);
 extern LOCDATA *p6014_init_rebel_yehat_comm (void);

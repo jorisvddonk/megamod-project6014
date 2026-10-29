@@ -660,6 +660,8 @@ init_race (CONVERSATION comm_id)
 			break;
 		case DRUUGE_CONVERSATION:
 			return p6014_init_druuge_comm ();
+		case HUMAN_CONVERSATION:
+			return p6014_init_human_comm ();
 		case ILWRATH_CONVERSATION:
 			return p6014_init_ilwrath_comm ();
 		case MELNORME_CONVERSATION:
