@@ -294,6 +294,12 @@ typedef struct
 	// This can be later made to support also partially scavenged biodata.
 	BYTE  PartiallyScavengedList[NUM_SCAN_TYPES][32];
 
+	/* Project 6014 surface-scan cursor state (used by its generators and
+	 * scan/surface code; MegaMod keeps the cursor locally). */
+	POINT CurPt;
+	COUNT CurDensity;
+	COUNT CurType;
+
 	STRING DiscoveryString;
 	FONT LanderFont;
 	FRAME LanderFontEff;
