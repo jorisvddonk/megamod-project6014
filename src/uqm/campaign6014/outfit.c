@@ -318,6 +318,13 @@ DoInstallModule (MENU_STATE *pMS)
 		LockMutex (GraphicsLock);
 		SetContext (SpaceContext);
 
+#ifdef P6014_CAMPAIGN
+		P6014_LOG ("outfit: state %d -> %d (old_piece=%d new_piece=%d"
+				" moduleFrame=%p frames=%d)", (int) pMS->CurState,
+				(int) NewState, (int) old_slot_piece, (int) new_slot_piece,
+				(void *) pMS->ModuleFrame,
+				pMS->ModuleFrame ? (int) GetFrameCount (pMS->ModuleFrame) : -1);
+#endif
 		SetFlashRect (NULL, FALSE);
 
 		if (select)
