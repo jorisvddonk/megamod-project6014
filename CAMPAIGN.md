@@ -225,6 +225,15 @@ Still MegaMod-side in campaign builds (next work):
 - generators `genshocrash`, `genhint1`, `genhint2` (old planet API)
 - the ~150 p6014 story states and p6014 `InitProps` equivalent
 
+## Architecture: MegaMod UI leads
+
+The campaign keeps MegaMod's engine/UI architecture (sis, menus, outfit,
+flash subsystem) and takes p6014 only for campaign-layer code (starmap,
+story events, comms, encounters, hyper, generators, restart/intro). p6014's
+`sis.c` was staged but is **not** swapped: the explorer/status art is mapped
+through content ids instead (`ship.flagship.graphics.flagship.*` → p6014
+`Explorer-*.ani`, plus `graphics.flagshipstatus`).
+
 ## p6014 restart.c (enabled)
 
 `restart.c` is now p6014 code in campaign builds. Shims: p6014 version
