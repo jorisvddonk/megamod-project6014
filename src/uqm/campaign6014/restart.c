@@ -193,7 +193,8 @@ DoRestart (MENU_STATE *pMS)
 				if (resFactorWasChanged)
 				{
 					SetFlashRect (NULL, FALSE);
-					DoPopupWindow (GAME_STRING (MAINMENU_STRING_BASE + 35));
+					DoPopupWindow ((UNICODE *) p6014_game_string_or ("must restart",
+					MAINMENU_STRING_BASE + 35));
 					// Got to restart -message
 					SetMenuSounds (MENU_SOUND_UP | MENU_SOUND_DOWN, MENU_SOUND_SELECT);	
 					SetTransitionSource (NULL);
@@ -208,7 +209,8 @@ DoRestart (MENU_STATE *pMS)
 				else if (!packsInstalled)
 				{
 					Flash_pause(pMS->flashContext);
-					DoPopupWindow (GAME_STRING (MAINMENU_STRING_BASE + 35 + resolutionFactor));
+					DoPopupWindow ((UNICODE *) p6014_game_string_or ("Addon not found...",
+					MAINMENU_STRING_BASE + 36));
 					// Could not find graphics pack - message
 					SetMenuSounds (MENU_SOUND_UP | MENU_SOUND_DOWN, MENU_SOUND_SELECT);	
 					SetTransitionSource (NULL);
@@ -231,7 +233,8 @@ DoRestart (MENU_STATE *pMS)
 				if (resFactorWasChanged)
 				{
 					SetFlashRect (NULL, FALSE);
-					DoPopupWindow (GAME_STRING (MAINMENU_STRING_BASE + 35));
+					DoPopupWindow ((UNICODE *) p6014_game_string_or ("must restart",
+					MAINMENU_STRING_BASE + 35));
 					// Got to restart -message
 					SetMenuSounds (MENU_SOUND_UP | MENU_SOUND_DOWN, MENU_SOUND_SELECT);	
 					SetTransitionSource (NULL);
@@ -246,7 +249,8 @@ DoRestart (MENU_STATE *pMS)
 				else if (!packsInstalled)
 				{
 					Flash_pause(pMS->flashContext);
-					DoPopupWindow (GAME_STRING (MAINMENU_STRING_BASE + 35 + resolutionFactor));
+					DoPopupWindow ((UNICODE *) p6014_game_string_or ("Addon not found...",
+					MAINMENU_STRING_BASE + 36));
 					// Could not find graphics pack - message
 					SetMenuSounds (MENU_SOUND_UP | MENU_SOUND_DOWN, MENU_SOUND_SELECT);	
 					SetTransitionSource (NULL);
@@ -269,7 +273,8 @@ DoRestart (MENU_STATE *pMS)
 				if (resFactorWasChanged)
 				{
 					SetFlashRect (NULL, FALSE);
-					DoPopupWindow (GAME_STRING (MAINMENU_STRING_BASE + 35));
+					DoPopupWindow ((UNICODE *) p6014_game_string_or ("must restart",
+					MAINMENU_STRING_BASE + 35));
 					// Got to restart -message
 					SetMenuSounds (MENU_SOUND_UP | MENU_SOUND_DOWN, MENU_SOUND_SELECT);	
 					SetTransitionSource (NULL);
@@ -284,7 +289,8 @@ DoRestart (MENU_STATE *pMS)
 				else if (!packsInstalled)
 				{
 					Flash_pause(pMS->flashContext);
-					DoPopupWindow (GAME_STRING (MAINMENU_STRING_BASE + 35 + resolutionFactor));
+					DoPopupWindow ((UNICODE *) p6014_game_string_or ("Addon not found...",
+					MAINMENU_STRING_BASE + 36));
 					// Could not find graphics pack - message
 					SetMenuSounds (MENU_SOUND_UP | MENU_SOUND_DOWN, MENU_SOUND_SELECT);	
 					SetTransitionSource (NULL);
@@ -370,7 +376,8 @@ DoRestart (MENU_STATE *pMS)
 	else if (MouseButtonDown)
 	{
 		Flash_pause(pMS->flashContext);
-		DoPopupWindow (GAME_STRING (MAINMENU_STRING_BASE + 56));
+		DoPopupWindow ((UNICODE *) p6014_game_string_or ("mouse_err",
+				MAINMENU_STRING_BASE + 53));
 				// Mouse not supported message
 		SetMenuSounds (MENU_SOUND_UP | MENU_SOUND_DOWN, MENU_SOUND_SELECT);	
 		SetTransitionSource (NULL);

@@ -94,6 +94,8 @@ p6014_log (const char *fmt, ...)
 
 #include "../build.h"
 #include "../globdata.h"
+#include "../gamestr.h"
+#include "libs/strlib.h"
 #include "../starmap.h"
 #include "../planets/planets.h"
 #include "../sis.h"
@@ -401,4 +403,20 @@ GetAllianceName (UNICODE *buf, RESPONSE_REF name_1)
 		strcat (buf, GLOBAL_SIS (CommanderName));
 		strcat (buf, (UNICODE *)GetStringAddress (SetRelStringTableIndex (S, 1)));
 	}
+}
+
+const UNICODE *
+p6014_game_string (const char *name)
+{
+	STRING s = GetStringByName (GameStrings, name);
+
+	return s ? (const UNICODE *) GetStringAddress (s) : NULL;
+}
+
+const UNICODE *
+p6014_game_string_or (const char *name, COUNT fallback)
+{
+	const UNICODE *s = p6014_game_string (name);
+
+	return s ? s : GAME_STRING (fallback);
 }
