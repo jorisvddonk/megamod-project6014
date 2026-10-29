@@ -32,6 +32,18 @@ EXTRA_IDS = [
 # Loading them produces misplaced/overlapping panels, so keep MegaMod's
 # coherent HD art for the SIS frame and menus until sis.c is ported.
 P6014_HD_EXCLUDE = {
+    # Space/IP art: p6014's "hires4x" pack is only partly 4x (planets are
+    # 12px stamps), so using it on MegaMod's 4x canvas blanks the system view
+    # and breaks collision geometry. Keep MegaMod's HD space art.
+    "graphics.planets", "graphics.ambient", "graphics.nebulae",
+    "graphics.stars", "graphics.orbitbackground", "graphics.orbitenter",
+    "graphics.orbview", "graphics.truespacesun", "graphics.truespacesunblue",
+    "graphics.truespacesungreen", "graphics.truespacesunorange",
+    "graphics.truespacesunred", "graphics.truespacesunwhite",
+    "graphics.truespacesunyellow", "graphics.hyperstars", "graphics.hypersuns",
+    "graphics.hyperholes", "graphics.npcbubble", "graphics.orzspace",
+    "graphics.orzspaceportal", "graphics.segue_orzspaceportal",
+    "graphics.miscdata",
     "graphics.flagshipstatus",
     "ship.flagship.graphics.captain",
     "graphics.activity",
