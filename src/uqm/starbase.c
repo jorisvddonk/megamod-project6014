@@ -391,15 +391,28 @@ ExitStarBase:
 		{
 			FlushInput ();
 #ifdef P6014_CAMPAIGN
-			/* p6014: Procyon's base commander is the Chmmr. */
+			/* p6014: Procyon's commander is the Chmmr, Syreen has its own
+			 * base dialogue, and talking to the commander makes chasing
+			 * ships stand down. */
 			if (CurStarDescPtr && CurStarDescPtr->Index == CHMMR_DEFINED)
 			{
 				InitCommunication (CHMMR_CONVERSATION);
 				NotifyOthers (CHMMR_SHIP, IPNL_ALL_CLEAR);
 			}
+			else if (CurStarDescPtr
+					&& CurStarDescPtr->Index == SYREEN_DEFINED)
+			{
+				InitCommunication (SYREENBASE_CONVERSATION);
+				NotifyOthers (SYREEN_SHIP, IPNL_ALL_CLEAR);
+			}
 			else
-#endif
+			{
+				InitCommunication (COMMANDER_CONVERSATION);
+				NotifyOthers (HUMAN_SHIP, IPNL_ALL_CLEAR);
+			}
+#else
 			InitCommunication (COMMANDER_CONVERSATION);
+#endif
 			// XXX: InitCommunication() clears these flags, and we need them
 			//   This marks that we are in Starbase.
 			SET_GAME_STATE (GLOBAL_FLAGS_AND_DATA, (BYTE)~0);
