@@ -284,10 +284,42 @@ def main():
     # addons/p6014 pack that the campaign build loads LAST, so they override
     # both the MegaMod base index (uqm.rmp, inside the content zip) and the
     # mm-hd HD-pack indices.
+    # Fallback safety net: an override is only kept when p6014 actually ships
+    # a file for it (or MegaMod already has that path). Otherwise the id stays
+    # on MegaMod's definition, so a missing p6014 asset can never blank a
+    # screen or point at a non-existent file.
+    with zipfile.ZipFile(hd) as z:
+        hd_names = set(z.namelist())
+    file_types = {"GFXRES", "FONTRES", "MUSICRES", "SOUNDRES", "BINTAB",
+                  "STRTAB", "CONVERSATION", "SCRIPT", "COLORMAP"}
+
+    def resolvable(addr):
+        if ":" not in addr:
+            return True
+        typ, path = addr.split(":", 1)
+        if typ not in file_types:
+            return True
+        src = p6 / path
+        if src.exists():
+            if src.suffix == ".ani":
+                # an .ani without its first frame would draw nothing
+                try:
+                    frame = src.read_text().split()[0]
+                except (IndexError, OSError):
+                    return False
+                return (src.parent / frame).exists()
+            return True
+        return path in mm_files or path in hd_names
+
+    dropped = []
+
     base_ids = {}
     override_ids = {}
     for k, v in p6_rmp.items():
         if not needed(k):
+            continue
+        if not resolvable(v):
+            dropped.append(k)
             continue
         if k in SHIP_INDEX:
             addr = f"SHIP:{SHIP_INDEX[k]}"
@@ -416,9 +448,19 @@ def main():
         hd2.mkdir(parents=True, exist_ok=True)
         rmp = (p6hd / "hires4x.rmp").read_text()
         rmp = rmp.replace("addons/hires4x/", "addons/p6014-hd/")
-        rmp = "".join(
-            line for line in rmp.splitlines(True)
-            if line.split("=", 1)[0].strip() not in P6014_HD_EXCLUDE)
+        def hd_has(line):
+            key, _, value = line.partition("=")
+            if key.strip() in P6014_HD_EXCLUDE:
+                return False
+            if ":" not in value:
+                return True
+            path = value.split(":", 1)[1].strip()
+            if not path.startswith("addons/p6014-hd/"):
+                return True
+            src = p6hd / path[len("addons/p6014-hd/"):]
+            return src.exists()
+
+        rmp = "".join(line for line in rmp.splitlines(True) if hd_has(line))
         (hd2 / "p6014-hd.rmp").write_text(rmp)
         mm_hd_zip = hd
         mmod = {}
@@ -474,6 +516,10 @@ def main():
             if not dst.exists() and not dst.is_symlink():
                 os.symlink(entry.resolve(), dst)
 
+    if dropped:
+        print(f"fallback to MegaMod for {len(dropped)} unresolved ids: "
+              f"{', '.join(sorted(dropped)[:8])}"
+              f"{' ...' if len(dropped) > 8 else ''}")
     print(f"base ids: {len(entries)}, hd ids: {len(hd_entries)}")
     print(f"content assembled at {out}")
 
