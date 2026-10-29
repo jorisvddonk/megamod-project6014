@@ -11,6 +11,7 @@
 
 #include "../../types.h"
 #include "../races.h"
+#include "../commglue.h"
 
 #if defined(__cplusplus)
 extern "C" {
@@ -105,6 +106,9 @@ extern FRAME hyperspacesuns;
 extern COUNT ActivateStarShip (COUNT which_ship, SIZE state);
 extern void p6014_selftest (void);
 extern BOOLEAN p6014_init_starseed (void);
+extern void SetGameStateByName (const char *name, BYTE val);
+extern BYTE GetGameStateByName (const char *name);
+LOCDATA *p6014_init_chmmr_comm (void);
 
 /* Debug logging: append to $P6014_DEBUG_LOG or /tmp/p6014-debug.log. */
 void p6014_log (const char *fmt, ...);
