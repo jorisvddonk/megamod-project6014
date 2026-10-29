@@ -59,6 +59,10 @@ p6014_install_crash_handler (void)
 	p6014_crash_fd = open (path, O_WRONLY | O_APPEND | O_CREAT, 0644);
 	if (p6014_crash_fd < 0)
 		return;
+	if (write (p6014_crash_fd, "\n[p6014] ===== process start =====\n", 36) < 0)
+	{
+		/* ignore */
+	}
 	signal (SIGSEGV, p6014_crash_handler);
 	signal (SIGBUS, p6014_crash_handler);
 	signal (SIGILL, p6014_crash_handler);
