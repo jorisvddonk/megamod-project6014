@@ -1381,9 +1381,12 @@ HailAlien (void)
 
 	CommData.AlienFrame = CaptureDrawable (
 			LoadGraphic (CommData.AlienFrameRes));
+	P6014_LOG ("Comm: HailAlien frame=%p", (void *) CommData.AlienFrame);
 	CommData.AlienFont = LoadFont (CommData.AlienFontRes);
+	P6014_LOG ("Comm: HailAlien font=%p", (void *) CommData.AlienFont);
 	CommData.AlienColorMap = CaptureColorMap (
 			LoadColorMap (CommData.AlienColorMapRes));
+	P6014_LOG ("Comm: HailAlien cmap=%p", (void *) CommData.AlienColorMap);
 	if (CommData.AltRes.AlienSongRes)
 		SongRef = LoadMusic (CommData.AltRes.AlienSongRes);
 	if (SongRef)
@@ -1394,6 +1397,8 @@ HailAlien (void)
   if (CommData.ConversationPhrases == NULL) // could be initialized by conversation manager
 	  CommData.ConversationPhrases = CaptureStringTable (
 	  		LoadStringTable (CommData.ConversationPhrasesRes));
+	P6014_LOG ("Comm: HailAlien phrases=%p music=%p", (void *) CommData.ConversationPhrases,
+			(void *) CommData.AlienSong);
 
 		TFB_SeedRandom(tmpseed);
 	
@@ -1470,8 +1475,11 @@ HailAlien (void)
 
 
 	LastActivity |= CHECK_LOAD; /* prevent spurious input */
+	P6014_LOG ("Comm: HailAlien -> init_encounter_func");
 	(*CommData.init_encounter_func) ();
+	P6014_LOG ("Comm: HailAlien <- init_encounter_func");
 	DoInput (&ES, FALSE);
+	P6014_LOG ("Comm: HailAlien <- DoInput");
 	if (!(GLOBAL (CurrentActivity) & (CHECK_ABORT | CHECK_LOAD)))
 		(*CommData.post_encounter_func) ();
 	(*CommData.uninit_encounter_func) ();
