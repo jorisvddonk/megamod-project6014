@@ -695,45 +695,54 @@ TFB_SDL2_GammaCorrection (float gamma)
 BOOLEAN
 TFB_SDL_ScreenShot (const char *path)
 {
-	SDL_Surface *tmp = SDL_GetWindowSurface (window);
+	SDL_Surface *shot;
 	BOOLEAN successful = FALSE;
+	int width = 0, height = 0;
 
-	if (GfxFlags & TFB_GFXFLAGS_FULLSCREEN
-			|| GfxFlags & TFB_GFXFLAGS_EX_FULLSCREEN)
+	if (SDL_GetRendererOutputSize (renderer, &width, &height) != 0
+			|| width <= 0 || height <= 0)
 	{
-		float width, height;
-		width = (float)tmp->w / 320;
-		height = (float)tmp->h / 240;
-
-		if (width > height)
-			tmp->w = width * 320;
-		else if (height > width)
-			tmp->h = width * 240;
+		log_add (log_Error, "Screenshot: no renderer output: %s",
+				SDL_GetError ());
+		return FALSE;
 	}
 
-	tmp = SDL_CreateRGBSurfaceWithFormat (0, tmp->w, tmp->h, 32,
+	shot = SDL_CreateRGBSurfaceWithFormat (0, width, height, 32,
 			SDL_PIXELFORMAT_RGBA32);
-
-	SDL_LockSurface (tmp);
-	SDL_RenderReadPixels (renderer, NULL, tmp->format->format,
-		tmp->pixels, tmp->pitch);
-
-	if ((optScreenShots == 1 || optScreenShots == 3) && 
-			SDL_SavePNG (tmp, path) == 0)
+	if (!shot)
 	{
-		successful = TRUE;
+		log_add (log_Error, "Screenshot: could not create surface: %s",
+				SDL_GetError ());
+		return FALSE;
 	}
 
-	if (optScreenShots >= 2 && CopySurfaceToClipboard (tmp) == 0)
+	SDL_LockSurface (shot);
+	if (SDL_RenderReadPixels (renderer, NULL, shot->format->format,
+			shot->pixels, shot->pitch) != 0)
 	{
-		if (!successful)
-			successful = TRUE;
+		log_add (log_Error, "Screenshot: read pixels failed: %s",
+				SDL_GetError ());
 	}
 	else
-		log_add (log_Error, "Failed to copy PNG to clipboard\n");
+	{
+		if ((optScreenShots == 1 || optScreenShots == 3)
+				&& SDL_SavePNG (shot, path) == 0)
+			successful = TRUE;
+		else if (optScreenShots == 1 || optScreenShots == 3)
+			log_add (log_Error, "Screenshot: save failed: %s",
+					SDL_GetError ());
 
-	SDL_UnlockSurface (tmp);
-	SDL_FreeSurface (tmp);
+		if (optScreenShots >= 2)
+		{
+			if (CopySurfaceToClipboard (shot) == 0)
+				successful = TRUE;
+			else
+				log_add (log_Error, "Failed to copy PNG to clipboard\n");
+		}
+	}
+
+	SDL_UnlockSurface (shot);
+	SDL_FreeSurface (shot);
 
 	return successful;
 }

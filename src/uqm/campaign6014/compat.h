@@ -110,6 +110,8 @@ extern BOOLEAN p6014_init_starseed (void);
 void p6014_log (const char *fmt, ...);
 #define P6014_LOG(...) p6014_log (__VA_ARGS__)
 
+const char *p6014_res_string (const char *key);
+
 #if defined(__cplusplus)
 }
 #endif
