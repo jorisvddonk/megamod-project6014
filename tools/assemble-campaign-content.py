@@ -36,7 +36,7 @@ P6014_HD_EXCLUDE = {
     # 12px stamps), so using it on MegaMod's 4x canvas blanks the system view
     # and breaks collision geometry. Keep MegaMod's HD space art.
     "graphics.planets", "graphics.ambient", "graphics.nebulae",
-    "graphics.stars", "graphics.orbitbackground", "graphics.orbitenter",
+    "graphics.orbitbackground", "graphics.orbitenter",
     "graphics.orbview", "graphics.truespacesun", "graphics.truespacesunblue",
     "graphics.truespacesungreen", "graphics.truespacesunorange",
     "graphics.truespacesunred", "graphics.truespacesunwhite",
