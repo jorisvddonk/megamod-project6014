@@ -43,7 +43,8 @@ P6014_HD_EXCLUDE = {
     "graphics.truespacesunyellow", "graphics.hyperstars", "graphics.hypersuns",
     "graphics.hyperholes", "graphics.npcbubble", "graphics.orzspace",
     "graphics.orzspaceportal", "graphics.segue_orzspaceportal",
-    "graphics.miscdata",
+    "graphics.miscdata", "graphics.status", "graphics.outfit",
+    "graphics.segue",
     "graphics.flagshipstatus",
     "ship.flagship.graphics.captain",
     "graphics.activity",
@@ -257,6 +258,10 @@ def main():
     # The in-system nav icon comes from ship.flagship.icons; point it at the
     # Explorer too (p6014 keeps the Vindicator art there).
     p6_rmp["ship.flagship.icons"] = "GFXRES:base/ships/explorer/Explorer-icons.ani"
+    # p6014 numbers its ship codes differently (SHIP:30 = its flagship); in
+    # MegaMod's table the flagship is SHIP:26. Keeping p6014's value made the
+    # player fight in the wrong hull (Lurg/ISD art).
+    p6_rmp["ship.flagship.code"] = "SHIP:26"
 
     # --- base overlay ---
     def needed(key):
