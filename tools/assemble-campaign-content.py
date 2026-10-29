@@ -51,6 +51,35 @@ def parse_rmp(path):
     return d
 
 
+
+def parse_string_entries(text):
+    """Return [(value, value_line_index)] for each '#(...)' gamestring entry."""
+    lines = text.splitlines()
+    entries = []
+    i = 0
+    while i < len(lines):
+        if lines[i].startswith("#("):
+            j = i + 1
+            while j < len(lines) and (not lines[j].strip()
+                    or lines[j].lstrip().startswith("#")):
+                j += 1
+            if j < len(lines):
+                entries.append((lines[j], j))
+            i = j + 1
+        else:
+            i += 1
+    return entries
+
+
+def merge_star_names(mm_text, p6_text, count=502):
+    """Replace MegaMod's star-name values with p6014's (same ordering)."""
+    mm_entries = parse_string_entries(mm_text)
+    p6_entries = parse_string_entries(p6_text)
+    lines = mm_text.splitlines()
+    for (_, line_no), (value, _) in zip(mm_entries[:count], p6_entries[:count]):
+        lines[line_no] = value
+    return "\n".join(lines) + "\n"
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mm", required=True, help="MegaMod content dir (packages/, addons/)")
@@ -72,6 +101,15 @@ def main():
     hd = next(mm.glob("addons/mm-*-hd-content.uqm"))
     os.symlink(hd.resolve(), out / "addons" / hd.name)
     shutil.copy(mm / "version", out / "version")
+
+    # Star names: p6014 reorders/renames the whole star list, so take its
+    # names for the first 502 entries while keeping MegaMod's string layout.
+    with zipfile.ZipFile(base) as z:
+        mm_strings = z.read("base/gamestrings.txt").decode("utf-8")
+    p6_strings = (p6 / "base" / "gamestrings.txt").read_text(encoding="utf-8")
+    merged = merge_star_names(mm_strings, p6_strings)
+    (out / "base").mkdir(exist_ok=True)
+    (out / "base" / "gamestrings.txt").write_text(merged, encoding="utf-8")
 
     mm_rmp = {}
     with zipfile.ZipFile(base) as z:
