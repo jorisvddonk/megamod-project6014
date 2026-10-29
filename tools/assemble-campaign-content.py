@@ -491,6 +491,13 @@ def main():
                            "explorer_ip-mmod.ani", 52, 52)
 
         if mmod:
+            # drop the un-scaled definitions so the -mmod ones are unambiguous
+            lines = []
+            for line in (hd2 / "p6014-hd.rmp").read_text().splitlines(True):
+                if line.split("=", 1)[0].strip() in mmod:
+                    continue
+                lines.append(line)
+            (hd2 / "p6014-hd.rmp").write_text("".join(lines))
             with (hd2 / "p6014-hd.rmp").open("a") as fp:
                 fp.write("\n")
                 for k, v in mmod.items():
