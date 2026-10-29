@@ -9,15 +9,71 @@
 
 #include "compat.h"
 #include <stdarg.h>
+#if defined(__APPLE__) || defined(__linux__)
+#include <execinfo.h>
+#include <signal.h>
+#include <unistd.h>
+#include <fcntl.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 #include "libs/reslib.h"
 #include "uqm/lua/luastate.h"
 
+#if defined(__APPLE__) || defined(__linux__)
+static int p6014_crash_fd = -1;
+
+static void
+p6014_crash_handler (int sig)
+{
+	void *frames[64];
+	int n;
+	char buf[128];
+	int len;
+
+	n = backtrace (frames, 64);
+	len = snprintf (buf, sizeof buf, "\n[p6014] CRASH signal=%d\n", sig);
+	if (p6014_crash_fd >= 0 && write (p6014_crash_fd, buf, (size_t) len) < 0)
+	{
+		/* nothing else to do while crashing */
+	}
+	backtrace_symbols_fd (frames, n,
+			p6014_crash_fd >= 0 ? p6014_crash_fd : 2);
+	_exit (128 + sig);
+}
+
+static void
+p6014_install_crash_handler (void)
+{
+	static int installed = 0;
+	const char *path;
+
+	if (installed)
+		return;
+	installed = 1;
+	path = getenv ("P6014_DEBUG_LOG");
+	if (!path || !*path)
+		path = "/tmp/p6014-debug.log";
+	p6014_crash_fd = open (path, O_WRONLY | O_APPEND | O_CREAT, 0644);
+	if (p6014_crash_fd < 0)
+		return;
+	signal (SIGSEGV, p6014_crash_handler);
+	signal (SIGBUS, p6014_crash_handler);
+	signal (SIGILL, p6014_crash_handler);
+	signal (SIGABRT, p6014_crash_handler);
+}
+#else
+static void
+p6014_install_crash_handler (void)
+{
+}
+#endif
+
 void
 p6014_log (const char *fmt, ...)
 {
+	p6014_install_crash_handler ();
 	FILE *fp;
 	const char *path = getenv ("P6014_DEBUG_LOG");
 	va_list ap;
