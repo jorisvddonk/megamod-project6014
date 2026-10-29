@@ -235,6 +235,19 @@ def main():
             if f.is_file() and not (dstdir / f.name).exists():
                 os.symlink(f.resolve(), dstdir / f.name)
 
+    # p6014 keeps its own SIS sidebar art (green ARM/DEF panels) and its
+    # battle sprites in base/ships/flagship; link those files so the MegaMod
+    # package's Vindicator label art does not win through the resource index.
+    flag_root = p6 / "base" / "ships" / "flagship"
+    if flag_root.is_dir():
+        for f in flag_root.iterdir():
+            if f.is_file():
+                rel = f.relative_to(p6)
+                dst = out / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                if not dst.exists() and not dst.is_symlink():
+                    os.symlink(f.resolve(), dst)
+
     # p6014 cutscene resources (intro slides/text, ending, credits, spins) are
     # plain file overrides not declared in its uqm.rmp; link every file so the
     # campaign intro plays p6014's slides instead of MegaMod's.
