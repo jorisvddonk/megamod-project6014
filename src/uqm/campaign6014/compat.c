@@ -64,6 +64,12 @@ p6014_install_crash_handler (void)
 	signal (SIGILL, p6014_crash_handler);
 	signal (SIGABRT, p6014_crash_handler);
 }
+__attribute__((constructor))
+static void
+p6014_crash_handler_ctor (void)
+{
+	p6014_install_crash_handler ();
+}
 #else
 static void
 p6014_install_crash_handler (void)
@@ -408,7 +414,11 @@ GetAllianceName (UNICODE *buf, RESPONSE_REF name_1)
 const UNICODE *
 p6014_game_string (const char *name)
 {
-	STRING s = GetStringByName (GameStrings, name);
+	STRING s;
+
+	if (!GameStrings)
+		return NULL;
+	s = GetStringByName (GameStrings, name);
 
 	return s ? (const UNICODE *) GetStringAddress (s) : NULL;
 }

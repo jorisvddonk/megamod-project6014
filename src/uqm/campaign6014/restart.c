@@ -136,6 +136,8 @@ DrawRestartMenu (MENU_STATE *pMS, BYTE NewState, FRAME f, BOOLEAN cleanup)
 static BOOLEAN
 DoRestart (MENU_STATE *pMS)
 {
+	P6014_LOG ("restart: DoRestart state=%d init=%d", (int) pMS->CurState,
+			(int) pMS->Initialized);
 	static TimeCount LastInputTime;
 	static TimeCount InactTimeOut;
 	TimeCount TimeIn = GetTimeCounter ();
@@ -411,6 +413,7 @@ DoRestart (MENU_STATE *pMS)
 static BOOLEAN
 RestartMenu (MENU_STATE *pMS)
 {
+	P6014_LOG ("restart: RestartMenu");
 	TimeCount TimeOut;
 
 	ReinitQueue (&race_q[0]);
