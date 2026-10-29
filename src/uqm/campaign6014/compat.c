@@ -20,6 +20,7 @@
 #include <time.h>
 #include "libs/reslib.h"
 #include "uqm/lua/luastate.h"
+#include "libs/threadlib.h"
 
 #if defined(__APPLE__) || defined(__linux__)
 static int p6014_crash_fd = -1;
@@ -372,4 +373,15 @@ BYTE
 GetGameStateByName (const char *name)
 {
 	return (BYTE) getGameStateUint (name);
+}
+
+/* On-demand mutex backing p6014's GraphicsLock calls (see compat.h). */
+void *
+p6014_graphics_lock (void)
+{
+	static Mutex lock;
+
+	if (!lock)
+		lock = CreateMutex ("p6014 graphics lock", SYNC_CLASS_TOPLEVEL);
+	return lock;
 }

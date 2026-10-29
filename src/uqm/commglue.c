@@ -193,6 +193,42 @@ NPCPhrase_cb (int index, CallbackFunction cb)
 	if (index == 0)
 		return;
 
+#ifdef P6014_CAMPAIGN
+	if (index < 0)
+	{	// Project 6014 uses global pseudo-phrase indices for dynamic text.
+		char numbuf[64];
+
+		switch (index)
+		{
+			case GLOBAL_PLAYER_NAME:
+				SpliceTrack ("p6014-voice.ogg", GLOBAL_SIS (CommanderName), NULL, cb);
+				return;
+			case GLOBAL_SHIP_NAME:
+				SpliceTrack ("p6014-voice.ogg", GLOBAL_SIS (ShipName), NULL, cb);
+				return;
+			case GLOBAL_PLAYER_LOCATION:
+			{
+				SIZE dx, dy;
+				COUNT adx, ady;
+
+				dx = LOGX_TO_UNIVERSE (GLOBAL_SIS (log_x)) - 333;
+				adx = dx >= 0 ? dx : -dx;
+				dy = 9812 - LOGY_TO_UNIVERSE (GLOBAL_SIS (log_y));
+				ady = dy >= 0 ? dy : -ady;
+				snprintf (numbuf, sizeof numbuf, "%+04d.%01u,%+04d.%01u",
+						(SIZE)(dy / 10), (COUNT)(ady % 10),
+						(SIZE)(dx / 10), (COUNT)(adx % 10));
+				SpliceTrack ("p6014-voice.ogg", numbuf, NULL, cb);
+				return;
+			}
+			default:
+				// Alliance-name phrases and raw negative numbers are not
+				// used by the ported conversations yet; avoid an OOB lookup.
+				return;
+		}
+	}
+#endif
+
 	pStr = (UNICODE *)GetStringAddress (
 			SetAbsStringTableIndex (CommData.ConversationPhrases, index - 1));
 	pClip = GetStringSoundClip (
@@ -606,6 +642,46 @@ getSegue (void)
 LOCDATA*
 init_race (CONVERSATION comm_id)
 {
+#ifdef P6014_CAMPAIGN
+	switch (comm_id)
+	{	// Project 6014 rewrote these conversations; use its modules so the
+		// dialogue phrase indices match the campaign's text files.
+		case BLACKURQ_CONVERSATION:
+			return p6014_init_blackurq_comm ();
+		case CHMMR_CONVERSATION:
+			return p6014_init_chmmr_comm ();
+		case COMMANDER_CONVERSATION:
+			// TODO: p6014's starbase module needs the 6014 device enum;
+			// until then the base commander stays on MegaMod's module.
+			if (!GET_GAME_STATE (STARBASE_AVAILABLE))
+				return p6014_init_commander_comm ();
+			break;
+		case MELNORME_CONVERSATION:
+			return p6014_init_melnorme_comm ();
+		case ORZ_CONVERSATION:
+			return p6014_init_orz_comm ();
+		// TODO: p6014's pkunk conversation uses the conversation manager
+		// (conversation.c, needs glib); stays on MegaMod's module for now.
+		case SHOFIXTI_CONVERSATION:
+			return p6014_init_shofixti_comm ();
+		case SLYLANDRO_CONVERSATION:
+			return p6014_init_slyland_comm ();
+		case SLYLANDRO_HOME_CONVERSATION:
+			return p6014_init_slylandro_comm ();
+		case SPATHI_CONVERSATION:
+			if (GET_GAME_STATE (GLOBAL_FLAGS_AND_DATA) & (1 << 7))
+				return p6014_init_spahome_comm ();
+			break;
+		case SYREEN_CONVERSATION:
+			return p6014_init_syreen_comm ();
+		case VUX_CONVERSATION:
+			return p6014_init_vux_comm ();
+		case YEHAT_CONVERSATION:
+			return p6014_init_yehat_comm ();
+		default:
+			break;
+	}
+#endif
 	switch (comm_id)
 	{
 		case ANDROSYNTH_CONVERSATION:	// p6014
@@ -615,11 +691,7 @@ init_race (CONVERSATION comm_id)
 		case BLACKURQ_CONVERSATION:
 			return init_blackurq_comm ();
 		case CHMMR_CONVERSATION:
-#ifdef P6014_CAMPAIGN
-			return p6014_init_chmmr_comm ();
-#else
 			return init_chmmr_comm ();
-#endif
 		case COMMANDER_CONVERSATION:
 			if (!GET_GAME_STATE (STARBASE_AVAILABLE))
 				return init_commander_comm ();

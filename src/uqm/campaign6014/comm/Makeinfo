@@ -1,2 +1,3 @@
-uqm_CFILES="chmmrc.c"
-uqm_HFILES="resinst.h strings.h"
+# Project 6014 campaign comm modules, ported onto the MegaMod LOCDATA layout.
+# Deferred (need deeper ports): starbas (device enum), pkunk (conversation manager).
+uqm_SUBDIRS="blackur chmmr comandr melnorm orz shofixt slyhome slyland spahome spathi syreen vux yehat"
