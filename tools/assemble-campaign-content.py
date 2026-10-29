@@ -62,6 +62,56 @@ FORCE_IDS = {
 FORCE_IDS -= P6014_HD_EXCLUDE
 
 
+
+def _png_dims(path):
+    import struct
+    b = pathlib.Path(path).read_bytes()[:33]
+    return struct.unpack(">II", b[16:24])
+
+
+def _scale_png(src, dst, w, h):
+    import subprocess
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["sips", "-z", str(int(round(h))), str(int(round(w))),
+                    str(src), "--out", str(dst)],
+                   check=True, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL)
+
+
+def mmod_scale_ani(srcdir, srcani, mmzipname, mm_member, outdir, outname,
+                   mm_w, mm_h):
+    """Resize a p6014 HD animation to MegaMod's frame geometry.
+
+    MegaMod's SIS layout expects its own art dimensions/hotspots; p6014's HD
+    art is drawn at a different scale. Scale every frame to MegaMod's frame 0
+    size (preserving aspect via the given target w/h) and reuse MegaMod's
+    hotspot columns, writing '<name>-mmod.ani' + '-mmod' frame images.
+    """
+    import zipfile
+    with zipfile.ZipFile(mmzipname) as z:
+        mm_lines = [ln.split() for ln in
+                    z.read(mm_member).decode("utf-8", "ignore").splitlines()
+                    if ln.strip()]
+    src_lines = [ln.split() for ln in
+                 (pathlib.Path(srcdir) / srcani).read_text().splitlines()
+                 if ln.strip()]
+    outdir = pathlib.Path(outdir)
+    out_lines = []
+    for i, fields in enumerate(src_lines):
+        img = pathlib.Path(srcdir) / fields[0]
+        if not img.exists():
+            continue
+        w, h = _png_dims(img)
+        nw = w * mm_w / _png_dims(pathlib.Path(srcdir) / src_lines[0][0])[0]
+        nh = h * mm_h / _png_dims(pathlib.Path(srcdir) / src_lines[0][0])[1]
+        stem = pathlib.Path(outname).stem
+        newname = f"{stem}-{i:03d}.png"
+        _scale_png(img, outdir / newname, nw, nh)
+        mm_fields = mm_lines[min(i, len(mm_lines) - 1)]
+        out_lines.append(f"{newname} {' '.join(mm_fields[1:])}\n")
+    (outdir / outname).write_text("".join(out_lines))
+    return outname
+
 def parse_rmp(path):
     d = {}
     for line in open(path, encoding="utf-8", errors="ignore"):
@@ -322,6 +372,29 @@ def main():
             line for line in rmp.splitlines(True)
             if line.split("=", 1)[0].strip() not in P6014_HD_EXCLUDE)
         (hd2 / "p6014-hd.rmp").write_text(rmp)
+        mm_hd_zip = hd
+        mmod = {}
+        if mm_hd_zip.exists():
+            ui = hd2 / "ui"
+            ui.mkdir(parents=True, exist_ok=True)
+            mmod["graphics.flagshipstatus"] = (
+                "GFXRES:addons/p6014-hd/ui/flagshipstatus-mmod.ani")
+            mmod_scale_ani(p6hd / "ui", "flagshipstatus.ani", mm_hd_zip,
+                           "mm-hd/ui/flagshipstatus.ani", ui,
+                           "flagshipstatus-mmod.ani", 252, 548)
+            sh = hd2 / "ships" / "flagship"
+            sh.mkdir(parents=True, exist_ok=True)
+            mmod["ship.flagship.graphics.captain"] = (
+                "GFXRES:addons/p6014-hd/ships/flagship/flagship-cap-mmod.ani")
+            mmod_scale_ani(p6hd / "ships" / "flagship", "flagship-cap.ani",
+                           mm_hd_zip, "mm-hd/ships/flagship/flagship-cap.ani",
+                           sh, "flagship-cap-mmod.ani", 232, 128)
+        if mmod:
+            with (hd2 / "p6014-hd.rmp").open("a") as fp:
+                fp.write("\n")
+                for k, v in mmod.items():
+                    fp.write(f"{k} = {v}\n")
+
         for entry in p6hd.iterdir():
             if entry.name == "hires4x.rmp":
                 continue
