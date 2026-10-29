@@ -61,6 +61,14 @@ FORCE_IDS = {
 # laid out for p6014's SIS geometry, so keep MegaMod's art in every mode.
 FORCE_IDS -= P6014_HD_EXCLUDE
 
+# ...except the SIS panels, whose 1x art matches MegaMod's SD frame geometry
+# exactly (63x137 status column, 58x32 captain window). They are overridden in
+# SD, while HD uses the rescaled '-mmod' versions from the p6014-hd pack.
+P6014_SD_IDS = {
+    "graphics.flagshipstatus",
+    "ship.flagship.graphics.captain",
+}
+
 
 
 def _png_dims(path):
@@ -236,6 +244,8 @@ def main():
 
     # --- base overlay ---
     def needed(key):
+        if key in P6014_SD_IDS:
+            return True
         if key in P6014_HD_EXCLUDE:
             # MegaMod's sis.c/status.c own the SIS geometry; never override
             # the art those panels are drawn from.
@@ -303,7 +313,7 @@ def main():
     dirs_linked = set()
     for k, v in entries.items():
         path = v.split(":", 1)[1]
-        forced = k in FORCE_IDS
+        forced = k in FORCE_IDS or k in P6014_SD_IDS
         if not forced and (path in mm_files or path in mm_dirs):
             continue
         parts = path.split("/")
