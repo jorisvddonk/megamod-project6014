@@ -20,6 +20,8 @@
 
 // JMS_GFX 2011: Merged the resolution Factor stuff from UQM-HD.
 
+#include "campaign6014/compat.h"
+#include "starmap.h"
 #include "sis.h"
 
 #include "colors.h"
@@ -299,7 +301,7 @@ DrawSISMessageEx (const UNICODE *pStr, SIZE CurPos, SIZE ExPos, COUNT flags)
 	SetContextFont (TinyFont);
 
 	if (flags & DSME_CLEARFR)
-		SetFlashRect (NULL);
+		SetFlashRect (NULL, FALSE);
 
 	if (CurPos < 0 && ExPos < 0)
 	{	// normal state
@@ -393,7 +395,7 @@ DrawSISMessageEx (const UNICODE *pStr, SIZE CurPos, SIZE ExPos, COUNT flags)
 	{
 		r.corner.x = 0;
 		r.corner.y = 0;
-		SetFlashRect (&r);
+		SetFlashRect (&r, FALSE);
 	}
 
 	UnbatchGraphics ();
@@ -507,8 +509,9 @@ SetStatusMessageMode (StatMsgMode newMode)
 }
 
 void
-DrawCaptainsName (void)
+DrawCaptainsName (bool NewGame)
 {
+	(void)NewGame;
 	RECT r;
 	TEXT t;
 	CONTEXT OldContext;
@@ -541,8 +544,9 @@ DrawCaptainsName (void)
 }
 
 void
-DrawFlagshipName (BOOLEAN InStatusArea)
+DrawFlagshipName (BOOLEAN InStatusArea, bool NewGame)
 {
+	(void)NewGame;
 	RECT r;
 	TEXT t;
 	FONT OldFont;
@@ -1221,7 +1225,7 @@ DeltaSISGauges_resunitDelta (SIZE resunit_delta)
 }
 
 void
-DeltaSISGauges (SIZE crew_delta, SIZE fuel_delta, int resunit_delta)
+DeltaSISGauges (SIZE crew_delta, SDWORD fuel_delta, int resunit_delta)
 {
 	CONTEXT OldContext;
 
@@ -1262,8 +1266,8 @@ DeltaSISGauges (SIZE crew_delta, SIZE fuel_delta, int resunit_delta)
 
 	if (crew_delta == UNDEFINED_DELTA)
 	{
-		DrawFlagshipName (TRUE);
-		DrawCaptainsName ();
+		DrawFlagshipName (TRUE, false);
+		DrawCaptainsName (false);
 		DrawLanders ();
 		DrawStorageBays (FALSE);
 	}
@@ -1938,105 +1942,86 @@ flash_rect_func (void *data)
 	return 0;
 }
 
+
+
+
+/* MegaMod helper used by confirm.c; p6014 has no flash-pause state. */
 void
-SetFlashRect (RECT *pRect)
+ContinueFlash (void)
 {
-	RECT clip_r = {{0, 0}, {0, 0}};
-	RECT temp_r, flash_rect1, old_r;
-	CONTEXT OldContext;
-	int create_flash = 0;
-
-	if (!flash_mutex)
-		flash_mutex = CreateMutex ("FlashRect Lock",
-				SYNC_CLASS_TOPLEVEL | SYNC_CLASS_VIDEO);
-
-	old_r = flash_rect;
-	flash_rect1 = flash_rect;
-		
-	if (pRect != SFR_MENU_3DO && pRect != SFR_MENU_ANY)
-	{
-		GetContextClipRect (&clip_r);
-		OldContext = SetContext (ScreenContext);
-	}
-	else
-	{
-		//Don't flash when using the PC menu
- 		if (optWhichMenu == OPT_PC && pRect != SFR_MENU_ANY)
- 		{
- 			OldContext = SetContext (ScreenContext);
- 			pRect = 0;
- 		}
- 		else
- 		{
- 			OldContext = SetContext (StatusContext);
- 			GetContextClipRect (&clip_r);
- 			pRect = &temp_r;
- 			temp_r.corner.x = RADAR_X - clip_r.corner.x;
- 			temp_r.corner.y = RADAR_Y - clip_r.corner.y;
- 			temp_r.extent.width = RADAR_WIDTH;
- 			temp_r.extent.height = RADAR_HEIGHT;
- 			SetContext (ScreenContext);
-		}
-	}
-
-	if (pRect == 0 || pRect->extent.width == 0)
-	{
-		// End the flashing.
-		flash_rect1.extent.width = 0;
-		if (flash_task)
-		{
-			ConcludeTask (flash_task);
-		}
-	}
-	else
-	{
-		flash_rect1 = *pRect;
-		flash_rect1.corner.x += clip_r.corner.x;
-		flash_rect1.corner.y += clip_r.corner.y;
-		create_flash = 1;
-	}
-	
-	LockMutex (flash_mutex);
-	flash_rect = flash_rect1;
-
-	if (old_r.extent.width && !rectsEqual (old_r, flash_rect))
-	{
-		// We had a flash rectangle, and now a different one is set.
-		if (flash_screen_frame)
-		{
-			// The screen contents may have changed; we grab a new copy.
-			STAMP old_s;
-			old_s.origin.x = old_r.corner.x;
-			old_s.origin.y = old_r.corner.y;
-			old_s.frame = flash_screen_frame;
-			DrawStamp (&old_s);
-			DestroyDrawable (ReleaseDrawable (flash_screen_frame));
-			flash_screen_frame = 0;
-		}
-		else
-			log_add (log_Debug, "Couldn't locate flash_screen_rect");
-	}
-	
-	if (flash_rect.extent.width)
-	{
-		// A new flash rectangle is set.
-		// Copy the original contents of the rectangle from the screen.
-		if (flash_screen_frame)
-			DestroyDrawable (ReleaseDrawable (flash_screen_frame));
-		flash_screen_frame =
-				CaptureDrawable (LoadDisplayPixmap (&flash_rect, (FRAME)0));
-	}
-	flash_changed = 1;
-	UnlockMutex (flash_mutex);
-	// we create the thread after the LoadDisplayPixmap()
-	// so there is no race between the FlushGraphics in flash_task
-	// and the Enqueue in LoadDisplayPixmap()
-	if (create_flash && flash_task == 0)
-	{
-		flash_task = AssignTask (flash_rect_func, 2048,
-				"flash rectangle");
-	}
-
-	SetContext (OldContext);
 }
 
+
+/* MegaMod outfit helper (fuel-tank gauge); no-op stub for the campaign UI. */
+void
+DrawFuelInFTanks (BOOLEAN isOutfit)
+{
+	(void)isOutfit;
+}
+
+
+void
+DrawSaveInfo (SIS_STATE SisState)
+{
+	UNICODE buf[100];
+	UNICODE TempDiff[11];
+	UNICODE TempExt[12] = "";
+	UNICODE TempNom[10] = "";
+	UNICODE TempVer[SIS_NAME_SIZE] = "";
+
+	if (SisState.SaveVersion > 0)
+	{
+		utf8StringCopy (TempVer, sizeof (TempVer),
+				GAME_STRING (SAVEGAME_STRING_BASE + 4
+					+ SisState.SaveVersion));
+	}
+
+	DrawSISMessage (TempVer);
+	DrawSISTitle ("");
+
+	if (SisState.Seed)
+	{
+		if (SisState.Nomad)
+		{
+			snprintf (TempNom, sizeof (TempNom), "%s%s",
+					GAME_STRING (MAINMENU_STRING_BASE + 60),
+					SisState.Nomad == 2 ? "+" :
+					SisState.Nomad == 1 ? "-" : "");
+		}
+
+		if (SisState.Extended)
+		{
+			utf8StringCopy (TempExt, sizeof (TempExt),
+					GAME_STRING (MAINMENU_STRING_BASE + 59));
+		}
+
+		utf8StringCopy (TempDiff, sizeof (TempDiff),
+				GAME_STRING (MAINMENU_STRING_BASE + 56
+					+ SisState.Difficulty));
+
+		snprintf (buf, sizeof buf, "%s %s%s%s",
+				GAME_STRING (MAINMENU_STRING_BASE + 55), // Difficulty:
+				TempDiff, TempExt, TempNom);
+		DrawSISMessage (buf);
+
+		snprintf (buf, sizeof buf, "%u", SisState.Seed);
+		DrawSISTitle (buf);
+	}
+}
+
+
+void
+DumpAdditionalRect (void)
+{	// Dump all additional rects
+	COUNT i;
+
+	for (i = count_r; i > 0; i--)
+	{
+		if (flashContext[i] != NULL)
+		{
+			Flash_terminate (flashContext[i]);
+			flashContext[i] = NULL;
+		}
+	}
+	count_r = NUM_RECTS;
+}
