@@ -502,6 +502,8 @@ def main():
         # renders into. Only the Explorer itself stays p6014 art.
         HD_KEEP_EXTRA = {"graphics.flagship", "graphics.flagshipstatus",
                          "graphics.blueprints", "graphics.shipyard",
+                         "graphics.starbase", "graphics.starbase_gaia",
+                         "graphics.starbase_procyon",
                          "ship.flagship.graphics.captain"}
 
         def hd_has(line):
