@@ -271,6 +271,9 @@ while (--ac > 0)
 		extern const PlanetFrame planet_array[];
 		COUNT i;
 
+		extern void luaUqm_initState (void);
+
+		luaUqm_initState ();
 		for (i = 0; i < NUM_SOLAR_SYSTEMS; ++i)
 			star_array[i] = starmap_array[i];
 		Elements = element_array;

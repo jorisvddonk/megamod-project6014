@@ -9,6 +9,7 @@
  */
 
 #include "campaign6014/compat.h"
+#include "campaign6014/p6014_gen_compat.h"
 
 #include "uqm/planets/planets.h"
 #include "uqm/planets/generate.h"
@@ -114,12 +115,17 @@ p6014_dump_all_systems (void)
 
 		memset (&state, 0, sizeof state);
 		pSolarSysState = &state;
+		if (SysGenRNG == NULL)
+			SysGenRNG = RandomContext_New ();
 		CurStarDescPtr = &star_array[i];
 		state.genFuncs = getGenerateFunctions (CurStarDescPtr->Index);
 		if (!state.genFuncs)
 			continue;
 
 		state.SunDesc[0].data_index = STAR_TYPE (CurStarDescPtr->Type);
+		/* the SIS position selects the mineral/life regions */
+		GLOBAL_SIS (log_x) = UNIVERSE_TO_LOGX (CurStarDescPtr->star_pt.x);
+		GLOBAL_SIS (log_y) = UNIVERSE_TO_LOGY (CurStarDescPtr->star_pt.y);
 
 		old_seed = TFB_SeedRandom (MAKE_DWORD (
 				CurStarDescPtr->star_pt.x - 5000,
@@ -132,6 +138,8 @@ p6014_dump_all_systems (void)
 				(unsigned) MAKE_DWORD (CurStarDescPtr->star_pt.x - 5000,
 						CurStarDescPtr->star_pt.y - 6000),
 				(int) state.SunDesc[0].NumPlanets);
+		printf ("\n");
+		fflush (stdout);
 		for (j = 0, planet = &state.PlanetDesc[0];
 				j < state.SunDesc[0].NumPlanets; ++j, ++planet)
 			printf (" [%d:%d r%d m%d s%08x]", (int) j,
@@ -139,8 +147,61 @@ p6014_dump_all_systems (void)
 					(int) (planet->radius >> 6),
 					(int) planet->NumPlanets,
 					(unsigned) planet->rand_seed);
-		printf ("\n");
-		fflush (stdout);
+		for (j = 0, planet = &state.PlanetDesc[0];
+				j < state.SunDesc[0].NumPlanets; ++j, ++planet)
+		{	// surface content: scan-seed chain + every generated node
+			DWORD s0, s1, s2;
+			COUNT bio, min, k;
+
+			planet->pPrevDesc = &state.SunDesc[0];
+			if ((planet->data_index & ~PLANET_SHIELDED)
+					>= NUMBER_OF_PLANET_TYPES)
+			{
+				printf ("nodes: star=%d p=%d special=%d\n", (int) i,
+						(int) j, (int) planet->data_index);
+				fflush (stdout);
+				continue;
+			}
+
+			s0 = DoPlanetaryAnalysis (&state.SysInfo, planet);
+			state.SysInfo.PlanetInfo.ScanSeed[BIOLOGICAL_SCAN] = s0;
+			k = (COUNT) ~0;
+			s1 = p6014_generate_life_forms (&state.SysInfo, &k);
+			bio = k;
+			state.SysInfo.PlanetInfo.ScanSeed[MINERAL_SCAN] = s1;
+			k = (COUNT) ~0;
+			s2 = p6014_generate_mineral_deposits (&state.SysInfo, &k);
+			min = k;
+			state.SysInfo.PlanetInfo.ScanSeed[ENERGY_SCAN] = s2;
+
+			printf ("nodes: star=%d p=%d res=%d map=%dx%d bio=%d min=%d"
+					" seeds=%08x,%08x,%08x"
+					" life=%d", (int) i, (int) j, (int) RESOLUTION_FACTOR,
+					(int) MAP_WIDTH, (int) MAP_HEIGHT,
+					(int) bio, (int) min,
+					(unsigned) s0, (unsigned) s1, (unsigned) s2,
+					(int) state.SysInfo.PlanetInfo.LifeChance);
+			for (k = 0; k < min; ++k)
+			{
+				NODE_INFO info;
+
+				(*state.genFuncs->generateMinerals) (&state, planet, k,
+						&info);
+				printf (" m[%d:%d,%d,%d]", (int) k, (int) info.loc_pt.x,
+						(int) info.loc_pt.y, (int) info.density << 16
+						| (int) (info.type & 0xffff));
+			}
+			for (k = 0; k < bio; ++k)
+			{
+				NODE_INFO info;
+
+				(*state.genFuncs->generateLife) (&state, planet, k, &info);
+				printf (" b[%d:%d,%d,%d]", (int) k, (int) info.loc_pt.x,
+						(int) info.loc_pt.y, (int) info.type);
+			}
+			printf ("\n");
+			fflush (stdout);
+		}
 	}
 }
 #endif /* P6014_CAMPAIGN */

@@ -26,6 +26,9 @@
 #include "../../state.h"
 #include "../../sounds.h"
 #include "libs/mathlib.h"
+#ifdef P6014_CAMPAIGN
+#include "campaign6014/p6014_gen_compat.h"
+#endif
 
 
 static void check_yehat_rebellion (void);
@@ -126,11 +129,48 @@ GenerateDefault_generateName (const SOLARSYS_STATE *solarSys,
 	COUNT i = planetIndex (solarSys, world);
 	utf8StringCopy (GLOBAL_SIS (PlanetName), sizeof (GLOBAL_SIS (PlanetName)),
 			GAME_STRING (PLANET_NUMBER_BASE + (9 + 7) + i));
+#ifdef P6014_CAMPAIGN
+	// p6014: systems without planets (e.g. the Orz space portal) have no
+	// world to take the battle planet from.
+	if (pSolarSysState->SunDesc[0].NumPlanets != 0)
+		SET_GAME_STATE (BATTLE_PLANET, world->data_index);
+	else
+		SET_GAME_STATE (BATTLE_PLANET, solarSys->PlanetDesc[0].data_index);
+#else
 	SET_GAME_STATE (BATTLE_PLANET, world->data_index);
+#endif
 
 	return true;
 }
 
+#ifdef P6014_CAMPAIGN
+bool
+GenerateDefault_generateOrbital (SOLARSYS_STATE *solarSys, PLANET_DESC *world)
+{
+	/* p6014's default orbital pass: the scan seeds come from its own
+	 * RNG chain, not from MegaMod's RandomContext. */
+	COUNT i;
+	DWORD rand_val;
+	SYSTEM_INFO *sysInfo;
+
+	sysInfo = &solarSys->SysInfo;
+
+	rand_val = DoPlanetaryAnalysis (sysInfo, world);
+
+	sysInfo->PlanetInfo.ScanSeed[BIOLOGICAL_SCAN] = rand_val;
+	i = (COUNT) ~0;
+	rand_val = p6014_generate_life_forms (sysInfo, &i);
+
+	sysInfo->PlanetInfo.ScanSeed[MINERAL_SCAN] = rand_val;
+	i = (COUNT) ~0;
+	p6014_generate_mineral_deposits (sysInfo, &i);
+
+	sysInfo->PlanetInfo.ScanSeed[ENERGY_SCAN] = rand_val;
+	LoadPlanet (NULL);
+
+	return true;
+}
+#else
 bool
 GenerateDefault_generateOrbital (SOLARSYS_STATE *solarSys, PLANET_DESC *world)
 {
@@ -168,7 +208,11 @@ GenerateDefault_generateOrbital (SOLARSYS_STATE *solarSys, PLANET_DESC *world)
 
 	return true;
 }
+#endif /* P6014_CAMPAIGN */
 
+#ifndef P6014_CAMPAIGN
+// Campaign builds define these in campaign6014/p6014_gen_compat.c on top of
+// p6014's own surface-node algorithms.
 COUNT
 GenerateDefault_generateMinerals (const SOLARSYS_STATE *solarSys,
 		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info)
@@ -176,6 +220,7 @@ GenerateDefault_generateMinerals (const SOLARSYS_STATE *solarSys,
 	return GenerateMineralDeposits (&solarSys->SysInfo, whichNode, info);
 	(void) world;
 }
+#endif
 
 bool
 GenerateDefault_pickupMinerals (SOLARSYS_STATE *solarSys, PLANET_DESC *world,
@@ -188,6 +233,7 @@ GenerateDefault_pickupMinerals (SOLARSYS_STATE *solarSys, PLANET_DESC *world,
 	return true;
 }
 
+#ifndef P6014_CAMPAIGN
 COUNT
 GenerateDefault_generateEnergy (const SOLARSYS_STATE *solarSys,
 		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info)
@@ -198,6 +244,7 @@ GenerateDefault_generateEnergy (const SOLARSYS_STATE *solarSys,
 	(void) info;
 	return 0;
 }
+#endif
 
 bool
 GenerateDefault_pickupEnergy (SOLARSYS_STATE *solarSys, PLANET_DESC *world,
@@ -212,6 +259,7 @@ GenerateDefault_pickupEnergy (SOLARSYS_STATE *solarSys, PLANET_DESC *world,
 	return false;
 }
 
+#ifndef P6014_CAMPAIGN
 COUNT
 GenerateDefault_generateLife (const SOLARSYS_STATE *solarSys,
 		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info)
@@ -219,6 +267,7 @@ GenerateDefault_generateLife (const SOLARSYS_STATE *solarSys,
 	return GenerateLifeForms (&solarSys->SysInfo, whichNode, info);
 	(void) world;
 }
+#endif
 
 bool
 GenerateDefault_pickupLife (SOLARSYS_STATE *solarSys, PLANET_DESC *world,

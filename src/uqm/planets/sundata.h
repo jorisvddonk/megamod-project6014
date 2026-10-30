@@ -66,8 +66,15 @@ extern COUNT GeneratePresetLife (const SYSTEM_INFO *,
 
 #define MAX_ELEMENT_DENSITY ((MAX_ELEMENT_UNITS * SUPERGIANT_ELEMENT_DENSITY) << 1)
 
+#ifdef P6014_CAMPAIGN
+/* p6014's version seeds the shared RNG and returns the post-analysis state,
+ * which its generators chain into the planet's scan seeds. */
+extern DWORD DoPlanetaryAnalysis (SYSTEM_INFO *SysInfoPtr,
+		PLANET_DESC *pPlanetDesc);
+#else
 extern void DoPlanetaryAnalysis (SYSTEM_INFO *SysInfoPtr,
 		PLANET_DESC *pPlanetDesc);
+#endif
 
 #if defined(__cplusplus)
 }

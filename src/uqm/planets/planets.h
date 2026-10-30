@@ -40,14 +40,27 @@ enum PlanetScanTypes
 
 #define SC2_MAP_WIDTH 210
 #define SC2_MAP_HEIGHT 67
+#ifdef P6014_CAMPAIGN
+/* p6014's planet-surface map is SIS_SCREEN_WIDTH wide (242 at 1x); MegaMod's
+ * classic map is one pixel wider, which shifts every generated surface node
+ * that wraps around the map edge. */
+#define UQM_MAP_WIDTH 242
+#else
 #define UQM_MAP_WIDTH 243
+#endif
 #define UQM_MAP_HEIGHT 75
 #define ORIGINAL_MAP_WIDTH \
 		(optPlanetTexture ? UQM_MAP_WIDTH-1 : SC2_MAP_WIDTH)
 #define ORIGINAL_MAP_HEIGHT \
 		(optPlanetTexture ? UQM_MAP_HEIGHT : SC2_MAP_HEIGHT)
 #define MAP_WIDTH RES_SCALE (UQM_MAP_WIDTH)
+#ifdef P6014_CAMPAIGN
+/* p6014's planet surfaces are UQM_MAP_HEIGHT tall (75 at 1x); SC2_MAP_HEIGHT
+ * (67) is the classic SC2 value and shifts every surface node. */
+#define MAP_HEIGHT RES_SCALE (UQM_MAP_HEIGHT)
+#else
 #define MAP_HEIGHT RES_SCALE (SC2_MAP_HEIGHT)
+#endif
 #define SCALED_MAP_WIDTH RES_SCALE \
 		(((is3DO (optSuperPC) ? UQM_MAP_WIDTH \
 		: SC2_MAP_WIDTH)) - SAFE_NUM (33))
@@ -317,6 +330,11 @@ struct solarsys_state
 	BYTE turn_wait;
 	BYTE thrust_counter;
 	BYTE max_ship_speed;
+#ifdef P6014_CAMPAIGN
+	COUNT CurNode;
+			// p6014's scan cursor: (COUNT)~0 asks a node generator for the
+			// node count, otherwise it is the node index being requested.
+#endif
 
 	STRING XlatRef;
 	const void *XlatPtr;

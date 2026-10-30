@@ -315,7 +315,13 @@ enum
 	SUPER_DENSITY
 };
 
+#ifdef P6014_CAMPAIGN
+/* Project 6014 computes these inline, drawing from the shared RNG. */
+#define CalcGravity(d,r) (UWORD)((DWORD)(d) * (r) / 100)
+#define CalcFromBase(b,v) ((UWORD)(b) + ((UWORD)TFB_Random () % (v)))
+#else
 extern UWORD CalcGravity (const PLANET_INFO*);
+#endif
 
 #define EARTH_ATMOSPHERE 50
 

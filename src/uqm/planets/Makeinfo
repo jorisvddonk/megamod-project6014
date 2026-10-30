@@ -9,3 +9,8 @@ uqm_HFILES="elemdata.h generate.h lander.h lifeform.h plandata.h planets.h
 if [ "$uqm_P6014_CAMPAIGN" = "1" ]; then
 	uqm_CFILES=$(echo " $uqm_CFILES " | sed 's/[[:space:]]orbits\.c//g')
 fi
+
+# Campaign builds use campaign6014/calc.c (p6014's planet analysis).
+if [ "$uqm_P6014_CAMPAIGN" = "1" ]; then
+	uqm_CFILES=$(echo " $uqm_CFILES " | sed -e 's/[[:space:]]calc\.c//g')
+fi
