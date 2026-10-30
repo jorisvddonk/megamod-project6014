@@ -10,7 +10,9 @@ Usage:
   tools/assemble-campaign-content.py --mm ~/projects/megamod-content \
       --p6014 ~/projects/project6014/sc2/content --out /tmp/p6014-content
 """
-import argparse, os, pathlib, re, shutil, zipfile
+import argparse, os, pathlib, re, shutil, subprocess, zipfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 SHIPS = ["baul", "foonfoon", "isd", "lurg", "slykohr", "transport"]
 COMMS = ["androsynth", "chmmr", "human", "lurg", "transport", "shofixticolony",
@@ -551,6 +553,38 @@ def main():
             mmod_scale_ani(p6 / "base" / "ui", "shipyard.ani", mm_hd_zip,
                            "mm-hd/ui/shipyard/shipyard.ani", ui,
                            "shipyard-mmod.ani", 980, 622)
+            # The starbase menu buttons are painted into the art, and p6014's
+            # are sized for its smaller label font - at MegaMod's 4x label
+            # metrics they overflow. Keep p6014's scenery (Procyon's blue
+            # planet, not the red slave-shield backdrop) but paste MegaMod's
+            # four buttons over its own.
+            if mm_hd_zip.exists():
+                with zipfile.ZipFile(mm_hd_zip) as z:
+                    mm_base_png = ui / "mm-starbase-buttons-src.png"
+                    mm_base_png.write_bytes(z.read("mm-hd/ui/starbase-000.png"))
+                button_rects = []
+                for row_top in (504, 580, 656, 732):
+                    button_rects += [12, row_top, 547, row_top + 55]
+                for name, src_png in (("starbase", "starbase-000.png"),
+                                      ("starbase_procyon", "starbase.0b.png"),
+                                      ("starbase_gaia", "starbase.0c.png")):
+                    src = p6hd / "ui" / src_png
+                    if not src.exists():
+                        continue
+                    out_png = ui / src_png.replace(".png", "-mmod.png")
+                    subprocess.run(
+                        ["swift", str(ROOT / "tools" / "compose-rects.swift"),
+                         str(src), str(mm_base_png), str(out_png)]
+                        + [str(n) for n in button_rects],
+                        check=True)
+                    ani = ui / (name + "-mmod.ani")
+                    ani.write_text(
+                        f"{out_png.name} -1 70 0 0\n"
+                        "starbase.fake.png -2 0 -1280 -960\n")
+                    mmod["graphics." + name] = (
+                        "GFXRES:addons/p6014-hd/ui/" + ani.name)
+                mm_base_png.unlink()
+
             sh = hd2 / "ships" / "flagship"
             sh.mkdir(parents=True, exist_ok=True)
             mmod["ship.flagship.graphics.captain"] = (
@@ -577,7 +611,6 @@ def main():
             "graphics.status", "graphics.activity", "graphics.playmenu",
             "graphics.meleemenu", "graphics.modulesmenu", "graphics.outfit",
             "graphics.outfitmodules", "graphics.flagshipskeleton",
-            "graphics.starbase",
         )
         if mm_hd_zip.exists():
             with zipfile.ZipFile(mm_hd_zip) as z:
@@ -587,13 +620,6 @@ def main():
                 for key in HD_MM_UI_IDS:
                     if key in mm_ui:
                         fp.write(f"{key} = {mm_ui[key]}\n")
-                # p6014's starbase art has its menu boxes sized for its own
-                # smaller label font; at MegaMod's 4x text they overflow. The
-                # starbase screens use MegaMod's HD art instead.
-                for key in ("graphics.starbase_procyon",
-                            "graphics.starbase_gaia"):
-                    if "graphics.starbase" in mm_ui:
-                        fp.write(f"{key} = {mm_ui['graphics.starbase']}\n")
 
         # The HD pack's ship.* entries come from p6014's own rmp, where
         # ship.flagship is the old Vindicator hull. Point the player ship at
