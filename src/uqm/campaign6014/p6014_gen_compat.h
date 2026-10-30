@@ -23,6 +23,7 @@
 #include "uqm/planets/planets.h"
 #include "uqm/planets/plandata.h"
 #include "uqm/planets/sundata.h"
+#include "uqm/planets/generate.h"
 
 #if defined(__cplusplus)
 extern "C" {
@@ -31,11 +32,19 @@ extern "C" {
 /* p6014's generators call this with the Vela factory string table. */
 #define VELA_FACTORY_STRTAB "text.velafactory"
 
+typedef bool (*p6014_node_function) (SOLARSYS_STATE *solarSys,
+		PLANET_DESC *world, COUNT *whichNode);
+
 DWORD p6014_planetary_analysis (SYSTEM_INFO *sysInfo, PLANET_DESC *world);
 DWORD p6014_generate_life_forms (SYSTEM_INFO *sysInfo, COUNT *whichNode);
 DWORD p6014_generate_mineral_deposits (SYSTEM_INFO *sysInfo,
 		COUNT *whichNode);
 UWORD p6014_calc_gravity (COUNT density, COUNT radius);
+
+/* Bridges p6014's node protocol to MegaMod's scanner. */
+COUNT p6014_node_fill (const SOLARSYS_STATE *solarSys,
+		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info,
+		p6014_node_function nodeFunction);
 
 #if defined(__cplusplus)
 }

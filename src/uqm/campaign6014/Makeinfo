@@ -1,4 +1,4 @@
 # Project 6014 campaign-specific sources (P6014_CAMPAIGN builds only).
 uqm_SUBDIRS="generate comm"
-uqm_CFILES="compat.c p6014_gen_compat.c solsys_default.c orbits.c control.c border.c sis_mm_compat.c sis.c status.c outfit.c shipyard.c conversation.c glib_compat.c triangul.c grpinfo.c gendef.c plandata.c comm.c encount.c gameev.c hyper.c intro.c restart.c credits.c galaxy.c"
+uqm_CFILES="compat.c calc.c p6014_gen_compat.c solsys_default.c orbits.c control.c border.c sis_mm_compat.c sis.c status.c outfit.c shipyard.c conversation.c glib_compat.c triangul.c grpinfo.c gendef.c plandata.c comm.c encount.c gameev.c hyper.c intro.c restart.c credits.c galaxy.c"
 uqm_HFILES="compat.h p6014_gen_compat.h gendef.h"

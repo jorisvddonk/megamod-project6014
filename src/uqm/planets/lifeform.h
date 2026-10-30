@@ -65,10 +65,44 @@ extern "C" {
 
 #define CREATURE_AWARE (BYTE)(1 << 7)
 
+#ifdef P6014_CAMPAIGN
+/* p6014's lifeform descriptor: adds the animation frame rate and the
+ * creature's special abilities (shooting, exploding, splitting, ...). */
+typedef struct
+{
+	BYTE Attributes, ValueAndHitPoints;
+	COUNT FrameRate, SpecialAttributes;
+} LIFEFORM_DESC;
+
+#define NUM_B_CREATURE_TYPES 13 /* southern-region creatures (p6014) */
+#define NUM_C_CREATURE_TYPES 13 /* western-region creatures (p6014) */
+
+#define NONE 0
+#define SHOOTS_LASER (1 << 0)
+#define SHOOTS_LIMPET (1 << 1)
+#define WHEN_DYING_EXPLODES (1 << 2)
+#define WHEN_DYING_DIVIDES (1 << 3)
+#define INVULNERABLE_PART_TIME (1 << 4)
+#define INVULNERABLE_TO_BASIC_WEAPON (1 << 5)
+
+#define SHOOTING_SPECIALS 0x03
+#define WHEN_DYING_SPECIALS 0x0C
+#define INVULNERABILITY_SPECIALS 0x30
+
+#define LIMPET_ACCEL (WORLD_TO_VELOCITY(1 << RESOLUTION_FACTOR))
+#define LIMPET_MAX_SPEED (WORLD_TO_VELOCITY(3 << RESOLUTION_FACTOR))
+#define LIMPET_LIFESPAN 50
+#define MAX_LIMPETS_LO_SPEED 16
+#define MAX_LIMPETS_HI_SPEED 28
+#define CRITTER_EXPLOSION_PERCENT 60
+#define DIVIDED_CRITTER_NUMBER 3
+#define DIVIDED_CRITTER_LIFESPAN 1
+#else
 typedef struct
 {
 	BYTE Attributes, ValueAndHitPoints;
 } LIFEFORM_DESC;
+#endif
 
 extern LIFEFORM_DESC CreatureData[];
 
