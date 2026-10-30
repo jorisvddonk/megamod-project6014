@@ -34,3 +34,9 @@ fi
 
 # compat.c is shared by both builds (debug log + p6014 API shim).
 uqm_CFILES="$uqm_CFILES campaign6014/compat.c"
+
+# The dev control socket is also useful in classic builds (screen capture);
+# campaign builds get it through the campaign6014 subdirectory.
+if [ "$uqm_P6014_CAMPAIGN" != "1" ]; then
+	uqm_CFILES="$uqm_CFILES campaign6014/control.c"
+fi
