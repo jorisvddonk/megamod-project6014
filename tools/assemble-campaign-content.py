@@ -502,8 +502,6 @@ def main():
         # renders into. Only the Explorer itself stays p6014 art.
         HD_KEEP_EXTRA = {"graphics.flagship", "graphics.flagshipstatus",
                          "graphics.blueprints", "graphics.shipyard",
-                         "graphics.starbase", "graphics.starbase_gaia",
-                         "graphics.starbase_procyon",
                          "ship.flagship.graphics.captain"}
 
         def hd_has(line):
@@ -579,6 +577,7 @@ def main():
             "graphics.status", "graphics.activity", "graphics.playmenu",
             "graphics.meleemenu", "graphics.modulesmenu", "graphics.outfit",
             "graphics.outfitmodules", "graphics.flagshipskeleton",
+            "graphics.starbase",
         )
         if mm_hd_zip.exists():
             with zipfile.ZipFile(mm_hd_zip) as z:
@@ -588,6 +587,13 @@ def main():
                 for key in HD_MM_UI_IDS:
                     if key in mm_ui:
                         fp.write(f"{key} = {mm_ui[key]}\n")
+                # p6014's starbase art has its menu boxes sized for its own
+                # smaller label font; at MegaMod's 4x text they overflow. The
+                # starbase screens use MegaMod's HD art instead.
+                for key in ("graphics.starbase_procyon",
+                            "graphics.starbase_gaia"):
+                    if "graphics.starbase" in mm_ui:
+                        fp.write(f"{key} = {mm_ui['graphics.starbase']}\n")
 
         # The HD pack's ship.* entries come from p6014's own rmp, where
         # ship.flagship is the old Vindicator hull. Point the player ship at
