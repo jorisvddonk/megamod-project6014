@@ -368,6 +368,7 @@ NameCaptainOrShip (BOOLEAN nameCaptain, BOOLEAN gamestart)
 				sizeof (GLOBAL_SIS (ShipName)),
 				GAME_STRING (NAMING_STRING_BASE + 2));
 		NewGameInit = FALSE;
+		SetStatusMessageMode (SMM_DEFAULT);
 		return;
 	}
 #endif
