@@ -575,6 +575,18 @@ def main():
                     if key in mm_ui:
                         fp.write(f"{key} = {mm_ui[key]}\n")
 
+        # The HD pack's ship.* entries come from p6014's own rmp, where
+        # ship.flagship is the old Vindicator hull. Point the player ship at
+        # the Explorer art last, so this pack (loaded last) wins.
+        with (hd2 / "p6014-hd.rmp").open("a") as fp:
+            for size, suffix in (("large", "big"), ("medium", "med"),
+                                 ("small", "sml")):
+                fp.write("ship.flagship.graphics.flagship.%s = GFXRES:"
+                         "addons/p6014-hd/ships/explorer/"
+                         "explorer-%s.ani\n" % (size, suffix))
+            fp.write("ship.flagship.icons = GFXRES:addons/p6014-hd/ships/"
+                     "explorer/explorer-icons.ani\n")
+
         if mmod:
             # drop the un-scaled definitions so the -mmod ones are unambiguous
             lines = []
