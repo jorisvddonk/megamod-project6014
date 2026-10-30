@@ -543,6 +543,14 @@ def main():
                            "flagshipstatus-mmod.ani", 252, 548)
             # Blueprints/shipyard art is rebuilt from p6014's 1x art at
             # MegaMod's 4x frame size, like the SIS panel and captain.
+            # p6014's outfit art frame 1 is the Explorer's outfitting screen
+            # (big ship portrait with FUEL/LANDERS); MegaMod's frame 1 is just
+            # its hull-pieces layout, so the campaign must keep p6014's here.
+            mmod["graphics.outfit"] = (
+                "GFXRES:addons/p6014-hd/ui/outfit-mmod.ani")
+            mmod_scale_ani(p6 / "base" / "ui", "outfit.ani", mm_hd_zip,
+                           "mm-hd/ui/outfit/outfit.ani", ui,
+                           "outfit-mmod.ani", 972, 744)
             mmod["graphics.blueprints"] = (
                 "GFXRES:addons/p6014-hd/ui/blueprints-mmod.ani")
             mmod_scale_ani(p6 / "base" / "ui", "blueprints.ani", mm_hd_zip,
@@ -609,7 +617,7 @@ def main():
         # campaign's SD (1x) p6014 overrides.
         HD_MM_UI_IDS = (
             "graphics.status", "graphics.activity", "graphics.playmenu",
-            "graphics.meleemenu", "graphics.modulesmenu", "graphics.outfit",
+            "graphics.meleemenu", "graphics.modulesmenu",
             "graphics.outfitmodules", "graphics.flagshipskeleton",
         )
         if mm_hd_zip.exists():
