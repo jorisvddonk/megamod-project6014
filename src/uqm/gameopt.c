@@ -357,6 +357,21 @@ NameCaptainOrShip (BOOLEAN nameCaptain, BOOLEAN gamestart)
 	UNICODE *Setting;
 	COUNT CursPos = 0;
 
+#ifdef P6014_CAMPAIGN
+	if (getenv ("P6014_AUTONAME") != NULL)
+	{	/* Headless capture aid: keep the default names and skip text entry
+		 * (the control socket cannot inject SDL text events). */
+		utf8StringCopy (GLOBAL_SIS (CommanderName),
+				sizeof (GLOBAL_SIS (CommanderName)),
+				GAME_STRING (NAMING_STRING_BASE + 3));
+		utf8StringCopy (GLOBAL_SIS (ShipName),
+				sizeof (GLOBAL_SIS (ShipName)),
+				GAME_STRING (NAMING_STRING_BASE + 2));
+		NewGameInit = FALSE;
+		return;
+	}
+#endif
+
 	SetContext (StatusContext);
 	DrawNameString (nameCaptain, buf, CursPos, DDSHS_EDIT);
 

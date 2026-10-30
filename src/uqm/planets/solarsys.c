@@ -3326,6 +3326,21 @@ DoIpFlight (SOLARSYS_STATE *pSS)
 	//static TimeCount NextTime; unused
 	BOOLEAN cancel = PulsedInputState.menu[KEY_MENU_CANCEL];
 
+#ifdef P6014_CAMPAIGN
+	{	/* Dev aid: open the starbase UI on demand without flying to Earth.
+		 * Creating /tmp/p6014-starbase asks the main loop for the starbase
+		 * encounter; it owns the call and sets up the screen. */
+		if (getenv ("P6014_VISIT_STARBASE") != NULL
+				&& access ("/tmp/p6014-starbase", F_OK) == 0)
+		{
+			unlink ("/tmp/p6014-starbase");
+			SET_GAME_STATE (STARBASE_AVAILABLE, 1);
+			SET_GAME_STATE (GLOBAL_FLAGS_AND_DATA, (BYTE) ~0);
+			GLOBAL (CurrentActivity) |= START_ENCOUNTER;
+		}
+	}
+#endif
+
 	if (pSS->InOrbit)
 	{	// CheckShipLocation() or InitSolarSys() sent us to orbital
 		DirJoyActive = FALSE;
