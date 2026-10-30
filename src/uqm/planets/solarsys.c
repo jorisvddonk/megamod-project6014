@@ -3326,7 +3326,6 @@ DoIpFlight (SOLARSYS_STATE *pSS)
 	//static TimeCount NextTime; unused
 	BOOLEAN cancel = PulsedInputState.menu[KEY_MENU_CANCEL];
 
-#ifdef P6014_CAMPAIGN
 	{	/* Dev aid: open the starbase UI on demand without flying to Earth.
 		 * Creating /tmp/p6014-starbase asks the main loop for the starbase
 		 * encounter; it owns the call and sets up the screen. */
@@ -3339,7 +3338,6 @@ DoIpFlight (SOLARSYS_STATE *pSS)
 			GLOBAL (CurrentActivity) |= START_ENCOUNTER;
 		}
 	}
-#endif
 
 	if (pSS->InOrbit)
 	{	// CheckShipLocation() or InitSolarSys() sent us to orbital

@@ -18,9 +18,18 @@
  *   quit           post SDL_QUIT
  */
 
+#ifdef P6014_CAMPAIGN
 #include "campaign6014/compat.h"
+#define CONTROL_SDL_INCLUDE SDL_INCLUDE(SDL.h)
+#define control_log p6014_log
+#else
+/* Also available in non-campaign builds as a dev aid (screen capture). */
+#include "libs/log.h"
+#define CONTROL_SDL_INCLUDE <SDL.h>
+#define control_log(...) log_add (log_User, __VA_ARGS__)
+#endif
 
-#include SDL_INCLUDE(SDL.h)
+#include CONTROL_SDL_INCLUDE
 
 #include <ctype.h>
 #include <errno.h>
@@ -47,7 +56,7 @@ p6014_control_push (Uint32 type, SDL_Keycode sym)
 		int rc = SDL_PushEvent (&ev);
 
 		if (rc < 0)
-			p6014_log ("control: SDL_PushEvent(%d) failed: %s",
+			control_log ("control: SDL_PushEvent(%d) failed: %s",
 					(int) sym, SDL_GetError ());
 	}
 }
@@ -138,7 +147,7 @@ p6014_control_thread (void *arg)
 	server = socket (AF_UNIX, SOCK_STREAM, 0);
 	if (server < 0)
 	{
-		p6014_log ("control: socket() failed: %s", strerror (errno));
+		control_log ("control: socket() failed: %s", strerror (errno));
 		return NULL;
 	}
 
@@ -149,11 +158,11 @@ p6014_control_thread (void *arg)
 	if (bind (server, (struct sockaddr *) &addr, sizeof addr) < 0
 			|| listen (server, 4) < 0)
 	{
-		p6014_log ("control: bind/listen failed: %s", strerror (errno));
+		control_log ("control: bind/listen failed: %s", strerror (errno));
 		close (server);
 		return NULL;
 	}
-	p6014_log ("control: listening on %s", path);
+	control_log ("control: listening on %s", path);
 
 	for (;;)
 	{
@@ -172,7 +181,7 @@ p6014_control_thread (void *arg)
 		while (fgets (line, sizeof line, fp))
 		{
 			line[strcspn (line, "\r\n")] = '\0';
-			p6014_log ("control: %s", line);
+			control_log ("control: %s", line);
 			p6014_control_handle (line);
 		}
 		fclose (fp);

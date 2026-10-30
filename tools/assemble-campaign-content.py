@@ -541,6 +541,18 @@ def main():
             mmod_scale_ani(p6014_1x_ui, "flagshipstatus.ani", mm_hd_zip,
                            "mm-hd/ui/flagshipstatus.ani", ui,
                            "flagshipstatus-mmod.ani", 252, 548)
+            # Blueprints/shipyard art is rebuilt from p6014's 1x art at
+            # MegaMod's 4x frame size, like the SIS panel and captain.
+            mmod["graphics.blueprints"] = (
+                "GFXRES:addons/p6014-hd/ui/blueprints-mmod.ani")
+            mmod_scale_ani(p6 / "base" / "ui", "blueprints.ani", mm_hd_zip,
+                           "mm-hd/ui/blueprints.ani", ui,
+                           "blueprints-mmod.ani", 40, 24)
+            mmod["graphics.shipyard"] = (
+                "GFXRES:addons/p6014-hd/ui/shipyard-mmod.ani")
+            mmod_scale_ani(p6 / "base" / "ui", "shipyard.ani", mm_hd_zip,
+                           "mm-hd/ui/shipyard/shipyard.ani", ui,
+                           "shipyard-mmod.ani", 980, 622)
             sh = hd2 / "ships" / "flagship"
             sh.mkdir(parents=True, exist_ok=True)
             mmod["ship.flagship.graphics.captain"] = (

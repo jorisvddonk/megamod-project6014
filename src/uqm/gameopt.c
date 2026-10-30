@@ -357,7 +357,6 @@ NameCaptainOrShip (BOOLEAN nameCaptain, BOOLEAN gamestart)
 	UNICODE *Setting;
 	COUNT CursPos = 0;
 
-#ifdef P6014_CAMPAIGN
 	if (getenv ("P6014_AUTONAME") != NULL)
 	{	/* Headless capture aid: keep the default names and skip text entry
 		 * (the control socket cannot inject SDL text events). */
@@ -371,7 +370,6 @@ NameCaptainOrShip (BOOLEAN nameCaptain, BOOLEAN gamestart)
 		SetStatusMessageMode (SMM_DEFAULT);
 		return;
 	}
-#endif
 
 	SetContext (StatusContext);
 	DrawNameString (nameCaptain, buf, CursPos, DDSHS_EDIT);
