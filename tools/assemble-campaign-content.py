@@ -455,6 +455,15 @@ def main():
             continue
         typ, path = v.split(":", 1)
         hd_entries[k] = f"{typ}:{path.replace('addons/hires4x/', 'addons/mm-hd/p6014-hd/')}"
+    # HD must show the Explorer, not p6014's old Vindicator ("flagship" in
+    # p6014's content): point the player ship's HD art at the explorer pack.
+    for size, suffix in (("large", "big"), ("medium", "med"),
+                         ("small", "sml")):
+        hd_entries[f"ship.flagship.graphics.flagship.{size}"] = (
+            "GFXRES:addons/p6014-hd/ships/explorer/"
+            f"explorer-{suffix}.ani")
+    hd_entries["ship.flagship.icons"] = (
+        "GFXRES:addons/p6014-hd/ships/explorer/explorer-icons.ani")
     (hd_out / "p6014-hd-extra.rmp").write_text(
         "".join(f"{k} = {v}\n" for k, v in sorted(hd_entries.items())))
     for s in SHIPS:
@@ -480,9 +489,12 @@ def main():
         # 4x geometry, so p6014 art there breaks layouts (black panels,
         # unresponsive menus). Everything else stays MegaMod HD.
         HD_KEEP_PREFIXES = ("comm.", "ship.", "slides.")
-        HD_KEEP_EXTRA = SIS_IDS | {"graphics.flagshipstatus",
-                                   "graphics.flagship",
-                                   "ship.flagship.graphics.captain"}
+        # HD uses MegaMod's own SIS/status/outfit art: it is drawn for
+        # MegaMod's HD frame geometry, which the campaign's (p6014) SIS code
+        # renders into. Only the Explorer itself stays p6014 art.
+        HD_KEEP_EXTRA = {"graphics.flagship", "graphics.flagshipstatus",
+                         "graphics.blueprints", "graphics.shipyard",
+                         "ship.flagship.graphics.captain"}
 
         def hd_has(line):
             key, _, value = line.partition("=")
@@ -512,15 +524,20 @@ def main():
             ui.mkdir(parents=True, exist_ok=True)
             mmod["graphics.flagshipstatus"] = (
                 "GFXRES:addons/p6014-hd/ui/flagshipstatus-mmod.ani")
-            mmod_scale_ani(p6hd / "ui", "flagshipstatus.ani", mm_hd_zip,
+            # Scale p6014's 1x panel art to MegaMod's 4x slot: its 1x art is
+            # 63x137, exactly a quarter of MegaMod's 252x548, so the campaign's
+            # (p6014) SIS code and MegaMod's HD geometry line up.
+            p6014_1x_ui = p6 / "base" / "ui"
+            mmod_scale_ani(p6014_1x_ui, "flagshipstatus.ani", mm_hd_zip,
                            "mm-hd/ui/flagshipstatus.ani", ui,
                            "flagshipstatus-mmod.ani", 252, 548)
             sh = hd2 / "ships" / "flagship"
             sh.mkdir(parents=True, exist_ok=True)
             mmod["ship.flagship.graphics.captain"] = (
                 "GFXRES:addons/p6014-hd/ships/flagship/flagship-cap-mmod.ani")
-            mmod_scale_ani(p6hd / "ships" / "flagship", "flagship-cap.ani",
-                           mm_hd_zip, "mm-hd/ships/flagship/flagship-cap.ani",
+            mmod_scale_ani(p6 / "base" / "ships" / "flagship",
+                           "flagship-cap.ani", mm_hd_zip,
+                           "mm-hd/ships/flagship/flagship-cap.ani",
                            sh, "flagship-cap-mmod.ani", 232, 128)
         # The in-system flagship stamp also drives IP collision detection;
             # MegaMod expects its own frame geometry, so rescale the Explorer.
@@ -529,9 +546,26 @@ def main():
         if (p6hd / "nav" / "explorer_ip.ani").exists():
             mmod["graphics.flagship"] = (
                 "GFXRES:addons/p6014-hd/nav/explorer_ip-mmod.ani")
-            mmod_scale_ani(p6hd / "nav", "explorer_ip.ani", mm_hd_zip,
+            mmod_scale_ani(p6 / "base" / "nav", "explorer_ip.ani", mm_hd_zip,
                            "mm-hd/nav/flagship.ani", nav,
                            "explorer_ip-mmod.ani", 52, 52)
+
+        # HD SIS/status/outfit panels come from MegaMod's HD pack. They are
+        # re-declared here because this pack is loaded last, after the
+        # campaign's SD (1x) p6014 overrides.
+        HD_MM_UI_IDS = (
+            "graphics.status", "graphics.activity", "graphics.playmenu",
+            "graphics.meleemenu", "graphics.modulesmenu", "graphics.outfit",
+            "graphics.outfitmodules", "graphics.flagshipskeleton",
+        )
+        if mm_hd_zip.exists():
+            with zipfile.ZipFile(mm_hd_zip) as z:
+                mm_ui = parse_rmp_text(
+                        z.read("mm-hd/mm-hd.rmp").decode("utf-8", "ignore"))
+            with (hd2 / "p6014-hd.rmp").open("a") as fp:
+                for key in HD_MM_UI_IDS:
+                    if key in mm_ui:
+                        fp.write(f"{key} = {mm_ui[key]}\n")
 
         if mmod:
             # drop the un-scaled definitions so the -mmod ones are unambiguous

@@ -37,7 +37,10 @@ extern "C" {
 	2300, 0
 
 #ifndef RES_STAT_SCALE
-#define RES_STAT_SCALE(a) (RESOLUTION_FACTOR < 2 ? ((a) << RESOLUTION_FACTOR) : ((a) * 3))
+/* p6014's SIS code positions its status panel with this. p6014's own HD mode
+ * scales by 3 (its hires art is ~3.1x), but the campaign uses MegaMod's HD
+ * geometry (4x), so scale exactly like the rest of the screen. */
+#define RES_STAT_SCALE(a) RES_SCALE (a)
 #endif
 
 #ifndef RES_SIS_SCALE
@@ -47,6 +50,11 @@ extern "C" {
 #ifndef RES_CASE
 #define RES_CASE(a,b,c) (RESOLUTION_FACTOR == 0 ? (a) : (RESOLUTION_FACTOR == 1 ? (b) : (c)))
 #endif
+/* p6014's SIS layout tables encode 1x/2x/3x (its HD art is ~3.1x); the
+ * campaign renders those panels at MegaMod's 4x geometry, so the 3x value is
+ * scaled by 4/3. Numeric arguments only - array/pointer tables keep RES_CASE. */
+#define P6014_SIS_CASE(a,b,c) (RESOLUTION_FACTOR == 0 ? (a) \
+        : (RESOLUTION_FACTOR == 1 ? (b) : ((c) * 4 / 3)))
 
 /* p6014 32-bit game-state helpers */
 /* MegaMod stores states by name; p6014's 32-bit accessors were used for

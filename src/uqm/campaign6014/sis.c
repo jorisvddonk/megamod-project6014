@@ -192,7 +192,7 @@ DrawSISTitle (UNICODE *pStr)
 	RECT r;
 
 	t.baseline.x = SIS_TITLE_WIDTH >> 1;
-	t.baseline.y = SIS_TITLE_HEIGHT - RES_CASE(2,6,8); // JMS_GFX
+	t.baseline.y = SIS_TITLE_HEIGHT - P6014_SIS_CASE(2,6,8); // JMS_GFX
 	t.align = ALIGN_CENTER;
 	t.pStr = pStr;
 	t.CharCount = (COUNT)~0;
@@ -297,7 +297,7 @@ DrawSISMessageEx (const UNICODE *pStr, SIZE CurPos, SIZE ExPos, COUNT flags)
 	if (!(flags & DSME_MYCOLOR))
 		SetContextForeGroundColor (SIS_MESSAGE_TEXT_COLOR);
 
-	t.baseline.y = SIS_MESSAGE_HEIGHT - RES_CASE(2,6,8); // JMS_GFX
+	t.baseline.y = SIS_MESSAGE_HEIGHT - P6014_SIS_CASE(2,6,8); // JMS_GFX
 	t.pStr = pStr;
 	t.CharCount = (COUNT)~0;
 	SetContextFont (TinyFont);
@@ -422,7 +422,7 @@ void
 GetStatusMessageRect (RECT *r)
 {
 	r->corner.x = RES_STAT_SCALE(2) + RESOLUTION_FACTOR; // JMS_GFX
-	r->corner.y = RES_STAT_SCALE(130) + RES_CASE(0,0,4); // JMS_GFX
+	r->corner.y = RES_STAT_SCALE(130) + P6014_SIS_CASE(0,0,4); // JMS_GFX
 	r->extent.width = STATUS_MESSAGE_WIDTH;
 	r->extent.height = STATUS_MESSAGE_HEIGHT;
 }
@@ -487,7 +487,7 @@ DrawStatusMessage (const UNICODE *pStr)
 	}
 
 	t.baseline.x = STATUS_MESSAGE_WIDTH >> 1;
-	t.baseline.y = STATUS_MESSAGE_HEIGHT - RES_CASE(1,6,6); // JMS_GFX
+	t.baseline.y = STATUS_MESSAGE_HEIGHT - P6014_SIS_CASE(1,6,6); // JMS_GFX
 	t.align = ALIGN_CENTER;
 	t.pStr = pStr;
 	t.CharCount = (COUNT)~0;
@@ -526,14 +526,14 @@ DrawCaptainsName (bool NewGame)
 
 	// Background of captain's name.	
 	r.corner.x = RES_STAT_SCALE(3);							// JMS_GFX
-	r.corner.y = RES_CASE(10,18,30);						// JMS_GFX
+	r.corner.y = P6014_SIS_CASE(10,18,30);						// JMS_GFX
 	r.extent.width = SHIP_NAME_WIDTH - RES_STAT_SCALE(2);	// JMS_GFX
 	r.extent.height = SHIP_NAME_HEIGHT;						// JMS_GFX
 	DrawFilledRectangle (&r);
 
 	// The name itself.
 	t.baseline.x = (STATUS_WIDTH >> 1) - RES_CASE(1,0,-1);
-	t.baseline.y = r.corner.y + RES_CASE(6,10,18); // JMS_GFX
+	t.baseline.y = r.corner.y + P6014_SIS_CASE(6,10,18); // JMS_GFX
 	t.align = ALIGN_CENTER;
 	t.pStr = GLOBAL_SIS (CommanderName);
 	t.CharCount = (COUNT)~0;
@@ -562,8 +562,8 @@ DrawFlagshipName (BOOLEAN InStatusArea, bool NewGame)
 		OldContext = SetContext (StatusContext);
 		OldFont = SetContextFont (StarConFont);
 
-		r.corner.x = RES_CASE(2,4,7);		// JMS_GFX
-		r.corner.y = RES_CASE(20,40,62);	// JMS_GFX
+		r.corner.x = P6014_SIS_CASE(2,4,7);		// JMS_GFX
+		r.corner.y = P6014_SIS_CASE(20,40,62);	// JMS_GFX
 		r.extent.width = SHIP_NAME_WIDTH;	// JMS_GFX
 		r.extent.height = SHIP_NAME_HEIGHT;
 
@@ -574,10 +574,10 @@ DrawFlagshipName (BOOLEAN InStatusArea, bool NewGame)
 		OldContext = SetContext (SpaceContext);
 		OldFont = SetContextFont (MicroFont);
 
-		r.corner.x = RES_CASE(0,24,0); // JMS_GFX
+		r.corner.x = P6014_SIS_CASE(0,24,0); // JMS_GFX
 		r.corner.y = 1;
-		r.extent.width = SIS_SCREEN_WIDTH- RES_CASE(0,24,0); // JMS_GFX
-		r.extent.height = SHIP_NAME_HEIGHT + RES_CASE(0,1,0); // JMS_GFX
+		r.extent.width = SIS_SCREEN_WIDTH- P6014_SIS_CASE(0,24,0); // JMS_GFX
+		r.extent.height = SHIP_NAME_HEIGHT + P6014_SIS_CASE(0,1,0); // JMS_GFX
 
 		t.pStr = buf;
 		snprintf (buf, sizeof buf, "%s %s",
@@ -591,7 +591,7 @@ DrawFlagshipName (BOOLEAN InStatusArea, bool NewGame)
 
 	t.baseline.x = r.corner.x + (r.extent.width >> 1);
 	t.baseline.y = r.corner.y + (SHIP_NAME_HEIGHT - 
-			(InStatusArea ? RES_CASE(1,3,3) : RES_CASE(0,2,0))); // JMS_GFX
+			(InStatusArea ? P6014_SIS_CASE(1,3,3) : P6014_SIS_CASE(0,2,0))); // JMS_GFX
 	t.align = ALIGN_CENTER;
 	t.CharCount = (COUNT)~0;
 	if (optWhichFonts == OPT_PC)
@@ -863,7 +863,7 @@ DrawStorageBays (BOOLEAN Refresh)
 
 	r.extent.width  = RES_STAT_SCALE(2); // JMS_GFX
 	r.extent.height = RES_STAT_SCALE(4); // JMS_GFX
-	r.corner.y		= RES_STAT_SCALE(123) + RES_CASE(0,1,5); // JMS_GFX
+	r.corner.y		= RES_STAT_SCALE(123) + P6014_SIS_CASE(0,1,5); // JMS_GFX
 	
 	if (Refresh)
 	{
@@ -908,7 +908,7 @@ DrawStorageBays (BOOLEAN Refresh)
 			// r.extent.height = 4 - r.extent.height;
 			if (r.extent.height)
 			{
-				r.corner.y = RES_STAT_SCALE(123) + RES_CASE(0,1,5);
+				r.corner.y = RES_STAT_SCALE(123) + P6014_SIS_CASE(0,1,5);
 				SetContextForeGroundColor (STORAGE_BAY_EMPTY_COLOR);
 				DrawFilledRectangle (&r);
 			}
@@ -934,7 +934,7 @@ DrawStorageBays (BOOLEAN Refresh)
 void
 GetGaugeRect (RECT *pRect, BOOLEAN IsCrewRect)
 {
-	pRect->extent.width = RES_STAT_SCALE(24) - RES_CASE(0,6,6); // JMS_GFX
+	pRect->extent.width = RES_STAT_SCALE(24) - P6014_SIS_CASE(0,6,6); // JMS_GFX
 	pRect->corner.x = (STATUS_WIDTH >> 1) - (pRect->extent.width >> 1) + RESOLUTION_FACTOR * 2;
 	pRect->extent.height = RES_STAT_SCALE(5); // JMS_GFX
 	pRect->corner.y = RES_STAT_SCALE((IsCrewRect ? 117 : 38)) + RESOLUTION_FACTOR * 3; // JMS_GFX
@@ -982,7 +982,7 @@ DrawPC_SIS (void)
 
 	// Text "CAPTAIN".
 	SetContextForeGroundColor (PC_CAPTAIN_STRING_TEXT_COLOR);
-	t.baseline.y = r.corner.y + RES_CASE(6,10,18); // JMS_GFX
+	t.baseline.y = r.corner.y + P6014_SIS_CASE(6,10,18); // JMS_GFX
 	t.pStr = GAME_STRING (STATUS_STRING_BASE + 5); // "CAPTAIN"
 	font_DrawText (&t);
 }
@@ -1400,7 +1400,7 @@ GetCPodCapacity (POINT *ppt)
 			static const Color crew_rows[] = PC_EXPLORER_CREW_COLOR_TABLE;
       
 			ppt->x = (x + 2 * line_remainder) << RESOLUTION_FACTOR;
-			ppt->y = (y << RESOLUTION_FACTOR) + RES_CASE(12,17,34);
+			ppt->y = (y << RESOLUTION_FACTOR) + P6014_SIS_CASE(12,17,34);
       
 			if (optWhichFonts == OPT_PC)
 				SetContextForeGroundColor (crew_rows[(y-7)/2]);
@@ -1663,7 +1663,7 @@ GetFTankCapacity (POINT *ppt)
 					    / (EXPLORER_FUEL_CAPACITY));
 	
 			ppt->x = (31 << RESOLUTION_FACTOR) + which_row; // JMS_GFX
-			ppt->y = RES_CASE(22, 48, 97); // JMS_GFX
+			ppt->y = P6014_SIS_CASE(22,48,97); // JMS_GFX
 		
 			which_row = (COUNT)(GetFuelTotal() * 10 / (EXPLORER_FUEL_CAPACITY));
 				
