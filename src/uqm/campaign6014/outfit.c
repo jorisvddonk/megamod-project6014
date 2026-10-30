@@ -114,10 +114,10 @@ RedistributeFuel (void)
 	{
 		GLOBAL_SIS (FuelOnBoard) += EXPLORER_FUEL_VOLUME_PER_ROW;
 		GetFTankCapacity (&r.corner);
-		r.extent.height = RES_CASE(7, 10, 19); // JMS_GFX
+		r.extent.height = P6014_SIS_CASE(7,10,19); // JMS_GFX
 		DrawFilledRectangle (&r);
-		r.corner.y += RES_CASE(1,2,2);
-		r.extent.height = RES_CASE(5, 6, 15);
+		r.corner.y += P6014_SIS_CASE(1,2,2);
+		r.extent.height = P6014_SIS_CASE(5,6,15);
 		SetContextForeGroundColor (SetContextBackGroundColor (BLACK_COLOR));
 		DrawFilledRectangle (&r);
 		if (FuelVolume < EXPLORER_FUEL_VOLUME_PER_ROW)
@@ -126,7 +126,7 @@ RedistributeFuel (void)
 
 	FuelVolume = GLOBAL_SIS (FuelOnBoard) + m;
 
-	r.extent.height = RES_CASE(7, 10, 19); // JMS_GFX
+	r.extent.height = P6014_SIS_CASE(7,10,19); // JMS_GFX
 	while ((GLOBAL_SIS (FuelOnBoard) += EXPLORER_FUEL_VOLUME_PER_ROW) < GetFTankCapacity (&r.corner))
 	{
 		SetContextForeGroundColor (BUILD_COLOR (MAKE_RGB15 (0x0B, 0x00, 0x00), 0x2E));
@@ -537,8 +537,8 @@ InitFlash:
 							pMS->flash_rect0.corner.x = LANDER_X - (1 << RESOLUTION_FACTOR); // JMS_GFX
 							pMS->flash_rect0.corner.y = LANDER_Y - (1 << RESOLUTION_FACTOR); // JMS_GFX
 						}
-						pMS->flash_rect0.extent.width = RES_CASE(11 + 2, 22 + 4, 40 + 8); // JMS_GFX
-						pMS->flash_rect0.extent.height = RES_CASE(13 + 2, 26 + 4, 48 + 8); // JMS_GFX
+						pMS->flash_rect0.extent.width = P6014_SIS_CASE(11 + 2,22 + 4,40 + 8); // JMS_GFX
+						pMS->flash_rect0.extent.height = P6014_SIS_CASE(13 + 2,26 + 4,48 + 8); // JMS_GFX
 
 						w = LANDER_WIDTH;
 						break;

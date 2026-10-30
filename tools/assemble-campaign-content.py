@@ -176,6 +176,14 @@ def merge_star_names(mm_text, p6_text, count=132):
                                              p6_entries[:count]):
         lines[line_no] = value
 
+    # SIS-facing names come from p6014: its flagship is the Explorer, and its
+    # default ship name is "Discovery" (MegaMod's table says "Vindicator").
+    p6_by_name = {name: value for name, value, _ in p6_entries}
+    for name, _, line_no in mm_entries:
+        if name in ("Vindicator", "FLAGSHIP", "Zelnick") \
+                and name in p6_by_name:
+            lines[line_no] = p6_by_name[name]
+
     mm_names = {name for name, _, _ in mm_entries}
     extra = [(name, value) for name, value, _ in p6_entries
              if name not in mm_names and value.strip()]

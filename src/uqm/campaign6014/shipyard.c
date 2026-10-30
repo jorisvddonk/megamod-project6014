@@ -57,7 +57,7 @@ static const COORD hangar_x_coords_1x[HANGAR_SHIPS_ROW] =
 #else // use PC hangar
 // modified PC 6x2 hangar layout
 #	define HANGAR_SHIPS_ROW  6
-#	define HANGAR_Y          RES_CASE(116, 268, 536) // JMS_GFX
+#	define HANGAR_Y          P6014_SIS_CASE(116,268,536) // JMS_GFX
 #	define HANGAR_DY         (84 << RESOLUTION_FACTOR) // JMS_GFX
 
 static const COORD hangar_x_coords_1x[HANGAR_SHIPS_ROW] =
@@ -264,7 +264,7 @@ DrawRaceStrings (MENU_STATE *pMS, BYTE NewRaceItem)
 	UnlockMutex (GraphicsLock);
 }
 
-#define SHIP_WIN_WIDTH RES_CASE(34, 73, 146) // JMS_GFX
+#define SHIP_WIN_WIDTH P6014_SIS_CASE(34,73,146) // JMS_GFX
 #define SHIP_WIN_HEIGHT (SHIP_WIN_WIDTH + (6 << RESOLUTION_FACTOR)) // JMS_GFX
 #define SHIP_WIN_FRAMES ((SHIP_WIN_WIDTH >> 1) + 1)
 
@@ -1265,8 +1265,8 @@ DrawBluePrint (MENU_STATE *pMS)
 			COUNT m;
 
 			GetFTankCapacity (&r.corner);
-			r.corner.x += (RES_CASE(40,50,48)) << RESOLUTION_FACTOR; // JMS_GFX
-			r.corner.y += (RES_CASE(22,20,19)) << RESOLUTION_FACTOR; // JMS_GFX
+			r.corner.x += (P6014_SIS_CASE(40,50,48)) << RESOLUTION_FACTOR; // JMS_GFX
+			r.corner.y += (P6014_SIS_CASE(22,20,19)) << RESOLUTION_FACTOR; // JMS_GFX
 			DrawPoint (&r.corner);
 			r.corner.y += r.extent.height + 1; // JMS_GFX;
 			DrawPoint (&r.corner);
