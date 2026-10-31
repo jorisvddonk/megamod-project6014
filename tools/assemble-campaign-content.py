@@ -553,11 +553,13 @@ def main():
             # its hull-pieces layout, so the campaign must keep p6014's here.
             mmod["graphics.outfit"] = (
                 "GFXRES:addons/p6014-hd/ui/outfit-mmod.ani")
-            # p6014's hires outfit art carries the Explorer portrait (frame 1)
-            # and the filled fuel gauge; rebuild it at MegaMod's frame size.
-            mmod_scale_ani(p6hd / "ui", "outfit.ani", mm_hd_zip,
+            # Rebuild from p6014's 1x art: the outfit code positions the fuel
+            # bar and lander row in 1x coordinates scaled by the resolution
+            # factor, so only a 4x rebuild of the 1x art lines up. (p6014's
+            # hires outfit art is 4.4x, which breaks those positions.)
+            mmod_scale_ani(p6 / "base" / "ui", "outfit.ani", mm_hd_zip,
                            "mm-hd/ui/outfit/outfit.ani", ui,
-                           "outfit-mmod.ani", 972, 744, uniform=True)
+                           "outfit-mmod.ani", 972, 748)
             mmod["graphics.blueprints"] = (
                 "GFXRES:addons/p6014-hd/ui/blueprints-mmod.ani")
             mmod_scale_ani(p6 / "base" / "ui", "blueprints.ani", mm_hd_zip,
