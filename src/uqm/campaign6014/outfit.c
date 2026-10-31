@@ -105,7 +105,7 @@ DrawExplorerFuelBar (void)
 	DWORD fuel = GLOBAL_SIS (FuelOnBoard);
 	DWORD capacity = EXPLORER_FUEL_CAPACITY;
 	static const Color fuel_colors[] = FUEL_COLOR_TABLE;
-	const COUNT bar_x = 110, bar_y = 85, bar_w = 105, bar_h = 36;
+	const COUNT bar_x = 120, bar_y = 71, bar_w = 89, bar_h = 53;
 	COUNT idx, w;
 	RECT r;
 	CONTEXT old = SetContext (SpaceContext);
@@ -130,6 +130,11 @@ DrawExplorerFuelBar (void)
 	SetContext (old);
 }
 
+/* The Explorer's fuel bar is drawn by DrawExplorerFuelBar(); RedistributeFuel
+ * still has to redistribute the fuel state, but its own column drawing lands
+ * outside the outfit art. */
+static BOOLEAN suppressFuelDraw;
+
 static void
 RedistributeFuel (void)
 {
@@ -150,11 +155,13 @@ RedistributeFuel (void)
 		GLOBAL_SIS (FuelOnBoard) += EXPLORER_FUEL_VOLUME_PER_ROW;
 		GetFTankCapacity (&r.corner);
 		r.extent.height = P6014_SIS_CASE(7,10,19); // JMS_GFX
-		DrawFilledRectangle (&r);
+		if (!suppressFuelDraw)
+			DrawFilledRectangle (&r);
 		r.corner.y += P6014_SIS_CASE(1,2,2);
 		r.extent.height = P6014_SIS_CASE(5,6,15);
 		SetContextForeGroundColor (SetContextBackGroundColor (BLACK_COLOR));
-		DrawFilledRectangle (&r);
+		if (!suppressFuelDraw)
+			DrawFilledRectangle (&r);
 		if (FuelVolume < EXPLORER_FUEL_VOLUME_PER_ROW)
 			m = (COUNT)FuelVolume;
 	}
@@ -165,7 +172,8 @@ RedistributeFuel (void)
 	while ((GLOBAL_SIS (FuelOnBoard) += EXPLORER_FUEL_VOLUME_PER_ROW) < GetFTankCapacity (&r.corner))
 	{
 		SetContextForeGroundColor (BUILD_COLOR (MAKE_RGB15 (0x0B, 0x00, 0x00), 0x2E));
-		DrawFilledRectangle (&r);
+		if (!suppressFuelDraw)
+			DrawFilledRectangle (&r);
 	}
 
 	GLOBAL_SIS (FuelOnBoard) = FuelVolume;
@@ -175,10 +183,7 @@ RedistributeFuel (void)
 #define LANDER_Y (67 << RESOLUTION_FACTOR) // JMS_GFX
 
 #define EXPLORER_LANDER_X (180 << RESOLUTION_FACTOR) // JMS_GFX
-/* p6014's native outfit art is taller than MegaMod's frame, so the LANDERS
- * boxes sit higher after scaling; keep the lander icons below them. */
-#define EXPLORER_LANDER_Y (RES_BOOL (18 << RESOLUTION_FACTOR, \
-		32 << RESOLUTION_FACTOR)) // JMS_GFX
+#define EXPLORER_LANDER_Y (18 << RESOLUTION_FACTOR) // JMS_GFX
 #define LANDER_WIDTH (15 << RESOLUTION_FACTOR) // JMS_GFX
 
 static void
@@ -724,7 +729,9 @@ DoOutfit (MENU_STATE *pMS)
 
 			if (GET_GAME_STATE(WHICH_SHIP_PLAYER_HAS) == CHMMR_EXPLORER_SHIP)
 			{
+				suppressFuelDraw = TRUE;
 				RedistributeFuel ();
+				suppressFuelDraw = FALSE;
 				DrawExplorerFuelBar ();
 				DisplayLanders (pMS);
 			}
