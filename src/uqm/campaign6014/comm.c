@@ -135,8 +135,6 @@ static BOOLEAN clear_subtitles;
 static TEXT SubtitleText;
 static const UNICODE *last_subtitle;
 
-static CONTEXT TextCacheContext;
-static FRAME TextCacheFrame;
 
 
 RECT CommWndRect = {
@@ -192,7 +190,6 @@ add_text (int status, TEXT *pTextIn)
 	int num_lines = 0;
 	static COORD last_baseline;
 	BOOLEAN eol;
-	CONTEXT OldContext = NULL;
 	COUNT computerOn = 0;
 	
 	BatchGraphics ();
@@ -200,26 +197,14 @@ add_text (int status, TEXT *pTextIn)
 	maxchars = (COUNT)~0;
 	if (status == 1)
 	{
-		if (last_subtitle == pTextIn->pStr)
-		{
-			// draws cached subtitle
-			STAMP s;
-
-			s.origin.x = 0;
-			s.origin.y = 0;
-			s.frame = TextCacheFrame;
-			DrawStamp (&s);
-			UnbatchGraphics ();
-			return last_baseline;
-		}
-		else
-		{
-			// draw to subtitle cache; prepare first
-			OldContext = SetContext (TextCacheContext);
-			ClearDrawable ();
-
-			last_subtitle = pTextIn->pStr;
-		}
+		/* p6014 caches the subtitle in an offscreen pixmap and then stamps
+		 * that pixmap over the comm scene. MegaMod's canvas does not keep
+		 * the cache's colour key intact through the stamp, so the cached
+		 * background is painted over the scene as a black band behind every
+		 * line of speech. Draw straight to the screen instead;
+		 * ProcessCommAnimations() already repaints the scene whenever the
+		 * subtitle changes (clear_subtitles). */
+		last_subtitle = pTextIn->pStr;
 
 		text_width = CommData.AlienTextWidth;
 		SetContextFont (CommData.AlienFont);
@@ -392,7 +377,7 @@ add_text (int status, TEXT *pTextIn)
 						pText->CharCount -= remChars;
 						TextRect (pText, &rect, NULL);
 						
-						font_DrawTracedText (pText,
+						p6014_draw_traced_text (pText,
 								     CommData.AlienTextFColor, CommData.AlienTextBColor);
 						
 						pText->baseline.x += rect.extent.width;
@@ -416,24 +401,14 @@ add_text (int status, TEXT *pTextIn)
 			else
 			{
 				// Normal case : other races than Orz
-				font_DrawTracedText (pText, CommData.AlienTextFColor, CommData.AlienTextBColor);
+				p6014_draw_traced_text (pText, CommData.AlienTextFColor, CommData.AlienTextBColor);
 			}
 		}
 	} while (!eol && maxchars);
 	pText->pStr = pStr;
 
 	if (status == 1)
-	{
-		STAMP s;
-		
-		// We were drawing to cache -- flush to screen
-		SetContext (OldContext);
-		s.origin.x = s.origin.y = 0;
-		s.frame = TextCacheFrame;
-		DrawStamp (&s);
-		
 		last_baseline = pText->baseline.y;
-	}
 
 	UnbatchGraphics ();
 	return (pText->baseline.y);
@@ -1377,7 +1352,6 @@ HailAlien (void)
 	ENCOUNTER_STATE ES;
 	FONT PlayerFont, OldFont;
 	MUSIC_REF SongRef = 0;
-	Color TextBack;
 	DWORD tmpseed;
 	
 	pCurInputState = &ES;
@@ -1416,20 +1390,6 @@ HailAlien (void)
 	SubtitleText.baseline = CommData.AlienTextBaseline;
 	SubtitleText.align = CommData.AlienTextAlign;
 
-
-	// init subtitle cache context
-	TextCacheContext = CreateContext ("TextCacheContext");
-	TextCacheFrame = CaptureDrawable (
-			CreateDrawable (WANT_PIXMAP, SIS_SCREEN_WIDTH,
-			SLIDER_Y + 2, 1));
-	SetContext (TextCacheContext);
-	SetContextFGFrame (TextCacheFrame);
-	TextBack = BUILD_COLOR (MAKE_RGB15 (0x01, 0x01, 0x01), 0x00);
-			// Color key for the background.
-	SetContextBackGroundColor (TextBack);
-	ClearDrawable ();
-	SetFrameTransparentColor (TextCacheFrame, TextBack);
-	//	SDL_SetAlpha(TextCacheFrame->image->NormalImg, SDL_SRCALPHA, 128);
 
 	ES.phrase_buf[0] = '\0';
 
@@ -1503,9 +1463,6 @@ HailAlien (void)
 	DestroyColorMap (ReleaseColorMap (CommData.AlienColorMap));
 	DestroyFont (CommData.AlienFont);
 	DestroyDrawable (ReleaseDrawable (CommData.AlienFrame));
-
-	DestroyContext (TextCacheContext);
-	DestroyDrawable (ReleaseDrawable (TextCacheFrame));
 
 	DestroyFont (PlayerFont);
 	DestroyFont (ComputerFont);

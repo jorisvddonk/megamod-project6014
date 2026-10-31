@@ -957,7 +957,6 @@ DrawPC_SIS (void)
 	r.corner.y -= RES_STAT_SCALE(6); // JMS_GFX
 	r.corner.x -= RES_STAT_SCALE(1); // JMS_GFX
 	r.extent.width += RES_STAT_SCALE(2);
-	DrawFilledRectangle (&r);
 
 	SetContextFontEffect (SetAbsFrameIndex (FontGradFrame, 1));
 	t.pStr = GAME_STRING (STATUS_STRING_BASE + 3); // "FUEL"
@@ -965,7 +964,6 @@ DrawPC_SIS (void)
 
 	r.corner.y += RES_STAT_SCALE(79) + (RESOLUTION_FACTOR == 1 ? 2 : 0); // JMS_GFX
 	t.baseline.y += RES_STAT_SCALE(79) - RES_SCALE (1); // JMS_GFX
-	DrawFilledRectangle (&r);
 
 	SetContextFontEffect (SetAbsFrameIndex (FontGradFrame, 2));
 	t.pStr = GAME_STRING (STATUS_STRING_BASE + 4); // "CREW"
@@ -1097,6 +1095,27 @@ DrawSupportShips (void)
 	}
 }
 
+/* p6014 blanks the crew/fuel value with a black rectangle because its 1x
+ * panel art is black where the digits sit. The campaign uses the HD panel art,
+ * which is not black there, so that fill shows up as a black box. Restore the
+ * panel art under the value instead. */
+static void
+SISRestorePanelRect (RECT *pRect)
+{
+	RECT old_clip;
+	STAMP s;
+
+	if (!GetContextClipRect (&old_clip))
+		return;
+
+	SetContextClipRect (pRect);
+	s.frame = FlagStatFrame;
+	s.origin.x = 0;
+	s.origin.y = 0;
+	DrawStamp (&s);
+	SetContextClipRect (&old_clip);
+}
+
 static void
 DeltaSISGauges_crewDelta (SIZE crew_delta)
 {
@@ -1134,8 +1153,6 @@ DeltaSISGauges_crewDelta (SIZE crew_delta)
 		t.pStr = buf;
 		t.CharCount = (COUNT)~0;
 
-		/* Size the backing box to the digits: MegaMod's font is wider than
-		 * p6014's, so the fixed gauge rect shows as a black block. */
 		{
 			RECT tr;
 
@@ -1144,8 +1161,7 @@ DeltaSISGauges_crewDelta (SIZE crew_delta)
 			tr.corner.y -= RES_SCALE (1);
 			tr.extent.width += RES_SCALE (2);
 			tr.extent.height += RES_SCALE (2);
-			SetContextForeGroundColor (BLACK_COLOR);
-			DrawFilledRectangle (&tr);
+			SISRestorePanelRect (&tr);
 		}
 		SetContextForeGroundColor (BUILD_COLOR (MAKE_RGB15 (0x00, 0x0E, 0x00), 0x6C));
 		font_DrawText (&t);
@@ -1208,8 +1224,7 @@ DeltaSISGauges_fuelDelta (SIZE fuel_delta)
 			tr.corner.y -= RES_SCALE (1);
 			tr.extent.width += RES_SCALE (2);
 			tr.extent.height += RES_SCALE (2);
-			SetContextForeGroundColor (BLACK_COLOR);
-			DrawFilledRectangle (&tr);
+			SISRestorePanelRect (&tr);
 		}
 		SetContextForeGroundColor (BUILD_COLOR (MAKE_RGB15 (0x13, 0x00, 0x00), 0x2C));
 		font_DrawText (&t);

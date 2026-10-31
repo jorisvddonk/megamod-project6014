@@ -115,6 +115,11 @@ extern FRAME hyperspacesuns;
 #define PROCYON_X  5742
 #define PROCYON_Y  8268
 
+/* p6014's libs/graphics/font.c:font_DrawTracedText(). Campaign code calls
+ * this instead of MegaMod's font_DrawTracedText(), whose filled-disc stroke
+ * paints a solid black band behind pixel fonts (see compat.c). */
+extern void p6014_draw_traced_text (TEXT *pText, Color text, Color trace);
+
 extern COUNT ActivateStarShip (COUNT which_ship, SIZE state);
 extern void p6014_selftest (void);
 extern BOOLEAN p6014_init_starseed (void);

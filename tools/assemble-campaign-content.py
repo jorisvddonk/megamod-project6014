@@ -95,8 +95,81 @@ def _scale_png(src, dst, w, h):
                    stderr=subprocess.DEVNULL)
 
 
+def _crop_png_top(src, dst, w, h):
+    """Crop the top ``w`` x ``h`` pixels out of an RGBA PNG.
+
+    p6014's Explorer SIS panel is 190x548 but only its top 411 rows carry the
+    panel's content (p6014 lays the SIS out at 3x vertically); the rest is
+    filler. Cropping the content off and scaling it up to MegaMod's 548-tall
+    frame puts the labels back on the panel's black areas.
+    """
+    import struct, zlib
+    data = pathlib.Path(src).read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    i, idat = 8, b""
+    sw = sh = None
+    while i < len(data):
+        ln = struct.unpack(">I", data[i:i+4])[0]
+        typ = data[i+4:i+8]
+        blk = data[i+8:i+8+ln]
+        if typ == b"IHDR":
+            sw, sh, bd, ct, _, _, inter = struct.unpack(">IIBBBBB", blk)
+            assert bd == 8 and inter == 0 and ct in (2, 6), (bd, ct, inter)
+        elif typ == b"IDAT":
+            idat += blk
+        elif typ == b"IEND":
+            break
+        i += 12 + ln
+    ch = 4 if ct == 6 else 3
+    stride = sw * ch
+    raw = zlib.decompress(idat)
+    prev = bytearray(stride)
+    rows = []
+    pos = 0
+    for y in range(sh):
+        f = raw[pos]; pos += 1
+        line = bytearray(raw[pos:pos+stride]); pos += stride
+        if f == 1:
+            for x in range(ch, stride):
+                line[x] = (line[x] + line[x-ch]) & 0xff
+        elif f == 2:
+            for x in range(stride):
+                line[x] = (line[x] + prev[x]) & 0xff
+        elif f == 3:
+            for x in range(stride):
+                a = line[x-ch] if x >= ch else 0
+                line[x] = (line[x] + ((a + prev[x]) >> 1)) & 0xff
+        elif f == 4:
+            for x in range(stride):
+                a = line[x-ch] if x >= ch else 0
+                b = prev[x]
+                c = prev[x-ch] if x >= ch else 0
+                p = a + b - c
+                pa, pb, pc = abs(p-a), abs(p-b), abs(p-c)
+                pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                line[x] = (line[x] + pr) & 0xff
+        rows.append(bytes(line))
+        prev = line
+    assert w <= sw and h <= sh
+
+    def chunk(typ, payload):
+        return (struct.pack(">I", len(payload)) + typ + payload
+                + struct.pack(">I", zlib.crc32(typ + payload) & 0xffffffff))
+
+    out = bytearray()
+    for y in range(h):
+        out.append(0)
+        out += rows[y][:w*ch]
+    png = (b"\x89PNG\r\n\x1a\n"
+           + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, ct, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(bytes(out), 9))
+           + chunk(b"IEND", b""))
+    dst = pathlib.Path(dst)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_bytes(png)
+
 def mmod_scale_ani(srcdir, srcani, mmzipname, mm_member, outdir, outname,
-                   mm_w, mm_h, uniform=False):
+                   mm_w, mm_h, uniform=False, crop_top=None):
     """Resize a p6014 HD animation to MegaMod's frame geometry.
 
     MegaMod's SIS layout expects its own art dimensions/hotspots; p6014's HD
@@ -113,19 +186,27 @@ def mmod_scale_ani(srcdir, srcani, mmzipname, mm_member, outdir, outname,
                  (pathlib.Path(srcdir) / srcani).read_text().splitlines()
                  if ln.strip()]
     outdir = pathlib.Path(outdir)
+    first_w, first_h = _png_dims(pathlib.Path(srcdir) / src_lines[0][0])
+    if crop_top:
+        first_h = crop_top
     out_lines = []
     for i, fields in enumerate(src_lines):
         img = pathlib.Path(srcdir) / fields[0]
         if not img.exists():
             continue
         w, h = _png_dims(img)
+        if crop_top and i == 0:
+            cropped = pathlib.Path(outdir) / "flagshipstatus-crop.png"
+            _crop_png_top(img, cropped, w, min(crop_top, h))
+            img = cropped
+            w, h = w, crop_top
         if uniform:
             # every frame goes to the target size; used when the frames have
             # different pixel sizes but the same aspect (outfit rows/portrait)
             nw, nh = mm_w, mm_h
         else:
-            nw = w * mm_w / _png_dims(pathlib.Path(srcdir) / src_lines[0][0])[0]
-            nh = h * mm_h / _png_dims(pathlib.Path(srcdir) / src_lines[0][0])[1]
+            nw = w * mm_w / first_w
+            nh = h * mm_h / first_h
         stem = pathlib.Path(outname).stem
         newname = f"{stem}-{i:03d}.png"
         _scale_png(img, outdir / newname, nw, nh)
@@ -543,9 +624,13 @@ def main():
             # CAPTAIN/FUEL/CREW labels painted into them (with black label
             # backgrounds), which doubles up with the labels p6014's sis.c
             # draws and shows as black boxes. The HD frames are clean.
+            # The Explorer panel art is 190x548 but only its top 411 rows are
+            # laid out (p6014 places the SIS labels at 3x); crop that content
+            # off so scaling it to MegaMod's 548-tall frame lines the labels up
+            # with the panel's black areas again.
             mmod_scale_ani(p6hd / "ui", "flagshipstatus.ani", mm_hd_zip,
                            "mm-hd/ui/flagshipstatus.ani", ui,
-                           "flagshipstatus-mmod.ani", 252, 548)
+                           "flagshipstatus-mmod.ani", 252, 548, crop_top=411)
             # Blueprints/shipyard art is rebuilt from p6014's 1x art at
             # MegaMod's 4x frame size, like the SIS panel and captain.
             # p6014's outfit art frame 1 is the Explorer's outfitting screen
