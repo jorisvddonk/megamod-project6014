@@ -627,29 +627,6 @@ TFB_SDL_ScreenShot (const char *path)
 	BOOLEAN successful = FALSE;
 	int width = 0, height = 0;
 
-	/* The renderer's back buffer is empty while the window is occluded (e.g.
-	 * a locked screen), but the software canvas still holds the last frame.
-	 * Prefer it so screenshots work headless. */
-	{
-		SDL_Surface *canvas = SDL2_Screens[0].scaled
-				? SDL2_Screens[0].scaled : SDL_Screen;
-
-		if (canvas != NULL)
-		{
-			SDL_Surface *conv = SDL_ConvertSurfaceFormat (canvas,
-					SDL_PIXELFORMAT_RGB24, 0);
-
-			if (conv != NULL)
-			{
-				BOOLEAN ok = SDL_SavePNG (conv, path) == 0;
-
-				SDL_FreeSurface (conv);
-				if (ok)
-					return TRUE;
-			}
-		}
-	}
-
 	if (SDL_GetRendererOutputSize (renderer, &width, &height) != 0
 			|| width <= 0 || height <= 0)
 	{
@@ -673,6 +650,28 @@ TFB_SDL_ScreenShot (const char *path)
 	{
 		log_add (log_Error, "Screenshot: read pixels failed: %s",
 				SDL_GetError ());
+
+		SDL_UnlockSurface (shot);
+		SDL_FreeSurface (shot);
+		{	/* Fallback: the software canvas (e.g. occluded window). */
+			SDL_Surface *canvas = SDL2_Screens[0].scaled
+					? SDL2_Screens[0].scaled : SDL_Screen;
+
+			if (canvas != NULL)
+			{
+				SDL_Surface *conv = SDL_ConvertSurfaceFormat (canvas,
+						SDL_PIXELFORMAT_RGB24, 0);
+
+				if (conv != NULL)
+				{
+					BOOLEAN ok = SDL_SavePNG (conv, path) == 0;
+
+					SDL_FreeSurface (conv);
+					return ok;
+				}
+			}
+		}
+		return FALSE;
 	}
 	else if (SDL_SavePNG (shot, path) == 0)
 		successful = TRUE;

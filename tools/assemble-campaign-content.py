@@ -539,11 +539,11 @@ def main():
             ui.mkdir(parents=True, exist_ok=True)
             mmod["graphics.flagshipstatus"] = (
                 "GFXRES:addons/p6014-hd/ui/flagshipstatus-mmod.ani")
-            # Scale p6014's 1x panel art to MegaMod's 4x slot: its 1x art is
-            # 63x137, exactly a quarter of MegaMod's 252x548, so the campaign's
-            # (p6014) SIS code and MegaMod's HD geometry line up.
-            p6014_1x_ui = p6 / "base" / "ui"
-            mmod_scale_ani(p6014_1x_ui, "flagshipstatus.ani", mm_hd_zip,
+            # Use p6014's HD panel art, not its 1x art: the 1x frames have the
+            # CAPTAIN/FUEL/CREW labels painted into them (with black label
+            # backgrounds), which doubles up with the labels p6014's sis.c
+            # draws and shows as black boxes. The HD frames are clean.
+            mmod_scale_ani(p6hd / "ui", "flagshipstatus.ani", mm_hd_zip,
                            "mm-hd/ui/flagshipstatus.ani", ui,
                            "flagshipstatus-mmod.ani", 252, 548)
             # Blueprints/shipyard art is rebuilt from p6014's 1x art at
