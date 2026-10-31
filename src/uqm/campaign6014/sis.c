@@ -948,7 +948,7 @@ DrawPC_SIS (void)
 
 	GetGaugeRect (&r, FALSE);
 	t.baseline.x = STATUS_WIDTH >> 1;
-	t.baseline.y = r.corner.y - 1; // JMS_GFX
+	t.baseline.y = r.corner.y - 1 - RES_SCALE (3); // MegaMod glyphs are taller
 	t.align = ALIGN_CENTER;
 	t.CharCount = (COUNT)~0;
 	SetContextFont (TinyFont);
@@ -964,7 +964,7 @@ DrawPC_SIS (void)
 	font_DrawText (&t);
 
 	r.corner.y += RES_STAT_SCALE(79) + (RESOLUTION_FACTOR == 1 ? 2 : 0); // JMS_GFX
-	t.baseline.y += RES_STAT_SCALE(79); // JMS_GFX
+	t.baseline.y += RES_STAT_SCALE(79) - RES_SCALE (1); // JMS_GFX
 	DrawFilledRectangle (&r);
 
 	SetContextFontEffect (SetAbsFrameIndex (FontGradFrame, 2));

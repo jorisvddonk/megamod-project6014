@@ -1,3 +1,4 @@
+#include <unistd.h>
 //Copyright Paul Reiche, Fred Ford. 1992-2002
 
 /*
@@ -4022,6 +4023,17 @@ SaveSolarSysLocation (void)
 static BOOLEAN
 DoSolarSysMenu (MENU_STATE *pMS)
 {
+
+	{	/* dev aid: also honour the starbase trigger while the menu is up */
+		if (getenv ("P6014_VISIT_STARBASE") != NULL
+				&& access ("/tmp/p6014-starbase", F_OK) == 0)
+		{
+			unlink ("/tmp/p6014-starbase");
+			SET_GAME_STATE (STARBASE_AVAILABLE, 1);
+			SET_GAME_STATE (GLOBAL_FLAGS_AND_DATA, (BYTE) ~0);
+			GLOBAL (CurrentActivity) |= START_ENCOUNTER;
+		}
+	}
 	BOOLEAN select = PulsedInputState.menu[KEY_MENU_SELECT] ||
 			PulsedInputState.menu[MOUSE_BTN_LEFT];
 	BOOLEAN handled;

@@ -96,7 +96,7 @@ def _scale_png(src, dst, w, h):
 
 
 def mmod_scale_ani(srcdir, srcani, mmzipname, mm_member, outdir, outname,
-                   mm_w, mm_h):
+                   mm_w, mm_h, uniform=False):
     """Resize a p6014 HD animation to MegaMod's frame geometry.
 
     MegaMod's SIS layout expects its own art dimensions/hotspots; p6014's HD
@@ -119,8 +119,13 @@ def mmod_scale_ani(srcdir, srcani, mmzipname, mm_member, outdir, outname,
         if not img.exists():
             continue
         w, h = _png_dims(img)
-        nw = w * mm_w / _png_dims(pathlib.Path(srcdir) / src_lines[0][0])[0]
-        nh = h * mm_h / _png_dims(pathlib.Path(srcdir) / src_lines[0][0])[1]
+        if uniform:
+            # every frame goes to the target size; used when the frames have
+            # different pixel sizes but the same aspect (outfit rows/portrait)
+            nw, nh = mm_w, mm_h
+        else:
+            nw = w * mm_w / _png_dims(pathlib.Path(srcdir) / src_lines[0][0])[0]
+            nh = h * mm_h / _png_dims(pathlib.Path(srcdir) / src_lines[0][0])[1]
         stem = pathlib.Path(outname).stem
         newname = f"{stem}-{i:03d}.png"
         _scale_png(img, outdir / newname, nw, nh)
@@ -548,9 +553,11 @@ def main():
             # its hull-pieces layout, so the campaign must keep p6014's here.
             mmod["graphics.outfit"] = (
                 "GFXRES:addons/p6014-hd/ui/outfit-mmod.ani")
-            mmod_scale_ani(p6 / "base" / "ui", "outfit.ani", mm_hd_zip,
+            # p6014's hires outfit art carries the Explorer portrait (frame 1)
+            # and the filled fuel gauge; rebuild it at MegaMod's frame size.
+            mmod_scale_ani(p6hd / "ui", "outfit.ani", mm_hd_zip,
                            "mm-hd/ui/outfit/outfit.ani", ui,
-                           "outfit-mmod.ani", 972, 744)
+                           "outfit-mmod.ani", 972, 744, uniform=True)
             mmod["graphics.blueprints"] = (
                 "GFXRES:addons/p6014-hd/ui/blueprints-mmod.ani")
             mmod_scale_ani(p6 / "base" / "ui", "blueprints.ani", mm_hd_zip,
