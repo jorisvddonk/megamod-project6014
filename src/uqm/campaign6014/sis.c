@@ -1666,7 +1666,10 @@ GetFTankCapacity (POINT *ppt)
 			ppt->y = P6014_SIS_CASE(22,48,97); // JMS_GFX
 		
 			which_row = (COUNT)(GetFuelTotal() * 10 / (EXPLORER_FUEL_CAPACITY));
-				
+			/* The table has 11 entries; a full tank would index [11]. */
+			if (which_row + 1 >= (COUNT)(sizeof fuel_colors / sizeof fuel_colors[0]))
+				which_row = (COUNT)(sizeof fuel_colors / sizeof fuel_colors[0]) - 2;
+
 			SetContextForeGroundColor (fuel_colors[which_row]);
 			SetContextBackGroundColor (fuel_colors[which_row + 1]);
 		}

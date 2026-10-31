@@ -118,6 +118,12 @@ p6014_control_handle (char *line)
 		ev.type = SDL_QUIT;
 		SDL_PushEvent (&ev);
 	}
+	else if (strcasecmp (cmd, "shot") == 0)
+	{	// save a screenshot (UQM_SCR_SHOT_DIR + timestamp), screen-lock safe
+		extern void TFB_ScreenShot (void);
+
+		TFB_ScreenShot ();
+	}
 	else if (strcasecmp (cmd, "sleep") == 0)
 		usleep ((useconds_t) (atol (arg) * 1000));
 	else if (n >= 2)
