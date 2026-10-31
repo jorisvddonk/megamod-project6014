@@ -323,6 +323,13 @@ DoStarBase (MENU_STATE *pMS)
 
 	if (!pMS->Initialized)
 	{
+#ifdef P6014_CAMPAIGN
+		if (getenv ("P6014_OPEN_OUTFIT") != NULL)
+		{	/* dev aid: jump straight into the outfit screen */
+			pMS->CurState = OUTFIT_STARSHIP;
+			PulsedInputState.menu[KEY_MENU_SELECT] = 65535;
+		}
+#endif
 		LastActivity &= ~CHECK_LOAD;
 		pMS->InputFunc = DoStarBase;
 
