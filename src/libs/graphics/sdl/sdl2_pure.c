@@ -627,6 +627,28 @@ TFB_SDL_ScreenShot (const char *path)
 	BOOLEAN successful = FALSE;
 	int width = 0, height = 0;
 
+	/* Prefer the software canvas: the renderer's back buffer is blank while
+	 * the window is occluded (locked screen) or between frames. */
+	{
+		SDL_Surface *canvas = SDL2_Screens[0].scaled
+				? SDL2_Screens[0].scaled : SDL_Screen;
+
+		if (canvas != NULL)
+		{
+			SDL_Surface *conv = SDL_ConvertSurfaceFormat (canvas,
+					SDL_PIXELFORMAT_RGB24, 0);
+
+			if (conv != NULL)
+			{
+				BOOLEAN ok = SDL_SavePNG (conv, path) == 0;
+
+				SDL_FreeSurface (conv);
+				if (ok)
+					return TRUE;
+			}
+		}
+	}
+
 	if (SDL_GetRendererOutputSize (renderer, &width, &height) != 0
 			|| width <= 0 || height <= 0)
 	{
