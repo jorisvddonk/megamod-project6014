@@ -76,6 +76,10 @@
 
 // JMS_GFX
 #define RESPONSE_EXTRA_Y (RES_CASE(0,12,22))
+/* MegaMod's fonts are wider than p6014's, so the reply list needs a bigger
+ * left margin (and a correspondingly smaller wrap width) to stay inside the
+ * reply panel. */
+#define COMM_TEXT_INDENT (16 << RESOLUTION_FACTOR)
 
 // Maximum comm animation frame rate (actual execution rate)
 // A gfx frame is not always produced during an execution frame,
@@ -225,13 +229,15 @@ add_text (int status, TEXT *pTextIn)
 	}
 	else if (GetContextFontLeading (&leading), status <= -4)
 	{
-		text_width = (SIZE) (SIS_SCREEN_WIDTH - (8 << RESOLUTION_FACTOR) - (TEXT_X_OFFS << 2)); // JMS_GFX
+		text_width = (SIZE) (SIS_SCREEN_WIDTH - (8 << RESOLUTION_FACTOR) - (TEXT_X_OFFS << 2))
+				- COMM_TEXT_INDENT; // JMS_GFX
 
 		pText = pTextIn;
 	}
 	else
 	{
-		text_width = (SIZE) (SIS_SCREEN_WIDTH - (8 << RESOLUTION_FACTOR) - (TEXT_X_OFFS << 2)); // JMS_GFX
+		text_width = (SIZE) (SIS_SCREEN_WIDTH - (8 << RESOLUTION_FACTOR) - (TEXT_X_OFFS << 2))
+				- COMM_TEXT_INDENT; // JMS_GFX
 
 		switch (status)
 		{
@@ -565,7 +571,8 @@ RefreshResponses (ENCOUNTER_STATE *pES)
 	{
 		extra_y = (response == pES->top_response ? 0 : RESPONSE_EXTRA_Y); // JMS_GFX
 		
-		pES->response_list[response].response_text.baseline.x = TEXT_X_OFFS + (8 << RESOLUTION_FACTOR); // JMS_GFX
+		pES->response_list[response].response_text.baseline.x = TEXT_X_OFFS + (8 << RESOLUTION_FACTOR)
+				+ COMM_TEXT_INDENT; // JMS_GFX
 		pES->response_list[response].response_text.baseline.y = y + leading + extra_y; // JMS_GFX
 		pES->response_list[response].response_text.align = ALIGN_LEFT;
 		
