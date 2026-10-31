@@ -1134,8 +1134,19 @@ DeltaSISGauges_crewDelta (SIZE crew_delta)
 		t.pStr = buf;
 		t.CharCount = (COUNT)~0;
 
-		SetContextForeGroundColor (BLACK_COLOR);
-		DrawFilledRectangle (&r);
+		/* Size the backing box to the digits: MegaMod's font is wider than
+		 * p6014's, so the fixed gauge rect shows as a black block. */
+		{
+			RECT tr;
+
+			TextRect (&t, &tr, NULL);
+			tr.corner.x -= RES_SCALE (1);
+			tr.corner.y -= RES_SCALE (1);
+			tr.extent.width += RES_SCALE (2);
+			tr.extent.height += RES_SCALE (2);
+			SetContextForeGroundColor (BLACK_COLOR);
+			DrawFilledRectangle (&tr);
+		}
 		SetContextForeGroundColor (BUILD_COLOR (MAKE_RGB15 (0x00, 0x0E, 0x00), 0x6C));
 		font_DrawText (&t);
 	}
@@ -1189,8 +1200,17 @@ DeltaSISGauges_fuelDelta (SIZE fuel_delta)
 		t.pStr = buf;
 		t.CharCount = (COUNT)~0;
 
-		SetContextForeGroundColor (BLACK_COLOR);
-		DrawFilledRectangle (&r);
+		{
+			RECT tr;
+
+			TextRect (&t, &tr, NULL);
+			tr.corner.x -= RES_SCALE (1);
+			tr.corner.y -= RES_SCALE (1);
+			tr.extent.width += RES_SCALE (2);
+			tr.extent.height += RES_SCALE (2);
+			SetContextForeGroundColor (BLACK_COLOR);
+			DrawFilledRectangle (&tr);
+		}
 		SetContextForeGroundColor (BUILD_COLOR (MAKE_RGB15 (0x13, 0x00, 0x00), 0x2C));
 		font_DrawText (&t);
 	}
