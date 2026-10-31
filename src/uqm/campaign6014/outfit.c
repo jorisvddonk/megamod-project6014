@@ -95,6 +95,41 @@ DrawModuleStrings (MENU_STATE *pMS, BYTE NewModule)
 	SetContext (OldContext);
 }
 
+
+/* The Explorer outfit art paints the fuel housing (art coords 110..214 by
+ * 85..120 at MegaMod's 972x744 frame) with an empty bar; p6014 fills it from
+ * code. Draw the fill here so it lines up with the scaled art. */
+static void
+DrawExplorerFuelBar (void)
+{
+	DWORD fuel = GLOBAL_SIS (FuelOnBoard);
+	DWORD capacity = EXPLORER_FUEL_CAPACITY;
+	static const Color fuel_colors[] = FUEL_COLOR_TABLE;
+	const COUNT bar_x = 110, bar_y = 85, bar_w = 105, bar_h = 36;
+	COUNT idx, w;
+	RECT r;
+	CONTEXT old = SetContext (SpaceContext);
+
+	if (fuel > capacity)
+		fuel = capacity;
+	idx = (COUNT) (fuel * 10 / capacity);
+	if (idx + 1 >= (COUNT) (sizeof fuel_colors / sizeof fuel_colors[0]))
+		idx = (COUNT) (sizeof fuel_colors / sizeof fuel_colors[0]) - 2;
+	w = (COUNT) (fuel * bar_w / capacity);
+
+	if (w > 0)
+	{
+		r.corner.x = bar_x;
+		r.corner.y = bar_y;
+		r.extent.width = w;
+		r.extent.height = bar_h;
+		SetContextForeGroundColor (fuel_colors[idx]);
+		DrawFilledRectangle (&r);
+	}
+
+	SetContext (old);
+}
+
 static void
 RedistributeFuel (void)
 {
@@ -140,7 +175,10 @@ RedistributeFuel (void)
 #define LANDER_Y (67 << RESOLUTION_FACTOR) // JMS_GFX
 
 #define EXPLORER_LANDER_X (180 << RESOLUTION_FACTOR) // JMS_GFX
-#define EXPLORER_LANDER_Y (18 << RESOLUTION_FACTOR) // JMS_GFX
+/* p6014's native outfit art is taller than MegaMod's frame, so the LANDERS
+ * boxes sit higher after scaling; keep the lander icons below them. */
+#define EXPLORER_LANDER_Y (RES_BOOL (18 << RESOLUTION_FACTOR, \
+		32 << RESOLUTION_FACTOR)) // JMS_GFX
 #define LANDER_WIDTH (15 << RESOLUTION_FACTOR) // JMS_GFX
 
 static void
@@ -687,6 +725,7 @@ DoOutfit (MENU_STATE *pMS)
 			if (GET_GAME_STATE(WHICH_SHIP_PLAYER_HAS) == CHMMR_EXPLORER_SHIP)
 			{
 				RedistributeFuel ();
+				DrawExplorerFuelBar ();
 				DisplayLanders (pMS);
 			}
 			else
