@@ -704,4 +704,33 @@ CanBuyPoints (HFLEETINFO hFleet)
 	return ShipPoints (hFleet) <= (p6014_ally_points () - p6014_escort_points ());
 }
 
+/* p6014 outlines alien speech with four copies of the glyphs, shifted by
+ * 1 << res_scale (2px at 4x), so a dense pixel font still reads as text.
+ * MegaMod's font_DrawTracedText() instead floods every offset in a disc of
+ * RES_SCALE(1) pixels, which with p6014's fonts merges neighbouring glyph
+ * cells into a solid black band behind every line. Keep p6014's algorithm for
+ * the campaign. */
+void
+p6014_draw_traced_text (TEXT *pText, Color text, Color trace)
+{
+	const int shift = RESOLUTION_FACTOR > 0 ? 2 : 1;
+	const Color oldfg = SetContextForeGroundColor (trace);
+	const POINT baseline = pText->baseline;
+
+	pText->baseline.x = baseline.x - shift;
+	font_DrawText (pText);
+	pText->baseline.x = baseline.x + shift;
+	font_DrawText (pText);
+	pText->baseline.x = baseline.x;
+	pText->baseline.y = baseline.y - shift;
+	font_DrawText (pText);
+	pText->baseline.y = baseline.y + shift;
+	font_DrawText (pText);
+	pText->baseline = baseline;
+
+	SetContextForeGroundColor (text);
+	font_DrawText (pText);
+	SetContextForeGroundColor (oldfg);
+}
+
 #endif /* P6014_CAMPAIGN */

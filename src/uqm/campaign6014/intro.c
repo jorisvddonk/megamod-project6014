@@ -127,7 +127,7 @@ DrawTextEffect (TEXT *pText, Color Fore, Color Back, int Effect)
 {
 	if (Effect == 'T')
 	{
-		font_DrawTracedText (pText, Fore, Back);
+		p6014_draw_traced_text (pText, Fore, Back);
 	}
 	else
 	{
