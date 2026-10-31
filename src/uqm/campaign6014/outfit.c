@@ -105,25 +105,29 @@ DrawExplorerFuelBar (void)
 	DWORD fuel = GLOBAL_SIS (FuelOnBoard);
 	DWORD capacity = EXPLORER_FUEL_CAPACITY;
 	static const Color fuel_colors[] = FUEL_COLOR_TABLE;
-	const COUNT bar_x = 120, bar_y = 71, bar_w = 89, bar_h = 53;
-	COUNT idx, w;
-	RECT r;
+	const COUNT bar_x = 115, bar_y = 70, bar_w = 115, bar_h = 30;
+	COUNT i, cells;
 	CONTEXT old = SetContext (SpaceContext);
 
 	if (fuel > capacity)
 		fuel = capacity;
-	idx = (COUNT) (fuel * 10 / capacity);
-	if (idx + 1 >= (COUNT) (sizeof fuel_colors / sizeof fuel_colors[0]))
-		idx = (COUNT) (sizeof fuel_colors / sizeof fuel_colors[0]) - 2;
-	w = (COUNT) (fuel * bar_w / capacity);
 
-	if (w > 0)
+	/* p6014 fills the bar in one step per gradient colour. */
+	cells = (COUNT) (fuel * (sizeof fuel_colors / sizeof fuel_colors[0])
+			/ capacity);
+	for (i = 0; i < cells; i++)
 	{
-		r.corner.x = bar_x;
+		RECT r;
+		COUNT x0 = bar_x + (COUNT) (i * bar_w
+				/ (sizeof fuel_colors / sizeof fuel_colors[0]));
+		COUNT x1 = bar_x + (COUNT) ((i + 1) * bar_w
+				/ (sizeof fuel_colors / sizeof fuel_colors[0]));
+
+		r.corner.x = x0;
 		r.corner.y = bar_y;
-		r.extent.width = w;
+		r.extent.width = x1 - x0;
 		r.extent.height = bar_h;
-		SetContextForeGroundColor (fuel_colors[idx]);
+		SetContextForeGroundColor (fuel_colors[i]);
 		DrawFilledRectangle (&r);
 	}
 
@@ -182,8 +186,10 @@ RedistributeFuel (void)
 #define LANDER_X (24 << RESOLUTION_FACTOR) // JMS_GFX
 #define LANDER_Y (67 << RESOLUTION_FACTOR) // JMS_GFX
 
-#define EXPLORER_LANDER_X (180 << RESOLUTION_FACTOR) // JMS_GFX
-#define EXPLORER_LANDER_Y (18 << RESOLUTION_FACTOR) // JMS_GFX
+/* Positions measured from the 4x outfit art: the LANDERS boxes sit at
+ * x 705..885, y 65..105, so the icons go underneath, centred. */
+#define EXPLORER_LANDER_X (RES_BOOL (180 << RESOLUTION_FACTOR, 775)) // JMS_GFX
+#define EXPLORER_LANDER_Y (RES_BOOL (18 << RESOLUTION_FACTOR, 112)) // JMS_GFX
 #define LANDER_WIDTH (15 << RESOLUTION_FACTOR) // JMS_GFX
 
 static void
