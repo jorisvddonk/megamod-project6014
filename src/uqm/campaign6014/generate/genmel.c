@@ -53,6 +53,9 @@ const GenerateFunctions generateMelnormeFunctions = {
 	/* .generateMinerals = */ GenerateDefault_generateMinerals,
 	/* .generateEnergy   = */ GenerateDefault_generateEnergy,
 	/* .generateLife     = */ GenerateDefault_generateLife,
+	/* .pickupMinerals   = */ p6014_pickupMinerals,
+	/* .pickupEnergy     = */ p6014_pickupEnergy,
+	/* .pickupLife       = */ p6014_pickupLife,
 };
 
 

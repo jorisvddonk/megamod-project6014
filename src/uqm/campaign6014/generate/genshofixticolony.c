@@ -34,6 +34,7 @@
 #include "libs/mathlib.h"
 #include "libs/log.h"
 #include "grpinfo.h"
+#include "campaign6014/p6014_gen_compat.h"
 
 
 static bool GenerateShofixtiColony_generatePlanets (SOLARSYS_STATE *solarSys);
@@ -51,6 +52,9 @@ const GenerateFunctions generateShofixtiColonyFunctions = {
 	/* .generateMinerals = */ GenerateDefault_generateMinerals,
 	/* .generateEnergy   = */ GenerateDefault_generateEnergy,
 	/* .generateLife     = */ GenerateDefault_generateLife,
+	/* .pickupMinerals   = */ p6014_pickupMinerals,
+	/* .pickupEnergy     = */ p6014_pickupEnergy,
+	/* .pickupLife       = */ p6014_pickupLife,
 };
 
 static bool

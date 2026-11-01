@@ -31,6 +31,7 @@
 #include "encount.h"
 
 #include "hyper.h"
+#include "campaign6014/p6014_gen_compat.h"
 // for SOL_X/SOL_Y
 
 static bool GenerateOrzSpacePortal_initNpcs (SOLARSYS_STATE *solarSys);
@@ -50,6 +51,9 @@ const GenerateFunctions generateOrzSpacePortalFunctions = {
 	/* .generateMinerals = */ GenerateDefault_generateMinerals,
 	/* .generateEnergy   = */ GenerateDefault_generateEnergy,
 	/* .generateLife     = */ GenerateDefault_generateLife,
+	/* .pickupMinerals   = */ p6014_pickupMinerals,
+	/* .pickupEnergy     = */ p6014_pickupEnergy,
+	/* .pickupLife       = */ p6014_pickupLife,
 };
 
 

@@ -33,12 +33,15 @@
 #include "libs/mathlib.h"
 
 #include "libs/log.h"
+#include "campaign6014/p6014_gen_compat.h"
 
 static bool GenerateHint1_generatePlanets (SOLARSYS_STATE *solarSys);
 static bool GenerateHint1_generateMoons (SOLARSYS_STATE *solarSys,
 		PLANET_DESC *planet);
 static bool GenerateHint1_generateOrbital (SOLARSYS_STATE *solarSys,
 		PLANET_DESC *world);
+static bool GenerateHint1_generateEnergy_p6014 (SOLARSYS_STATE *solarSys,
+		PLANET_DESC *world, COUNT *whichNode);
 static COUNT GenerateHint1_generateEnergy (const SOLARSYS_STATE *solarSys,
 		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info);
 static COUNT GenerateHint1_generateLife (const SOLARSYS_STATE *solarSys,
@@ -56,6 +59,9 @@ const GenerateFunctions generateHint1Functions = {
 	/* .generateMinerals = */ GenerateDefault_generateMinerals,
 	/* .generateEnergy   = */ GenerateHint1_generateEnergy,
 	/* .generateLife     = */ GenerateHint1_generateLife,
+	/* .pickupMinerals   = */ p6014_pickupMinerals,
+	/* .pickupEnergy     = */ p6014_pickupEnergy,
+	/* .pickupLife       = */ p6014_pickupLife,
 };
 
 
@@ -175,35 +181,66 @@ static bool GenerateHint1_generateOrbital (SOLARSYS_STATE *solarSys,
 	return true;
 }
 
-static COUNT
-GenerateHint1_generateEnergy (const SOLARSYS_STATE *solarSys,
-		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info)
+/* p6014's GenerateHint1_generateEnergy, in p6014's node protocol: up to 24
+ * persistent (type 1) energy blips on the hint world's planet 1. */
+static bool
+GenerateHint1_generateEnergy_p6014 (SOLARSYS_STATE *solarSys,
+		PLANET_DESC *world, COUNT *whichNode)
 {
 	BYTE which_hintworld = which_hintworld_is_it ();
 
-	if (!(GET_GAME_STATE (HINT_WORLD_LOCATION) == which_hintworld))
-		return GenerateDefault_generateEnergy (solarSys, world, whichNode, info);
+	if (GET_GAME_STATE (HINT_WORLD_LOCATION) != which_hintworld)
+	{
+		/* p6014 fell through to GenerateDefault_generateEnergy, which
+		 * makes no energy nodes. */
+		*whichNode = 0;
+		return true;
+	}
 
 	if (matchWorld (solarSys, world, 1, MATCH_PLANET))
 	{
-		DWORD rand_val, old_rand;
-		COUNT i;
+		DWORD old_rand;
+		COUNT nodeI, i;
 
 		old_rand = TFB_SeedRandom (
 				solarSys->SysInfo.PlanetInfo.ScanSeed[ENERGY_SCAN]);
-		for (i = 0; i <= whichNode; ++i)
+
+		nodeI = 0;
+		i = 0;
+		do
 		{
-			rand_val = TFB_Random ();
-			info->loc_pt.x = (LOWORD (rand_val)) % (MAP_WIDTH - (8 << 1)) + 8;
-			info->loc_pt.y = (HIWORD (rand_val)) % (MAP_HEIGHT - (8 << 1)) + 8;
-			info->type = 1;
-			info->density = 0;
-		}
+			DWORD rand_val = TFB_Random ();
+
+			solarSys->SysInfo.PlanetInfo.CurPt.x =
+					(LOWORD (rand_val)) % (MAP_WIDTH - (8 << 1)) + 8;
+			solarSys->SysInfo.PlanetInfo.CurPt.y =
+					(HIWORD (rand_val)) % (MAP_HEIGHT - (8 << 1)) + 8;
+			solarSys->SysInfo.PlanetInfo.CurType = 1;
+			solarSys->SysInfo.PlanetInfo.CurDensity = 0;
+
+			if (nodeI >= *whichNode
+					&& !(solarSys->SysInfo.PlanetInfo.ScanRetrieveMask[ENERGY_SCAN]
+					& (1L << i)))
+				break;
+			++nodeI;
+		} while (++i < 24);
+
+		*whichNode = nodeI;
+
 		TFB_SeedRandom (old_rand);
-		return 1;
+		return true;
 	}
 
-	return 0;
+	*whichNode = 0;
+	return true;
+}
+
+static COUNT
+GenerateHint1_generateEnergy (const SOLARSYS_STATE *solarSys,
+		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info)
+{	/* p6014's node protocol, adapted for MegaMod's scanner */
+	return p6014_node_fill (solarSys, world, whichNode, info,
+			GenerateHint1_generateEnergy_p6014);
 }
 
 static COUNT
