@@ -330,3 +330,7 @@ cmake-build-release
 # Out-of-source build trees
 build-mm/
 build-p6014/
+
+# Python bytecode from the content tools
+__pycache__/
+*.pyc
