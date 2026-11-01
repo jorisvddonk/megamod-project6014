@@ -283,6 +283,12 @@ while (--ac > 0)
 	}
 #endif
 
+#ifdef P6014_CAMPAIGN
+	/* Test convenience: skip the logo, splash and intro cutscenes. */
+	if (getenv ("P6014_SKIP_INTRO"))
+		optSkipIntro = TRUE;
+#endif
+
 	GLOBAL (CurrentActivity) = 0;
 	luaUqm_initState ();
 	// show logo then splash and init the kernel in the meantime

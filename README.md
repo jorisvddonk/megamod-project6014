@@ -27,6 +27,13 @@ Ported so far:
 Not ported yet: the p6014 campaign/story flow (game states and triggers),
 4x-specific content polish outside the ships, and content packaging.
 
+### Testing
+
+See [TESTING.md](TESTING.md) for the test plan: build/content gates, the
+headless drive harness (unix-socket input + screenshots), the screen matrix and
+the regression catalogue. [AGENTS.md](AGENTS.md) has the working rules for
+agents on this repo.
+
 ### Building both campaigns
 
 The two campaigns are selected at configure time; use separate build
