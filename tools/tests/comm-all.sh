@@ -79,9 +79,14 @@ for race in $RACES; do
 		nfiles=$(printf '%s' "$files" | wc -w | tr -d ' ')
 	fi
 
+	# Pass criterion is "the conversation started and its content loaded":
+	# HailAlien captured a frame AND phrases, and the engine opened at least
+	# one of its content files. `comm=` is informational - the p6014
+	# conversation engine (pkunk) runs its own loop that never pumps DoInput,
+	# so the screen marker / state command cannot be observed while it runs.
 	status=PASS
-	[ "$reached" = yes ] || status=FAIL
 	[ "$frame" -ge 1 ] && [ "$phrases" -ge 1 ] || status=FAIL
+	{ [ "$nfiles" -ge 1 ] || [ "$music" -ge 1 ]; } || status=FAIL
 	[ "$status" = FAIL ] && fails=$((fails + 1))
 
 	printf '%-16s %-4s comm=%-3s frame=%s font=%s phrases=%s music=%s files=%s save=%s\n' \
