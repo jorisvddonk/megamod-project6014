@@ -76,6 +76,11 @@ The user plays the same build while you work.
   content and truncates the shared logs). Launch the built binary directly via
   `tools/test-run.sh`.
 - Use `P6014_SKIP_INTRO=1` in tests; never sit through the intro.
+- **Audio is the opposite for the two audiences:** agent/test runs are always
+  silent (`tools/test-run.sh` exports `P6014_NO_AUDIO=1`); the user's own
+  `./start-p6014.sh` must always have sound (never set `P6014_NO_AUDIO` there,
+  never default it on). If the user reports "no audio", check the launcher
+  first.
 
 ### Parallelise
 
