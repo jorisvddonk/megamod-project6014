@@ -350,9 +350,10 @@ SleepThreadUntil (TimeCount wakeTime)
 			return;
 		
 		nextTimeMs = Async_timeBeforeNextMs ();
-		nextTime = (nextTimeMs / 1000) * ONE_SECOND +
-				((nextTimeMs % 1000) * ONE_SECOND / 1000);
-				// Overflow-safe conversion.
+		nextTime = P6014_Turbo_GameTimeFromMs (nextTimeMs);
+				// Overflow-safe ms -> TimeCount conversion; also maps a
+				// real-time deadline onto the (possibly turbo-scaled) game
+				// clock, so pending async alarms do not turn into a spin.
 		if (wakeTime < nextTime)
 			nextTime = wakeTime;
 
