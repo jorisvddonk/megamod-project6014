@@ -60,6 +60,16 @@ python3 tools/assemble-campaign-content.py \
 * Art invariants worth eyeballing: SIS panel frame is 252x548, outfit frames
   972x748, starbase backdrop is the **blue** Procyon art (red = slave shield,
   wrong for Procyon).
+* The in-system flagship stamp (`graphics.flagship` →
+  `addons/p6014-hd/nav/explorer_ip-mmod.ani`) must be **16 frames of 52x52**
+  built by rotating p6014's HD Explorer sprite
+  (`hires4x/ships/explorer/explorer-big-000.png`), not by enlarging p6014's
+  1x nav frames. Frame 0 points up, frame *k* is 22.5*k degrees further
+  clockwise, and every ANI line ends `-2 -1 26 26` (MegaMod's hotspot: the
+  stamp also drives IP collision, so the frame size and hotspot must not
+  move). Check it with a filmstrip of the 16 frames: crisp ship headings with
+  real detail = good; one blurred blob = the assembler took the 1x
+  `explorer_ip.ani` fallback (the HD sprite went missing).
 
 Solar system generation must stay identical to p6014:
 
@@ -81,7 +91,11 @@ The user plays the same build in parallel, so automated runs must never collide:
   `P6014_CONTROL_SOCKET`/`UQM_SCR_SHOT_DIR`.
 * **Never delete or reuse** `/tmp/shots`, `/tmp/p6014-input.sock` or
   `/tmp/p6014-debug.log` — the user relies on them.
-* Every run gets its own run id and its own socket, screenshot and log paths.
+* Every run gets its own run id and its own socket, screenshot and log paths,
+  under `~/.tmp/p6014-run-<id>/` (survives a reboot; `/tmp` is the user's own).
+* If a run wedges (no `state` reply after an action) or crashes, kill that
+  run's exact PID - a hung game keeps the window and spins. Log the PID and
+  keep the artifacts.
 * Do not use `./start-p6014.sh` for automated runs while the user may be
   playing: it rebuilds, reassembles content and truncates the shared logs.
   Launch the built binary directly via `tools/test-run.sh`.
@@ -101,6 +115,7 @@ Environment it sets for you:
 | `P6014_DEBUG_LOG` | this run's log (crash backtraces land here) |
 | `P6014_SKIP_INTRO=1` | skip logo/splash/intro cutscenes (~3.5 min saved) |
 | `P6014_AUTONAME=1` | skip captain/ship naming |
+| `P6014_NO_AUDIO=1` | no music/effects/speech for this run (see below) |
 | `P6014_VISIT_STARBASE=1` | enable the `touch /tmp/p6014-starbase` docking trigger (note: that trigger path is shared — do not use it while the user is playing) |
 
 Socket protocol (one command per line):
@@ -108,13 +123,18 @@ Socket protocol (one command per line):
 ```
 key <name>      press+release       down <name> / up <name>
 keycode <n>     by SDLK value       sleep <ms>
-shot            save a PNG to $UQM_SCR_SHOT_DIR
+shot [label]    save a PNG to $UQM_SCR_SHOT_DIR
 quit            post SDL_QUIT
-goto planet <n> / goto star <x> <y> / encounters on|off / state
+goto star <x> <y> / goto system <name> / goto planet <n>
+encounters on|off / audio on|off / state
+save <slot> / load <slot> / saves
+until <key> <cond> ... / menu <entry> / select
+await <cond> / assert <cond>
 ```
 
 `shot` saves the **software canvas** converted to RGB24 — the only capture that
 works while the display is locked (the renderer back buffer is blank then).
+The optional label is appended to the filename.
 
 Rules for driving:
 
@@ -127,25 +147,64 @@ Rules for driving:
 ### Automation commands (campaign build only)
 
 These skip the flying, so a test can reach a screen in seconds instead of
-minutes. Same socket, one per line; they are queued by the socket thread and
-**applied on the game thread at the start of the next frame**, so follow them
-with `sleep` before `shot`/`state`. They do nothing (and log why) on the wrong
-screen, so check `/tmp/p6014-debug.log` (`control: ... ignored`) if a script
-seems stuck. Only `P6014_CAMPAIGN` builds have them; `build-mm` ignores them.
+minutes. Same socket, one per line. State-changing commands are queued by the
+socket thread and **applied on the game thread at the start of the next frame**,
+so follow them with `await`/`sleep` before `shot`/`state`. They do nothing (and
+log why) on the wrong screen, so check the run's debug log
+(`control: ... ignored`) if a script seems stuck. `until`, `menu`, `select` and
+`await` block the socket thread instead (the next line is not read until they
+finish), which keeps the ordering. Only `P6014_CAMPAIGN` builds have them;
+`build-mm` ignores them.
 
 ```
+goto star <x> <y>  send the flagship to universe (starmap) coords x y. x/y are
+                   the numbers the SIS readout shows times ten ("574.2 : 826.8"
+                   -> 5742 8268) — the same values the starmap cursor uses.
+                   Exact star coords enter that system, exactly like flying into
+                   the star. From a solar system the jump uses the engine's own
+                   bubble-warp route (autopilot + END_INTERPLANETARY + debugHook
+                   = doInstantMove), so system teardown cannot undo it.
+                   Ignored in orbit and on the starbase/outfit/shipyard/comm/
+                   planet/orbit screens — leave those first (the log says so)
+goto system <name> same jump, star picked by name (case-insensitive exact,
+                   cluster-name or prefix; spaces fine: "delta gorno",
+                   "procyon"). Unknown/ambiguous names are logged and ignored
+                   (ambiguity lists candidates)
 goto planet <n>    orbit planet n (1-based, the numbering in the SIS title)
                    and start the orbit/planet encounter, as if you flew there
-goto star <x> <y>  move to universe/starmap coords x y in hyperspace; leaves
-                   a solar system first if needed. Exact star coords enter
-                   that system (what flying into the star does)
 encounters on|off  default on; off = no random hyperspace encounters and no
                    in-system NPC fleets. Explicit triggers (goto planet,
                    starbase) still work
-state              log (to /tmp/p6014-debug.log) the activity flags, space
-                   (hyperspace/quasispace/ip), ship + ip + hyperspace coords,
-                   system index and orbit=<planet> (0 = not in orbit,
-                   moons report the planet they orbit)
+audio on|off       mute/unmute music, effects and speech for this run;
+                   P6014_NO_AUDIO=1 in the environment is the startup version
+                   (see below)
+save <slot>        write a test save to engine slot 80+slot (0-9), no naming
+                   dialog: $UQM_CONFIG_DIR/save/uqmsave.8N. The exact path is
+                   logged. The slots the save menu lists (0-49, quicksave 50)
+                   are never touched. P6014_TEST_SLOT_BASE moves the base when
+                   two runs share a config dir
+load <slot>        load that save through the engine's LoadGame() and raise
+                   CHECK_LOAD, exactly like the load menu: the current screen
+                   unwinds and Starcon re-enters at NextActivity. Logs the path
+saves              list slots 0-9 that exist: name, year, activity, star
+state              log (to the run's debug log) activity + flags, space
+                   (hyperspace/quasispace/ip), screen + its menu entry, ship /
+                   ip / log coords, star=(x,y) + name="...", engine=<id>,
+                   planets, orbit (0 = not in orbit), in_system, battle, comm,
+                   encounters, audio, slot
+until <key> <cond> [args] [max] [interval] [warn]
+                   press <key> until <cond> holds; stops as soon as it matches.
+                   Defaults: 10 presses, 300 ms apart. Exhausting them logs and
+                   aborts like assert unless the last word is "warn". Text
+                   conditions (named/menu) take the rest of the line, so they
+                   cannot take max/interval:
+                     until Return starbase 40 400
+                     until Down outfit 10 300
+                     until Return named delta gorno
+menu <entry>       press Up/Down (shortest way) until the starbase entry is
+                   selected; does not confirm. Entries: talk, outfit, shipyard,
+                   depart (aliases commander, base; or 0-3)
+select             press Return once (confirm the selected entry)
 await <cond> [ms]  block the socket (so the next line is not read) until the
                    condition holds, default timeout 20 s. Logs the match time
                    or a TIMEOUT with the state it saw
@@ -153,32 +212,123 @@ assert <cond>      fail fast: logs ASSERT FAILED and aborts the process
                    (SIGABRT -> crash handler backtrace) instead of hanging
 ```
 
-Conditions (all also accept a `no-` prefix, e.g. `no-encounter`, `no-orbit`):
+**Coordinates** are universe units, one decimal place in the SIS: `5742 8268`
+is displayed as `574.2 : 826.8`. The `state` line's `star=(x,y)` is the same
+space and is what `goto`/`await at` take. Never use `log=` for either: the
+engine stores `log_x = universe_x * 64` (HD: `RES_SCALE(16)` times
+`UNIVERSE_UNITS`) and `log_y = (9999 - universe_y) * 64`, i.e. Y is inverted.
+So Procyon at universe `(5742,8268)` has `log=(367488,110784)`, and `7908 6269`
+is Delta Gorno. Anything that treats `log` as universe units is wrong by 64x.
+
+**System identity.** Use `star=<x> <y>` plus `name="..."`. `engine=<n>` is
+`CurStarDescPtr->Index` (17 = Procyon, 1 = Sol) and is diagnostic only: most
+random stars share `engine=0`, and it is not the index into `star_array`
+(that array is sorted by Y, its positions mean nothing to a test). Outside a
+system (hyperspace, encounters) these are `-1` / `""`, because
+`CurStarDescPtr` then still points at the last system; `in_system` is 1 in a
+solar system *and* in the starbase of one. The old
+`system <n>` condition is gone — `system <x> <y>` (alias `at <x> <y>`) now
+means "in a solar system whose star is at those coords".
+
+Conditions (all also accept a `no-` prefix, e.g. `no-encounter`, `no-starbase`):
 
 ```
-ip | hyperspace | orbit | ready | encounter | no-encounter
-system <n>     star_array index of the current system
+ip | hyperspace | quasispace | orbit | ready | encounter | battle | comm
 planet <n>     planet number in orbit (1-based)
-star <x> <y>   universe coords, within 60 units
+planet         (no argument) on the planet surface / lander screen
+star <x> <y>   ship position, universe coords, within 60
+at <x> <y>     in a system whose star is at x y, within 60 (alias: system)
+named <name>   current star's display name, case-insensitive prefix; "gorno"
+               also matches "Delta Gorno"
+menu <entry>   starbase menu entry (talk/outfit/shipyard/depart or 0-3)
+engine <n>     CurStarDescPtr->Index, diagnostic only (17 = Procyon)
 ```
 
-Prefer `await`/`assert` over `sleep`: a sleep either wastes time or races.
-Typical step:
+Screen conditions (and the code that sets them, once per frame for the whole
+lifetime of the screen):
+
+| condition | set in |
+| --- | --- |
+| `mainmenu` | `campaign6014/restart.c:DoRestart` |
+| `solarsys` | `planets/solarsys.c:DoIpFlight` |
+| `hyperspace` | `battle.c:DoBattle` (activity `IN_HYPERSPACE`) |
+| `starmap` | `planets/pstarmap.c:DoMoveCursor` |
+| `starbase` | `starbase.c:DoStarBase` (+ `menu` = `pMS->CurState`) |
+| `outfit` | `campaign6014/outfit.c:DoOutfit` (also starbase entry `outfit`) |
+| `shipyard` | `campaign6014/shipyard.c:DoShipyard` (also starbase entry) |
+| `comm` | `campaign6014/comm.c:InitCommunication`/`DoCommunication` |
+| `orbitmenu` | `planets/planets.c:DoPlanetOrbit` |
+| `planet` (`surface` also works) | `planets/lander.c:DoPlanetSide` |
+| `melee` | `battle.c:DoBattle` (`SUPER_MELEE`) and `supermelee/melee.c:DoMelee`; the condition also matches `battle`, since melee combat is a battle |
+| `battle` | `battle.c:DoBattle` (activity `IN_ENCOUNTER`/`IN_LAST_BATTLE`) |
+| `save` / `load` | `gameopt.c:DoPickGame` (`pickState->saving`) |
+| `setup` | `setupmenu.c:DoSetupMenu` (new-game setup and in-game settings) |
+
+The indicator is the campaign-side `p6014_control_screen()` (`screen.h`), set by
+each screen's input function; the innermost blocking `DoInput()` wins. It is a
+no-op unless `P6014_CONTROL=1`, so normal runs are unaffected.
+
+Prefer `await`/`assert`/`until` over `sleep`: a sleep either wastes time or
+races. Typical steps (Delta Gorno is at 7908 6269, Procyon at 5742 8268):
 
 ```sh
-printf 'goto star 7908 6269\nawait system 290 20000\nstate\n' | nc -U "$SOCK"
-printf 'goto planet 1\nawait planet 1 10000\nshot\n' | nc -U "$SOCK"
+printf 'goto system delta gorno\nawait named delta gorno 20000\nstate\n' | nc -U "$SOCK"
+printf 'goto planet 1\nawait planet 1 10000\nshot gorno-planet1\n' | nc -U "$SOCK"
 ```
 
-Reaching a planet: `goto star 5742 8268` (Procyon) then `goto planet 2`, e.g.
+Reaching a planet by coordinates instead: `goto star 5742 8268` (Procyon) then
+`goto planet 2`. Checking the jump landed: `state` must show `space=ip`,
+`star=(7908,6269)`, `name="Delta Gorno"` and `screen=solarsys`; a screenshot
+shows the new system's name in the SIS title.
+
+A starbase visit without guessing at menus or counting Downs:
 
 ```sh
-printf 'goto star 5742 8268\nsleep 3000\nstate\n' | nc -U /tmp/p6014-input.sock
-printf 'goto planet 2\nsleep 4000\nstate\nshot\n' | nc -U /tmp/p6014-input.sock
-grep 'control: state' /tmp/p6014-debug.log | tail -2
+printf 'until Return starbase 40 400\n' | nc -U "$SOCK"   # end the conversation
+printf 'menu outfit\nselect\nawait outfit 5000\nstate\n' | nc -U "$SOCK"
+printf 'until Return starbase 20 400\nmenu depart\nselect\n' | nc -U "$SOCK"
 ```
+
+If a `goto star`/`goto system` is issued while a solarsys menu owns the screen
+(new-game setup, SIS/starmap menu), the harness presses Escape for you (logged
+as `control: jump waiting: ... sent Escape`) so the system can be left; a run
+that is stuck in a dialogue still waits and eventually logs
+`control: jump abandoned`. Issuing a jump from the starbase/outfit/shipyard/
+comm/planet/orbit screens is refused with `control: ... ignored: screen=...`.
+
+#### Test savegames (`save`/`load`/`saves`)
+
+Slots 0-9 map to engine save files `uqmsave.80` .. `uqmsave.89` in
+`$UQM_CONFIG_DIR/save/` (deterministic, and outside the range the save/load
+menu scans, so a test can never overwrite the player's game). `save` reuses the
+existing summary if the slot is already filled, then calls the engine's
+`SaveGame()`; `load` calls `LoadGame()` and raises `CHECK_LOAD` like the menu
+does. Both require a loaded solar system or hyperspace, and refuse while a
+conversation, battle or the lander owns the screen. `P6014_TEST_SLOT_BASE`
+(default 80, max 89) moves the range; two runs sharing `UQM_CONFIG_DIR` must use
+different bases.
+
+#### Silence (`P6014_NO_AUDIO=1`)
+
+`tools/test-run.sh` runs with the sound off, so a test run never plays music,
+effects or speech while the user is watching something else. It is honoured
+three times: `p6014_control_init()` sets the in-game `MUSIC_DISABLED`/
+`SOUND_DISABLED` flags at startup, `settings.c` refuses to start music, effects
+or speech (`PlayMusic`, `PlayMusicResume`, `PlaySoundEffect`,
+`PlaySpeechEffect`) while the harness is muted, and a per-frame tick re-applies
+the flags after a new game or a loaded save resets them. `audio on` in the
+socket overrides it for the rest of the run; `audio off` restores it.
+`P6014_NO_AUDIO=0` is treated as unset; the variable does nothing in a normal
+(non-campaign) build.
 
 ## 4. Screen matrix (agent)
+
+Run the rows that your change touches in **every mode the build supports**:
+SD (`resolutionfactor = 0`), 2x (`1`), 4x (`2`) - the campaign config lives in
+`~/.uqm-megamod-p6014/uqm.cfg`. A change that only looks right at 4x is not
+done. Cheap way to cover modes: run the same scripted scenario with
+`P6014_CONFIG_DIR` pointed at a config directory per mode (copy the config and
+change `resolutionfactor`), and keep the screenshots for comparison.
 
 Pass criteria are visual facts that can be asserted from a screenshot.
 
@@ -220,6 +370,7 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | reply options run past the comm panel | MegaMod's glyphs are wider; `COMM_TEXT_INDENT` |
 | starbase menu buttons overflow the art | buttons are art-baked; widened with `tools/compose-rects.swift` |
 | Explorer drawn chunky in the SIS | panel art has a nearest-neighbour upscale baked in; composite p6014's smooth `ships/explorer` art |
+| in-system Explorer stamp looks soft/SD (a blurred blob) | `graphics.flagship` was p6014's 1x nav art (33x36) enlarged to 52x52; the 16 headings are now rotated out of the HD `explorer-big-000.png` at 4x supersample + Lanczos |
 | Escape from Outfit hangs then segfaults | see `/tmp/p6014-debug.log` backtrace; `SISRestorePanelRect` clip/stamp path is the prime suspect |
 
 ## 7. Failure triage

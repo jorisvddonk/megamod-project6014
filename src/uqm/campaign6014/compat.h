@@ -137,6 +137,9 @@ extern void p6014_control_poll (void);
 /* Non-zero while a test has asked for "encounters off" (random hyperspace
  * encounters and in-system NPC fleets are then not spawned). */
 extern int p6014_control_encounters_off (void);
+/* Non-zero while a test run is muted (P6014_NO_AUDIO=1 or "audio off").
+ * settings.c checks this before starting music, effects and speech. */
+extern int p6014_control_audio_muted (void);
 /* p6014 sis.c: Explorer fuel-gauge geometry used by outfit/shipyard. */
 extern DWORD GetFTankCapacity (POINT *ppt);
 

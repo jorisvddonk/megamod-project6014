@@ -42,6 +42,7 @@
 #include "settings.h"
 #include "save.h"
 #include "campaign6014/compat.h"
+#include "campaign6014/screen.h"
 #include "setup.h"
 #include "sounds.h"
 #include "setupmenu.h"
@@ -137,6 +138,7 @@ DrawRestartMenu (MENU_STATE *pMS, BYTE NewState, FRAME f, BOOLEAN cleanup)
 static BOOLEAN
 DoRestart (MENU_STATE *pMS)
 {
+	P6014_SCREEN_ENTRY (P6014_SCREEN_MAINMENU, (int) pMS->CurState);
 	P6014_LOG ("restart: DoRestart state=%d init=%d", (int) pMS->CurState,
 			(int) pMS->Initialized);
 	static TimeCount LastInputTime;

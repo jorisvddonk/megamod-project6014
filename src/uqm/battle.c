@@ -18,6 +18,9 @@
 
 #include "battle.h"
 #include "campaign6014/compat.h"
+#ifdef P6014_CAMPAIGN
+#include "campaign6014/screen.h"
+#endif
 
 #include "battlecontrols.h"
 #include "controls.h"
@@ -291,6 +294,23 @@ FreeBattleSong (void)
 static BOOLEAN
 DoBattle (BATTLE_STATE *bs)
 {
+#ifdef P6014_CAMPAIGN
+	switch (LOBYTE (GLOBAL (CurrentActivity)))
+	{
+		case IN_HYPERSPACE:
+			P6014_SCREEN (P6014_SCREEN_HYPERSPACE);
+			break;
+		case IN_ENCOUNTER:
+		case IN_LAST_BATTLE:
+			P6014_SCREEN (P6014_SCREEN_BATTLE);
+			break;
+		case SUPER_MELEE:
+			P6014_SCREEN (P6014_SCREEN_MELEE);
+			break;
+		default:
+			break;
+	}
+#endif
 	extern UWORD nth_frame;
 	RECT r;
 	BYTE battle_speed;

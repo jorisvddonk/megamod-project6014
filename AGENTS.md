@@ -21,6 +21,21 @@ Do not claim a fix without self-produced evidence. "Should work", "looks right
 now" and "the code is correct" are not evidence. Capture the screen with the
 control socket (`shot`), read the log, or print the data — then look at it.
 
+## Resolution modes (all of them must work)
+
+The game runs in **SD and in several HD modes**: `resolutionfactor` 0 (SD),
+1 (2x) and 2 (4x) - see `RES_SCALE`/`RES_CASE`/`RES_STAT_SCALE` and the config
+(`~/.uqm-megamod-p6014/uqm.cfg`). Content ships per-mode art (base/, hires2x/,
+hires4x/; MegaMod: classic + `mm-hd`).
+
+- Every UI/art change must be checked in **all** modes it can run in, not just
+  the one you happen to have configured. Fixing a layout at 4x must not break
+  2x or SD.
+- SD art must never be loaded while an HD mode is active (and vice versa):
+  p6014's 1x frames frequently carry baked labels or are upscaled chunky -
+  they belong in SD only.
+- When you add or override art, state which mode(s) it is for and why.
+
 ## Porting rules
 
 - **p6014 code leads** for campaign behaviour and content: conversations,
@@ -50,6 +65,10 @@ The user plays the same build while you work.
 - **Never `pkill`/`killall` the game.** Only kill an instance you started, by
   exact PID, after confirming with `ps -E -o pid,command -p <pid>` that it is
   yours.
+- A **hung or crashed** process must be killed - a wedged game holds the window
+  and burns CPU, and there is nothing to gain by leaving it. Kill that exact
+  PID (yours, or a run you were asked to clean up) and record it in the run's
+  notes. Never kill a live session the user is playing.
 - **Never delete or reuse** `/tmp/shots`, `/tmp/p6014-input.sock` or
   `/tmp/p6014-debug.log`. Every automated run gets its own run id and paths:
   `eval "$(tools/test-run.sh | sed 's/^/export /')"`.

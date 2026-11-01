@@ -27,9 +27,22 @@ static MUSIC_REF LastMusicRef;
 static BOOLEAN LastContinuous;
 static BYTE LastPriority;
 
+#ifdef P6014_CAMPAIGN
+/* campaign6014/control.c: P6014_NO_AUDIO / "audio off" in the drive harness.
+ * Checked here as well as in glob_flags, because new games and loaded saves
+ * reset glob_flags while a test run must stay quiet throughout. */
+extern int p6014_control_audio_muted (void);
+#define P6014_AUDIO_MUTED() (p6014_control_audio_muted ())
+#else
+#define P6014_AUDIO_MUTED() 0
+#endif
+
 void
 ToggleMusic (void)
 {
+	if (P6014_AUDIO_MUTED ())
+		return; /* test run: a music toggle must not un-mute it */
+
 	GLOBAL (glob_flags) ^= MUSIC_DISABLED;
 	if (LastPriority <= 1)
 	{
@@ -53,6 +66,7 @@ PlayMusic (MUSIC_REF MusicRef, BOOLEAN Continuous, BYTE Priority)
 		||
 #endif /* NEVER */
 		!(GLOBAL (glob_flags) & MUSIC_DISABLED)
+			&& !P6014_AUDIO_MUTED ()
 		)
 	{
 		PLRPlaySong (MusicRef, Continuous, Priority);
@@ -87,6 +101,9 @@ PauseMusic (void)
 void
 PlayMusicResume (MUSIC_REF MusicRef, BYTE Volume)
 {
+	if (P6014_AUDIO_MUTED ())
+		return; /* test run: never start, seek or fade music */
+
 	SetMusicVolume (MUTE_VOLUME);
 	PlayMusic (MusicRef, TRUE, 1);
 
@@ -102,6 +119,9 @@ PlayMusicResume (MUSIC_REF MusicRef, BYTE Volume)
 void
 ToggleSoundEffect (void)
 {
+	if (P6014_AUDIO_MUTED ())
+		return; /* test run: a sound toggle must not un-mute it */
+
 	GLOBAL (glob_flags) ^= SOUND_DISABLED;
 }
 
@@ -109,7 +129,7 @@ void
 PlaySoundEffect (SOUND S, COUNT Channel, SoundPosition Pos,
 		void *PositionalObject, BYTE Priority)
 {
-	if (!(GLOBAL (glob_flags) & SOUND_DISABLED))
+	if (!(GLOBAL (glob_flags) & SOUND_DISABLED) && !P6014_AUDIO_MUTED ())
 	{
 		SetChannelVolume (Channel, MAX_VOLUME >> 1, Priority);
 		//SetChannelRate (Channel, GetSampleRate (S), Priority);
@@ -120,7 +140,7 @@ PlaySoundEffect (SOUND S, COUNT Channel, SoundPosition Pos,
 void
 PlaySpeechEffect (SOUND S, SoundPosition Pos, void *PositionalObject, BYTE Priority)
 {
-	if (!(GLOBAL(glob_flags) & SOUND_DISABLED))
+	if (!(GLOBAL(glob_flags) & SOUND_DISABLED) && !P6014_AUDIO_MUTED ())
 	{
 		PlayChannel (6, S, Pos, PositionalObject, Priority);
 	}

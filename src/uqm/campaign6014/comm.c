@@ -36,6 +36,7 @@
 #include "comm.h"
 #include "save.h"
 #include "campaign6014/compat.h"
+#include "campaign6014/screen.h"
 
 #include "build.h"
 #include "commanim.h"
@@ -958,6 +959,8 @@ static void removeComputerTokens(TEXT *pText)
 static BOOLEAN
 DoConvSummary (SUMMARY_STATE *pSS)
 {
+	P6014_SCREEN (P6014_SCREEN_COMM);
+
 #define DELTA_Y_SUMMARY ((8 << RESOLUTION_FACTOR) - 2 * RESOLUTION_FACTOR) // JMS_GFX
 //#define MAX_SUMM_ROWS ((SIS_SCREEN_HEIGHT - SLIDER_Y - SLIDER_HEIGHT) / DELTA_Y_SUMMARY
 #define MAX_SUMM_ROWS (SLIDER_Y	/ DELTA_Y_SUMMARY) - (1 << RESOLUTION_FACTOR) // JMS_GFX
@@ -1223,6 +1226,8 @@ typedef struct last_replay_state
 static BOOLEAN
 DoLastReplay (LAST_REPLAY_STATE *pLRS)
 {
+	P6014_SCREEN (P6014_SCREEN_COMM);
+
 	if (GLOBAL (CurrentActivity) & CHECK_ABORT)
 		return FALSE;
 
@@ -1253,6 +1258,8 @@ DoLastReplay (LAST_REPLAY_STATE *pLRS)
 static BOOLEAN
 DoCommunication (ENCOUNTER_STATE *pES)
 {
+	P6014_SCREEN (P6014_SCREEN_COMM);
+
 	SetMenuSounds (MENU_SOUND_UP | MENU_SOUND_DOWN, MENU_SOUND_SELECT);
 
 	// First, finish playing all queued tracks if not done yet
@@ -1492,6 +1499,7 @@ InitCommunication (CONVERSATION which_comm)
 		return 0;
 #endif
 	P6014_LOG ("Comm: InitCommunication conv=%d", (int) which_comm);
+	P6014_SCREEN (P6014_SCREEN_COMM);
 	
 
 	if (LastActivity & CHECK_LOAD)

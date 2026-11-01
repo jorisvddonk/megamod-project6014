@@ -34,4 +34,8 @@ cd "$ROOT"
 : > /tmp/p6014-debug.log
 : > /tmp/p6014-engine.log
 echo "Debug log: /tmp/p6014-debug.log (engine log: /tmp/p6014-engine.log)" >&2
-exec env UQM_CONFIG_DIR="$CFG" P6014_DEBUG_LOG=/tmp/p6014-debug.log "$BIN" -n "$CONTENT" --logfile=/tmp/p6014-engine.log "$@"
+# Silent by default, because this build is usually launched while something
+# else is making noise. P6014_NO_AUDIO=0 ./start-p6014.sh for sound.
+exec env UQM_CONFIG_DIR="$CFG" P6014_DEBUG_LOG=/tmp/p6014-debug.log \
+	P6014_NO_AUDIO="${P6014_NO_AUDIO:-1}" \
+	"$BIN" -n "$CONTENT" --logfile=/tmp/p6014-engine.log "$@"
