@@ -134,6 +134,9 @@ extern void p6014_control_init (void);
 /* Runs queued P6014_CONTROL commands on the game thread; called from
  * DoInput() once per frame. */
 extern void p6014_control_poll (void);
+/* Non-zero while the harness is driving a conversation: InitCommunication then
+ * hails instead of segueing into an attack, so hostile races can be talked to. */
+extern int p6014_control_force_hail (void);
 /* Non-zero while a test has asked for "encounters off" (random hyperspace
  * encounters and in-system NPC fleets are then not spawned). */
 extern int p6014_control_encounters_off (void);
