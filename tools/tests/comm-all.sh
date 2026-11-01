@@ -58,9 +58,13 @@ for race in $RACES; do
 	sleep 2
 
 	# collect after the process is gone: the engine log is buffered and only
-	# flushes on exit, so reading it earlier reported "0 files"
+	# flushes on exit, so reading it earlier reported "0 files". Give the
+	# graceful quit time to finish before falling back to a signal.
 	raw quit
-	sleep 1
+	for _ in $(seq 1 24); do
+		kill -0 "$PID" 2>/dev/null || break
+		sleep 0.25
+	done
 	kill "$PID" 2>/dev/null
 	sleep 1
 
@@ -73,10 +77,14 @@ for race in $RACES; do
 	files=$(tail -n +"$((emark + 1))" "$(dirname "$LOG")/engine.log" 2>/dev/null |
 		grep -ai "comm/" | sed -E "s/.*'([^']+)'.*/\1/" | sort -u | tr '\n' ' ')
 	nfiles=$(printf '%s' "$files" | wc -w | tr -d ' ')
+	voice=$(printf '%s' "$files" | grep -c "p6014-voice")
+	content=$(tail -n +"$((mark + 1))" "$LOG" 2>/dev/null |
+		sed -n 's/.*Comm: content //p' | tail -1)
 	if [ -z "$files" ]; then
 		files=$(grep -ai "comm/" "$(dirname "$LOG")/engine.log" 2>/dev/null |
 			sed -E "s/.*'([^']+)'.*/\1/" | sort -u | tr '\n' ' ')
 		nfiles=$(printf '%s' "$files" | wc -w | tr -d ' ')
+		voice=$(printf '%s' "$files" | grep -c "p6014-voice")
 	fi
 
 	# Pass criterion is "the conversation started and its content loaded":
@@ -87,12 +95,19 @@ for race in $RACES; do
 	status=PASS
 	[ "$frame" -ge 1 ] && [ "$phrases" -ge 1 ] || status=FAIL
 	{ [ "$nfiles" -ge 1 ] || [ "$music" -ge 1 ]; } || status=FAIL
+	# the resource ids are the authoritative "content loaded" evidence (the
+	# engine log rotates at 16 KB, so the file list can be incomplete)
+	case "$content" in
+		*frame=comm.*phrases=comm.*) ;;
+		*) [ -n "$content" ] || status=FAIL ;;
+	esac
 	[ "$status" = FAIL ] && fails=$((fails + 1))
 
-	printf '%-16s %-4s comm=%-3s frame=%s font=%s phrases=%s music=%s files=%s save=%s\n' \
+	printf '%-16s %-4s comm=%-3s frame=%s font=%s phrases=%s music=%s files=%s voice=%s save=%s\n' \
 		"$race" "$status" "$reached" "$frame" "$font" "$phrases" "$music" \
-		"$nfiles" "$save_ok" | tee -a "$REPORT"
-	[ -n "$files" ] && printf '    %s\n' "$files" >> "$REPORT"
+		"$nfiles" "$voice" "$save_ok" | tee -a "$REPORT"
+	[ -n "$files" ] && printf '    files: %s\n' "$files" >> "$REPORT"
+	[ -n "$content" ] && printf '    content: %s\n' "$content" >> "$REPORT"
 
 done
 

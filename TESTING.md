@@ -415,11 +415,20 @@ tools/tests/comm-all.sh spathi vux orz  # a subset
 Output: `$P6014_COMM_OUT` (default `~/.tmp/comm-all-<id>/`) with
 `report.txt` (one row per race: PASS/FAIL, comm reached, frame/font/phrases/
 music, file count, baseline save) and the loaded file list, plus
-`comm-<race>.png` screenshots. Exit status is non-zero if any race fails.
+`comm-<race>.png` screenshots, and a `voice=` column.
+
+Voice is an explicit exclusion: p6014 ships 139 voiced lines for nine races, but
+the campaign's comm modules build their LOCDATA in C, so the legacy
+`CONVERSATION:…:voice dir:ts` resources that the voice index rewrites never
+apply - `voice=0` for every race is expected until per-module wiring exists
+(TASKS.md). Exit status is non-zero if any race fails.
 
 Pass criterion is "the conversation started and its content loaded": HailAlien
-captured a frame and phrases, and the engine opened at least one of its content
-files. `comm=` is informational: the p6014 conversation engine (only pkunk uses
+captured a frame and phrases, and the report's `content:` line names the
+conversation's resources (frame/font/colortable/dialogue/music ids, logged by
+`Comm: content ...` in the debug log). That line is the authoritative evidence:
+the engine log rotates at 16 KB, so the `files:` list can be incomplete for
+races whose loads happen later in the run. `comm=` is informational: the p6014 conversation engine (only pkunk uses
 it) runs its own loop that never pumps `DoInput`, so the screen marker and the
 `state` command cannot be observed while it runs - that row is killed by the
 script instead.
