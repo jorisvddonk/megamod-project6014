@@ -701,6 +701,43 @@ def merge_star_names(mm_text, p6_text, count=132):
             lines.append("")
     return "\n".join(lines) + "\n"
 
+
+def _repair_ani_refs(ani_path):
+    """Point an .ani at the zero-padded frame names when its own are typos.
+
+    p6014's ``base/lander/bio/lifehh.ani`` says ``lifehh-01.png`` where the
+    frames are ``lifehh-001.png``, so the id was dropped and creature type 30
+    had no art at all in SD.  Only rewrites a reference when the named file is
+    missing *and* a zero-padded sibling exists; returns True if it rewrote the
+    file (in which case it is a real file, not the symlink).
+    """
+    ani_path = pathlib.Path(ani_path)
+    try:
+        lines = ani_path.read_text().splitlines()
+    except OSError:
+        return False
+    changed = False
+    fixed = []
+    for line in lines:
+        fields = line.split()
+        if fields:
+            name = fields[0]
+            target = ani_path.parent / name
+            if not target.exists():
+                stem, dot, ext = name.rpartition(".")
+                head, dash, num = stem.rpartition("-")
+                if dash and num.isdigit():
+                    padded = f"{head}-{int(num):03d}.{ext}"
+                    if (ani_path.parent / padded).exists():
+                        fields[0] = padded
+                        line = " ".join(fields)
+                        changed = True
+        fixed.append(line)
+    if changed:
+        ani_path.unlink()
+        ani_path.write_text("\n".join(fixed) + "\n")
+    return changed
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mm", required=True, help="MegaMod content dir (packages/, addons/)")
@@ -870,6 +907,14 @@ def main():
             override_ids[k] = addr
         else:
             base_ids[k] = addr
+    # p6014's own uqm.rmp carries this one, but its .ani names lifehh-01.png
+    # where the frames are lifehh-001.png, so it never linked and creature
+    # type 30 had no art at all in SD. Map it and let the .ani get repaired.
+    lifehh = p6 / "base" / "lander" / "bio" / "lifehh.ani"
+    if lifehh.exists():
+        base_ids.setdefault("graphics.life.30",
+                            "GFXRES:base/lander/bio/lifehh.ani")
+
     (out / "p6014-extra.rmp").write_text(
         "".join(f"{k} = {v}\n" for k, v in sorted(base_ids.items())))
     campaign_addon = out / "addons" / "p6014"
@@ -920,6 +965,9 @@ def main():
                     sdst = dst.parent / sib.name
                     if not sdst.exists() and not sdst.is_symlink():
                         os.symlink(sib.resolve(), sdst)
+            # after the frames are in place: fix references that name a file
+            # which does not exist but whose zero-padded form does (lifehh.ani)
+            _repair_ani_refs(dst)
         return True
 
     dirs_linked = set()
@@ -1027,6 +1075,24 @@ def main():
         # 4x geometry, so p6014 art there breaks layouts (black panels,
         # unresponsive menus). Everything else stays MegaMod HD.
         HD_KEEP_PREFIXES = ("comm.", "ship.", "slides.")
+        # Lander-surface art.  The lander draws the scanned nodes with
+        # DrawBatch() in its 4x map context, at 1:1 pixels (planets/lander.c
+        # DoPlanetSide -> BuildObjectList/DrawBatch; the frames come from
+        # load_life_form()/PlanetSideFrame in planets/scan.c), so a 1x frame
+        # is a quarter-size icon in an HD mode.  p6014's 4x pack has the HD
+        # versions of exactly the ids the campaign draws there:
+        #   graphics.life.<n>   - bio-node creature icons.  n = 26..51 are
+        #                         p6014's own southern/western creature types
+        #                         (planets/lifeform.h NUM_B/NUM_C_CREATURE_TYPES,
+        #                         picked by zone in p6014_gen_compat.c), which
+        #                         MegaMod's HD pack does not cover (it stops at
+        #                         graphics.life.25).
+        #   graphics.circles_<x> - energy-node/ring art some generators put in
+        #                         PlanetSideFrame[1] (the energy scan node).
+        #   graphics.precbattleship - the Shofixti crash-site wreck, drawn in
+        #                         the same PlanetSideFrame[1] slot.
+        HD_KEEP_LANDER_PREFIXES = ("graphics.life.", "graphics.circles_")
+        HD_KEEP_LANDER_IDS = {"graphics.precbattleship"}
         # HD uses MegaMod's own SIS/status/outfit art: it is drawn for
         # MegaMod's HD frame geometry, which the campaign's (p6014) SIS code
         # renders into. Only the Explorer itself stays p6014 art.
@@ -1048,11 +1114,12 @@ def main():
             key = key.strip()
             if key in P6014_HD_EXCLUDE:
                 return False
-            if key in HD_KEEP_EXTRA:
+            if key in HD_KEEP_EXTRA or key in HD_KEEP_LANDER_IDS:
                 return True
-            if not key.startswith(HD_KEEP_PREFIXES) and not key.startswith(
-                    ("graphics.flagshipstatus", "graphics.flagship",
-                     "ship.flagship.graphics.captain")):
+            keep_prefixes = (HD_KEEP_PREFIXES + HD_KEEP_LANDER_PREFIXES
+                             + ("graphics.flagshipstatus", "graphics.flagship",
+                                "ship.flagship.graphics.captain"))
+            if not key.startswith(keep_prefixes):
                 return False
             if ":" not in value:
                 return True

@@ -23,6 +23,10 @@ is 7x13 in classic and 52x52 in HD is *expected* to be ~52x52 in HD; one whose
 campaign 1x art is 243x187 is expected to be ~4x that.  The thresholds used
 are listed in the report so the numbers can be checked by hand.
 
+Numbered ids (`graphics.life.26`, `graphics.energy.12`, ...) are audited one by
+one, and a blanket allow-list pattern cannot hide a member whose own p6014 4x
+art exists: that is a hard finding (see the report's *Method and numbers*).
+
 Deliberate exceptions (tiny icons that are meant to be small, art drawn at a
 different native scale) live in ALLOWLIST below; each entry needs a reason.
 
@@ -38,6 +42,7 @@ import argparse
 import fnmatch
 import pathlib
 import posixpath
+import re
 import struct
 import sys
 import zipfile
@@ -62,6 +67,11 @@ SD_SCALE_MAX = 1.35
 # A campaign HD-pack source smaller than this fraction of MegaMod's HD art for
 # the same id is "sized like 1x": the pack cannot fill the HD frame.
 UNDERSIZED = 0.85
+# An entry in p6014's own 2x/4x pack counts as an HD source for that id when it
+# is at least this many times the campaign's 1x frame.  p6014 authors a few
+# creatures at ~3x instead of exactly 4x (it is still its HD art); a 1x frame
+# that was merely copied into the pack is ~1.0x and stays out.
+FOURX_PACK_MIN = 2.5
 
 # --- deliberate exceptions -------------------------------------------------
 # (id pattern, reason).  Patterns are fnmatch globs.  Allow-listed entries are
@@ -69,18 +79,20 @@ UNDERSIZED = 0.85
 # about at runtime: they are art that is *meant* to be small or is drawn at a
 # different native scale than MegaMod's frame for the same id.
 ALLOWLIST = [
-    ("graphics.life.*",
-     "Lander life-form/mineral icons: 10-22px by design in both modes, no HD "
-     "counterpart in either MegaMod pack; the lander UI draws them at 1:1."),
+    # (id glob, reason[, allow_1x_with_4x])
+    #
+    # The third field opts a pattern in to the "1x art is correct here even
+    # though the campaign's 4x pack has a bigger version" exception.  It is
+    # only for art the engine scales itself; everything else that has 4x art
+    # in the campaign's own pack MUST load it, and an allow-list entry cannot
+    # hide that (that is how the tiny bio nodes slipped through: a blanket
+    # `graphics.life.*` pattern claimed the icons were "1x by design").
     ("graphics.landenemy",
      "Lander enemy blip: 1x4 collision marker, not visible art."),
-    ("graphics.circles_*",
-     "Lander energy ring segments: drawn at 1x by the lander HUD, no HD "
-     "counterpart at all."),
     ("planet.*",
      "Planet surface stamps: rendered scaled by the planet renderer, so the "
      "source art is 1x for both modes; MegaMod has no HD art for the p6014 "
-     "planet types."),
+     "planet types.", True),
     ("credits.background2x",
      "p6014 ships this as its 2x credits backdrop; HD mode loads "
      "credits.background4x (1280x960) instead."),
@@ -104,9 +116,40 @@ ALLOWLIST = [
      "p6014 comm portraits are authored at 4.4x of its 1x portraits (1074x474), "
      "which is HD for the campaign's geometry."),
     ("graphics.precbattleship",
-     "Crashed Precursor battleship mask used by p6014's Shofixti crash-site "
-     "generator: the planet surface renderer draws/scales masks itself, and "
-     "neither MegaMod pack has this art."),
+     "Shofixti crash-site wreck, drawn 1:1 in the lander's PlanetSideFrame[1] "
+     "slot. p6014 redrew it upright for HD (66x158 from a 42x33 1x frame), so "
+     "it is 2.7x the 1x footprint rather than 4x; that is its HD art."),
+    ("graphics.life.43",
+     "Bio-node icon: p6014's own 4x pack redraws this creature taller "
+     "(26x40 from a 10x10 1x frame, 3.2x) instead of a straight 4x scale. "
+     "Nothing bigger exists for the id in either pack."),
+    ("graphics.life.50",
+     "Bio-node icon: p6014's own 4x pack draws this creature at exactly 3x "
+     "(60x60 from 20x20) rather than 4x. Nothing bigger exists for the id in "
+     "either pack."),
+    ("graphics.hyperstars",
+     "Hyperspace stars: the campaign's hyper.c (p6014) indexes this set with "
+     "its own frame layout (32 frames per colour/type block); MegaMod's HD art "
+     "has a different layout, so its indices hit missing frames and nothing is "
+     "drawn. p6014's art (~3.1x) is the only art that matches the code.", True),
+    ("graphics.hypersuns",
+     "Hyperspace suns: same reason as graphics.hyperstars - p6014's 575-frame "
+     "layout is what hyper.c indexes.", True),
+    ("graphics.hyperholes",
+     "Hyperspace portals: same reason as graphics.hyperstars - p6014's "
+     "127-frame layout (32 per type/block) is what hyper.c indexes.", True),
+    ("graphics.npcbubble",
+     "Hyperspace encounter bubble: drawn from the same p6014 set as the star "
+     "and portal art the campaign's hyper.c expects.", True),
+    ("graphics.orzspace", "p6014-only space; no MegaMod equivalent.", True),
+    ("graphics.segue_orzspaceportal",
+     "p6014-only transition art; no MegaMod equivalent.", True),
+    ("graphics.life.30",
+     "Bio-node icon with no 1x reference: p6014's 1x "
+     "`base/lander/bio/lifehh.ani` names `lifehh-01.png` (a typo for "
+     "`lifehh-001.png`, the frames that exist), so the assembler drops the id "
+     "and SD mode has no art for creature 30. HD loads p6014's 47x48 4x "
+     "frames, which are correct; the missing SD frame is a p6014 content bug."),
     ("graphics.outfit",
      "HD outfit art is a 4x rebuild of p6014's 1x outfit frames: the outfit "
      "code positions the fuel bar and lander rows from 1x coordinates scaled "
@@ -534,6 +577,15 @@ def audit(content, mm, p6014):
                 continue
 
         cls = classify(hd_size, refs)
+        # The campaign's own 4x pack: the reference for "HD art exists for
+        # this exact id".  A pack entry counts when it is not a 1x frame that
+        # got copied into the pack (p6014 authors a few creatures at ~3x).
+        # Where MegaMod ships no HD frame (graphics.life.26+ are p6014's own
+        # creature types) this is the only HD reference there is.
+        ref4 = refs["4x"]
+        ref4_scale = scale_of(ref4, refs["1x"]) if ref4 and refs["1x"] else None
+        ref4_is_hd = bool(ref4) and (ref4_scale is None
+                                     or ref4_scale >= FOURX_PACK_MIN)
         entry["class"] = cls
         entry["generated"] = "-mmod" in posixpath.basename(hd_path or "")
         entry["mmod_source"] = None
@@ -552,6 +604,19 @@ def audit(content, mm, p6014):
             reasons.append("chosen HD art is 2x-sized in a 4x mode")
         elif cls == "UNKNOWN":
             reasons.append("no size reference to compare against")
+        # "The 4x art exists for this exact id but the campaign loads the 1x
+        # frame" - the bug class behind the quarter-size lander bio nodes.
+        # This is not allow-listable unless the entry opts in (art the engine
+        # scales itself), so a blanket pattern cannot hide a whole family
+        # (numbered ids such as graphics.life.26 are checked one by one).
+        hd_1x_scale = (scale_of(hd_size, refs["1x"])
+                       if hd_size and refs["1x"] else None)
+        if (ref4_is_hd and hd_1x_scale is not None
+                and hd_1x_scale <= SD_SCALE_MAX):
+            reasons.insert(0,
+                           f"campaign 4x pack has {fmt(ref4)} for this id but "
+                           f"HD mode loads its {fmt(hd_size)} 1x art")
+            entry["hard4x"] = True
         # "1x art shipped inside the HD pack" trap: the art itself is smaller
         # than MegaMod's HD frame for the id, whether it was chosen directly or
         # rebuilt by the assembler from 1x source art (a rebuild cannot add
@@ -588,11 +653,18 @@ def audit(content, mm, p6014):
 
         if reasons:
             entry["why"] = "; ".join(reasons)
-            for pat, why in ALLOWLIST:
-                if fnmatch.fnmatch(rid, pat):
-                    entry["allowed"] = why
-                    allowed.append(entry)
-                    break
+            for pattern in ALLOWLIST:
+                pat, why = pattern[0], pattern[1]
+                allow_1x_with_4x = len(pattern) > 2 and pattern[2]
+                if not fnmatch.fnmatch(rid, pat):
+                    continue
+                if entry.get("hard4x") and not allow_1x_with_4x:
+                    # a deliberate exception cannot hide art that the
+                    # campaign's own 4x pack proves exists for this id
+                    continue
+                entry["allowed"] = why
+                allowed.append(entry)
+                break
             else:
                 # Allow-listed exceptions are deliberate, so they are not in
                 # the runtime warning list either.
@@ -683,7 +755,8 @@ def write_report(path, res):
     else:
         groups = {}
         for e in allowed:
-            for pat, why in ALLOWLIST:
+            for pattern in ALLOWLIST:
+                pat, why = pattern[0], pattern[1]
                 if fnmatch.fnmatch(e["id"], pat):
                     groups.setdefault((pat, why), []).append(e)
                     break
@@ -751,6 +824,35 @@ def write_report(path, res):
     else:
         a("None.\n")
 
+    a("## 7. Numbered-id families\n")
+    a("Ids of the form `<family>.<n>` (p6014 numbers its lander life forms, "
+      "minerals and energy nodes) are audited **per id**, never by family: a "
+      "blanket allow-list on the family would hide a member that fell back to "
+      "1x art. Every family the campaign supplies art for is summarised here "
+      "so a whole family can be checked at a glance.\n")
+    fam = {}
+    for e in ok + bad + allowed + no_ref:
+        m = re.match(r"^(.+?)\.(\d+)(sml)?$", e["id"])
+        if m:
+            fam.setdefault(m.group(1), []).append(e)
+    if not fam:
+        a("None.\n")
+    else:
+        a("| family | ids | HD | allow-listed | SD-in-HD | bad member |")
+        a("| --- | --- | --- | --- | --- | --- |")
+        for f, items in sorted(fam.items()):
+            n_ok = sum(1 for e in items if e in ok)
+            n_al = sum(1 for e in items if e in allowed)
+            n_bad = sum(1 for e in items if e in bad)
+            worst = ""
+            if n_bad:
+                worst = ", ".join(f"`{e['id']}` ({fmt(e['hd_size'])})"
+                                  for e in sorted(items, key=lambda x: x["id"])
+                                  if e in bad)
+            a(f"| `{f}.<n>` | {len(items)} | {n_ok} | {n_al} | {n_bad} | "
+              f"{worst or '-'} |")
+        a("")
+
     a("## Method and numbers\n")
     a("Sizes are the **first frame** of the `.ani` (or the image itself) as "
       "the engine loads it. Three art scales are derived per id:\n")
@@ -781,6 +883,13 @@ def write_report(path, res):
       "pack\"), or - for assembler-generated `-mmod` art - when the p6014 "
       "source it was rebuilt from (see `mmod-sources.txt`) is that small, "
       "because resampling 1x art does not add detail.\n")
+    a(f"One finding overrides the allow-list: when the campaign's 4x pack has "
+      f"an HD entry for an id (>= {FOURX_PACK_MIN}x its 1x art) but HD mode "
+      "still loads that id's 1x frame, the row fails even if a pattern "
+      "matches, unless the pattern is explicitly marked as art the engine "
+      "scales itself. This is what catches quarter-size lander art: the nodes "
+      "are drawn 1:1 in the lander's 4x map context, so 1x frames there are "
+      "simply too small.\n")
 
     a("## Index sanity\n")
     problems = res["index_problems"]
