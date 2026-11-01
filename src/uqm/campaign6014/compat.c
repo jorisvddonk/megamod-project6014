@@ -424,7 +424,19 @@ GetGameStateByName (const char *name)
 	return (BYTE) getGameStateUint (name);
 }
 
-/* On-demand mutex backing p6014's GraphicsLock calls (see compat.h). */
+/* Backing store for p6014's GraphicsLock (see compat.h).
+ *
+ * p6014's sources take this lock around SIS drawing, and some of them use the
+ * p6014 idiom "UnlockMutex (GraphicsLock); ...; LockMutex (GraphicsLock);" to
+ * let the flash-rectangle task draw in between. p6014's own lock is a plain
+ * Mutex, so that idiom is only correct when the caller holds the lock: the
+ * underlying mutex here (CreateMutex, i.e. SDL's) is recursive for its owner
+ * and an UnlockMutex from a thread that does *not* own it is a silent no-op.
+ * A no-op unlock followed by a LockMutex therefore strands the lock in the
+ * calling thread, which starves the flash task and deadlocks anything that
+ * then waits for it. Keep the idiom inside code that holds the lock (the
+ * campaign's ClearSISRect(), DeltaSISGauges() and SetFlashRect() no longer
+ * rely on it), and never wait for the flash task while holding the lock. */
 void *
 p6014_graphics_lock (void)
 {

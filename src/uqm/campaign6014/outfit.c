@@ -36,6 +36,7 @@
 		// for xxx_DISASTER
 #include "libs/graphics/gfx_common.h"
 #include "campaign6014/compat.h"
+#include "campaign6014/screen.h"
 
 
 enum
@@ -692,6 +693,8 @@ onNamingDone (void)
 BOOLEAN
 DoOutfit (MENU_STATE *pMS)
 {
+	P6014_SCREEN_ENTRY (P6014_SCREEN_OUTFIT, (int) pMS->CurState);
+
 	if (GLOBAL (CurrentActivity) & CHECK_ABORT)
 		goto ExitOutfit;
 
