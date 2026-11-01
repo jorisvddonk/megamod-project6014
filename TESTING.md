@@ -417,6 +417,13 @@ Output: `$P6014_COMM_OUT` (default `~/.tmp/comm-all-<id>/`) with
 music, file count, baseline save) and the loaded file list, plus
 `comm-<race>.png` screenshots. Exit status is non-zero if any race fails.
 
+Pass criterion is "the conversation started and its content loaded": HailAlien
+captured a frame and phrases, and the engine opened at least one of its content
+files. `comm=` is informational: the p6014 conversation engine (only pkunk uses
+it) runs its own loop that never pumps `DoInput`, so the screen marker and the
+`state` command cannot be observed while it runs - that row is killed by the
+script instead.
+
 Known limitation: entered this way the conversation window's *scene* art can
 come up black (the portrait draw path expects to own the frame, which it does
 not when a dev command starts the comm mid-frame). Content loading is what the

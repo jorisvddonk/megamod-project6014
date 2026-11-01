@@ -1357,6 +1357,11 @@ HailAlien (void)
 {
 	COUNT i;
 	ENCOUNTER_STATE ES;
+
+	/* The harness reports "screen=comm" from here: the p6014 conversation
+	 * engine (pkunk) runs its own loop and never goes through
+	 * DoCommunication, so the marker has to be set on entry. */
+	P6014_SCREEN (P6014_SCREEN_COMM);
 	FONT PlayerFont, OldFont;
 	MUSIC_REF SongRef = 0;
 	DWORD tmpseed;

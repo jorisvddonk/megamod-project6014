@@ -38,7 +38,7 @@
 
 #include "campaign6014/glib_compat.h"
 
-# define GET_LINE (get_line (line, sizeof (line), hook))
+# define GET_LINE (line = get_line (hook))
 /* with its whitespace trimmed and any '//'-style comments stripped */
 /* if there's no such line, return NULL */
 
@@ -199,7 +199,7 @@ static ConversationOption *parseOption (char *line, uio_Stream *hook, StringTabl
 static ConversationText *parseTextItem (char *line, uio_Stream *hook, StringTableBuilder *stb);
 static void validateNode (ConversationNode *node);
 static int add_string (StringTableBuilder *stb, char *line);
-static char *get_line (char *buf, int len, uio_Stream *hook);
+static char *get_line (uio_Stream *hook);
 static int checkForCase (const char* str);
 static int plusesAndMinuses (const char *expression);
 static char *nextPlusOrBinaryMinus (const char *string);
@@ -263,7 +263,7 @@ static ConversationModel
 {
 	char *path = NULL; 
 	uio_Stream *hook;
-	char line[1024];
+	char *line;
 	StringTableBuilder stb;
 	GSList *readout, *head;
 	int i;
@@ -312,9 +312,10 @@ static ConversationModel
 	out = g_new(ConversationModel, 1);
 	out->name = who;
 	
+	{
+	int nline = 0;
 	while (GET_LINE)
 	{
-		
 		switch (line[0])
 		{ /* at this level of parsing, we only expect to
 												encounter one of 3 keywords */
@@ -331,6 +332,7 @@ static ConversationModel
 					break;
 				dg = initCode(line);
 				out->initializers = g_slist_append(out->initializers, dg.cc);
+				continue; /* else it falls into the greeting case below */
 			case 'g':
 				if (strncmp(line, "greeting", 8) != 0)
 					break;
@@ -361,6 +363,7 @@ static ConversationModel
 		// Getting here means an error!
 		printf ("%s%s\n%s\n%s\n%s\n", ERR1, source, ERR2, line, ERR3);
 	} /* end while over file contents */
+	}
 
 	out->table = g_new (STRING_TABLE_DESC, 1);
 	out->table->strings = g_new(STRING_TABLE_ENTRY_DESC, stb.length+1);
@@ -372,7 +375,9 @@ static ConversationModel
 		out->table->strings[i] = *((STRING_TABLE_ENTRY_DESC*)(readout->data));
 		g_free(readout->data);
 	}
-	g_slist_free(stb.list);
+	/* g_slist_reverse() relinks the same nodes, so stb.list and head point at
+	 * one list: freeing both frees every node twice (heap corruption, SIGABRT
+	 * in malloc). Free it once, through head. */
 	g_slist_free(head);
 	
   err:
@@ -412,7 +417,6 @@ static ConversationGreeting
  */
   // not exceptional case - we're looking at a '.' line
 	out->proceed = g_strdup (line+1);
-	g_free(line);
 
 	return out;
 } /* end parseGreeting(...) */
@@ -433,10 +437,16 @@ static GSList
 	char  *line, *bra, *ket; // ket normally points to the character AFTER a ']'
 	int brackets;
 	int index;
-	
-	
+
+	/* Uninitialised, this builder's length was garbage and import_string()
+	 * wrote that many bytes out of bounds (SIGSEGV in import_string). */
+	memset (&currentText, 0, sizeof currentText);
+
+	{
+		int nlines = 0;
 	while (GET_LINE)
 	{
+		ket = line;   /* scan this line; ket was used uninitialised before */
 		if ( line[0] == '.') { // all done!
 			index = import_string(&currentText, stb);
 			build = g_slist_prepend(build, GINT_TO_POINTER(index));
@@ -491,12 +501,11 @@ static GSList
 		{
 			add_string(&currentText, line);
 		}
+	}
 	} // end for all lines
 	
 	if (lastLine)
 		*lastLine = line;
-	else
-		g_free(line);
 
 	
 	flip = g_slist_reverse(build);
@@ -579,7 +588,6 @@ parseOption (char* line, uio_Stream *hook, StringTableBuilder *stb)
 	out->lines = extractSubstitutions(stb, hook, &line);
 	
 	out->proceed = g_strdup (line+1);
-	g_free(line);
 	
 	return out;
 } /* end parseOption(...) */
@@ -592,7 +600,7 @@ parseOption (char* line, uio_Stream *hook, StringTableBuilder *stb)
 static ConversationText*
 parseTextItem (char* line, uio_Stream *hook, StringTableBuilder *stb)
 {
-	ConversationText *out;
+	ConversationText *out = g_new0 (ConversationText, 1);
 	DeclarationGoodies dg;
 	StringTableBuilder lines;
 	
@@ -634,7 +642,7 @@ initCode (char* line )
 	token = strtok (line, " \t"); // looking at the keyword. Move past that…
 	token = strtok (NULL, " \t");
 	
-	if (isalnum (token[0]))
+	if (token != NULL && isalnum ((unsigned char) token[0]))
 	{
 		out.name = g_strdup (token);
 		token = strtok (NULL, " \t");
@@ -686,7 +694,7 @@ initCode (char* line )
 static char*
 trim(const char* src)
 {
-	int i, len;
+	int i, len = (int) strlen (src);
 	char *buf;
 
 	
@@ -708,8 +716,10 @@ trim(const char* src)
 	for (i = 0; i < len && isspace (src[i]); i++)
 	{;	}
 	len -= i;
-	buf = g_new (char, len );
-	strncpy (buf, src+i, len );
+	/* +1 and an explicit terminator: the result is used as a C string. */
+	buf = g_new (char, len + 1);
+	memcpy (buf, src + i, len);
+	buf[len] = '\0';
 
 	return buf;
 } /* end trim */
@@ -721,17 +731,18 @@ trim(const char* src)
  * status: OK
  */
 static char
-*get_line (char* buf, int len, uio_Stream *hook)
+*get_line (uio_Stream *hook)
 {
-	char *out, *tmp;
+	char buf[1024];
+	char *out;
+
 	do {
-	  tmp = uio_fgets (buf, len, hook);
-		if (tmp == NULL) return NULL;
-	  out = trim (tmp);
-	  free (tmp);
-	}	while (out == NULL);
-	
-	return out;
+		if (uio_fgets (buf, sizeof buf, hook) == NULL)
+			return NULL;
+		out = trim (buf);      /* heap copy, or NULL if blank/comment-only */
+	} while (out == NULL);
+
+	return out;                /* caller owns it */
 }
 
 /**
