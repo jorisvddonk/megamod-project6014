@@ -627,13 +627,46 @@ typedef enum
 		LOG_TO_HYPER (RES_SCALE (30)),  /* YEHAT_REBEL_SHIP */ \
 		LOG_TO_HYPER (RES_SCALE (24)),  /* TRANSPORT_SHIP (p6014) */
 
+/* Encounter chances for the races whose Project 6014 campaign values differ
+ * from MegaMod's. This header is shared by both builds, so the campaign
+ * column is picked at compile time and the classic MegaMod numbers stay
+ * exactly as they were (the MegaMod branch below is the old table).
+ * p6014 table: ~/projects/project6014/sc2/src/uqm/races.h
+ *   RACE_HYPERSPACE_PERCENT     CHMMR 50, HUMAN 30, SHOFIXTI 20
+ *   RACE_INTERPLANETARY_PERCENT CHMMR 60, HUMAN 30, SHOFIXTI 40
+ *   RACE_ENCOUNTER_MAKEUP       all three MAKE_BYTE (1, 5)
+ * The campaign needs them non-zero: the Shofixti patrol that hands out the
+ * crash-site coordinates is only reachable through a race encounter, and
+ * BuildGroups()/check_hyperspace_encounter() skip a 0% race entirely. */
+#ifdef P6014_CAMPAIGN
+#	define RACE_HYPERSPACE_PERCENT_CHMMR	50
+#	define RACE_HYPERSPACE_PERCENT_HUMAN	30
+#	define RACE_HYPERSPACE_PERCENT_SHOFIXTI	20
+#	define RACE_INTERPLANETARY_PERCENT_CHMMR	60
+#	define RACE_INTERPLANETARY_PERCENT_HUMAN	30
+#	define RACE_INTERPLANETARY_PERCENT_SHOFIXTI	40
+#	define RACE_ENCOUNTER_MAKEUP_CHMMR	MAKE_BYTE (1, 5)
+#	define RACE_ENCOUNTER_MAKEUP_HUMAN	MAKE_BYTE (1, 5)
+#	define RACE_ENCOUNTER_MAKEUP_SHOFIXTI	MAKE_BYTE (1, 5)
+#else /* !P6014_CAMPAIGN */
+#	define RACE_HYPERSPACE_PERCENT_CHMMR	0
+#	define RACE_HYPERSPACE_PERCENT_HUMAN	0
+#	define RACE_HYPERSPACE_PERCENT_SHOFIXTI	0
+#	define RACE_INTERPLANETARY_PERCENT_CHMMR	0
+#	define RACE_INTERPLANETARY_PERCENT_HUMAN	0
+#	define RACE_INTERPLANETARY_PERCENT_SHOFIXTI	0
+#	define RACE_ENCOUNTER_MAKEUP_CHMMR	0
+#	define RACE_ENCOUNTER_MAKEUP_HUMAN	0
+#	define RACE_ENCOUNTER_MAKEUP_SHOFIXTI	0
+#endif /* P6014_CAMPAIGN */
+
 #define RACE_HYPERSPACE_PERCENT \
 		20,  /* ARILOU_SHIP */ \
-		 0,  /* CHMMR_SHIP */ \
-		 0,  /* HUMAN_SHIP */ \
+		RACE_HYPERSPACE_PERCENT_CHMMR,     /* CHMMR_SHIP */ \
+		RACE_HYPERSPACE_PERCENT_HUMAN,     /* HUMAN_SHIP */ \
 		20,  /* ORZ_SHIP */ \
 		40,  /* PKUNK_SHIP */ \
-		 0,  /* SHOFIXTI_SHIP */ \
+		RACE_HYPERSPACE_PERCENT_SHOFIXTI,  /* SHOFIXTI_SHIP */ \
 		20,  /* SPATHI_SHIP */ \
 		40,  /* SUPOX_SHIP */ \
 		60,  /* THRADDASH_SHIP */ \
@@ -663,11 +696,11 @@ typedef enum
 
 #define RACE_INTERPLANETARY_PERCENT \
 		 2,  /* ARILOU_SHIP */ \
-		 0,  /* CHMMR_SHIP */ \
-		 0,  /* HUMAN_SHIP */ \
+		RACE_INTERPLANETARY_PERCENT_CHMMR,     /* CHMMR_SHIP */ \
+		RACE_INTERPLANETARY_PERCENT_HUMAN,     /* HUMAN_SHIP */ \
 		20,  /* ORZ_SHIP */ \
 		20,  /* PKUNK_SHIP */ \
-		 0,  /* SHOFIXTI_SHIP */ \
+		RACE_INTERPLANETARY_PERCENT_SHOFIXTI,  /* SHOFIXTI_SHIP */ \
 		10,  /* SPATHI_SHIP */ \
 		20,  /* SUPOX_SHIP */ \
 		20,  /* THRADDASH_SHIP */ \
@@ -768,11 +801,11 @@ typedef enum
 // The chance is 50% for each ship past the minimum to be present.
 #define RACE_ENCOUNTER_MAKEUP \
 		MAKE_BYTE (1, 5),  /* ARILOU_SHIP */ \
-		0,                 /* CHMMR_SHIP */ \
-		0,                 /* HUMAN_SHIP */ \
+		RACE_ENCOUNTER_MAKEUP_CHMMR,     /* CHMMR_SHIP */ \
+		RACE_ENCOUNTER_MAKEUP_HUMAN,     /* HUMAN_SHIP */ \
 		MAKE_BYTE (1, 5),  /* ORZ_SHIP */ \
 		MAKE_BYTE (1, 5),  /* PKUNK_SHIP */ \
-		0,                 /* SHOFIXTI_SHIP */ \
+		RACE_ENCOUNTER_MAKEUP_SHOFIXTI,  /* SHOFIXTI_SHIP */ \
 		MAKE_BYTE (1, 5),  /* SPATHI_SHIP */ \
 		MAKE_BYTE (1, 5),  /* SUPOX_SHIP */ \
 		MAKE_BYTE (1, 5),  /* THRADDASH_SHIP */ \
