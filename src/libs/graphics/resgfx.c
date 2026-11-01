@@ -18,6 +18,10 @@
 
 #include "gfxintrn.h"
 
+#ifdef P6014_CAMPAIGN
+#	include "uqm/campaign6014/sd_audit.h"
+#endif
+
 static void
 GetCelFileData (const char *pathname, RESOURCE_DATA *resdata)
 {
@@ -45,6 +49,11 @@ LoadGraphicInstance (RESOURCE res)
 {
 	void *hData;
 
+#ifdef P6014_CAMPAIGN
+	/* Content gate, runtime half: warn (once) when the campaign's SD-sized
+	 * art is loaded in an HD mode. Logging only - the load is untouched. */
+	p6014_sd_audit_check (res);
+#endif
 	hData = res_GetResource (res);
 	if (hData)
 		res_DetachResource (res);

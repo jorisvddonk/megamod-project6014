@@ -410,6 +410,28 @@ def _sample_bilinear(w, h, rows, u, v):
     return tuple(acc4)
 
 
+# --- provenance of generated (-mmod) art -----------------------------------
+# The assembler derives some HD art from p6014 source art. Which source matters
+# to the content gate: rebuilding from 4x/HD art keeps detail, enlarging 1x art
+# only makes it softer at the right frame size. Record "generated file name ->
+# p6014 source path" and write it next to the pack (mmod-sources.txt), where
+# tools/audit-hd-content.py reads it.
+MMOD_SOURCES = {}
+MMOD_SOURCE_ROOT = None
+
+
+def record_mmod_source(outname, srcpath):
+    """Note which p6014 art file a generated (-mmod) animation came from."""
+    if MMOD_SOURCE_ROOT is None:
+        return
+    try:
+        rel = pathlib.Path(srcpath).resolve().relative_to(
+            pathlib.Path(MMOD_SOURCE_ROOT).resolve())
+    except (OSError, ValueError):
+        return
+    MMOD_SOURCES[outname] = rel.as_posix()
+
+
 def mmod_rotate_sprite(sprite, outdir, outname, mm_w, mm_h, angle_deg,
                        fit=0.98, ss=4):
     """Render one heading of a single-orientation HD sprite into a frame.
@@ -491,6 +513,7 @@ def mmod_explorer_nav(srcani, sprite, mmzipname, mm_member, outdir, outname,
     n = len([ln for ln in pathlib.Path(srcani).read_text().splitlines()
              if ln.strip()])
     assert n > 0, "%s is empty" % (srcani,)
+    record_mmod_source(outname, sprite)
     outdir = pathlib.Path(outdir)
     stem = pathlib.Path(outname).stem
     out_lines = []
@@ -522,6 +545,7 @@ def mmod_scale_ani(srcdir, srcani, mmzipname, mm_member, outdir, outname,
     only once.
     """
     import zipfile
+    record_mmod_source(outname, pathlib.Path(srcdir) / srcani)
     with zipfile.ZipFile(mmzipname) as z:
         mm_lines = [ln.split() for ln in
                     z.read(mm_member).decode("utf-8", "ignore").splitlines()
@@ -684,6 +708,8 @@ def main():
     mm = pathlib.Path(a.mm).expanduser()
     p6 = pathlib.Path(a.p6014).expanduser()
     out = pathlib.Path(a.out).expanduser()
+    global MMOD_SOURCE_ROOT
+    MMOD_SOURCE_ROOT = p6
     if out.exists():
         shutil.rmtree(out)
     (out / "packages").mkdir(parents=True)
@@ -1157,6 +1183,13 @@ def main():
             append_rmp(hd2 / "p6014-hd.rmp", "\n" + "".join(
                 f"{k} = {v}\n" for k, v in mmod.items()))
 
+        if MMOD_SOURCES:
+            # what each generated animation was built from (audit input: 4x
+            # source = real HD detail, 1x source = enlarged SD art)
+            (hd2 / "mmod-sources.txt").write_text(
+                "".join(f"{name}\t{src}\n"
+                        for name, src in sorted(MMOD_SOURCES.items())))
+
         for entry in p6hd.iterdir():
             if entry.name == "hires4x.rmp":
                 continue
@@ -1166,13 +1199,13 @@ def main():
                 # them rewritten (their images stay symlinked).
                 for f in entry.rglob("*"):
                     rel = f.relative_to(entry)
-                    out = dst / rel
-                    out.parent.mkdir(parents=True, exist_ok=True)
+                    target = dst / rel
+                    target.parent.mkdir(parents=True, exist_ok=True)
                     if f.suffix in (".txt", ".ani"):
-                        out.write_text(f.read_text(errors="ignore").replace(
+                        target.write_text(f.read_text(errors="ignore").replace(
                             "addons/hires4x/", "addons/p6014-hd/"))
-                    elif f.is_file() and not out.exists():
-                        os.symlink(f.resolve(), out)
+                    elif f.is_file() and not target.exists():
+                        os.symlink(f.resolve(), target)
                 continue
             if not dst.exists() and not dst.is_symlink():
                 os.symlink(entry.resolve(), dst)
