@@ -24,8 +24,10 @@
 #include SDL_INCLUDE(SDL.h)
 #include "../timecommon.h"
 
-#define NativeInitTimeSystem()
+#define NativeInitTimeSystem() \
+		SDLWrapper_InitTimeSystem ()
 #define NativeUnInitTimeSystem()
+extern void SDLWrapper_InitTimeSystem (void);
 extern Uint32 SDLWrapper_GetTimeCounter (void);
 #define NativeGetTimeCounter() \
 		SDLWrapper_GetTimeCounter ()

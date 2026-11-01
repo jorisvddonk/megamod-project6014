@@ -293,7 +293,7 @@ CreateThread_SDL (ThreadFunction func, void *data, SDWORD stackSize
 void
 SleepThread_SDL (TimeCount sleepTime)
 {
-	SDL_Delay (sleepTime * 1000 / ONE_SECOND);
+	SDL_Delay (P6014_Turbo_SleepMs (sleepTime));
 }
 
 void
@@ -304,11 +304,15 @@ SleepThreadUntil_SDL (TimeCount wakeTime) {
 	if (wakeTime <= now)
 		TaskSwitch_SDL ();
 	else
-		SDL_Delay ((wakeTime - now) * 1000 / ONE_SECOND);
+		SDL_Delay (P6014_Turbo_SleepMs (wakeTime - now));
 }
 
 void
 TaskSwitch_SDL (void) {
+	/* Deliberately not scaled by the turbo factor: this is a "give the
+	 * other threads a chance" yield rather than a timed wait, and the loops
+	 * that use it re-check the (scaled) time counter themselves. Making it
+	 * 0 ms at high factors would turn those loops into pure busy-waits. */
 	SDL_Delay (1);
 }
 
