@@ -8,17 +8,22 @@ subagent owns an item, say so.
 
 | # | Item | Owner | State |
 | --- | --- | --- | --- |
-| 1 | Smooth HD Explorer in the SIS panel (composite p6014's `ships/explorer` art into the panel frame) | subagent | art built, needs in-game check |
-| 2 | Campaign story synopsis + walkthrough for a bug-hunting playthrough | subagent | writing `CAMPAIGN-WALKTHROUGH.md` |
-| 3 | Outfit/shipyard softlock on purchase + Escape | me | `SISRestorePanelRect` reverted; needs a run on the fixed build |
-| 4 | Delta Gorno 1 landing crash (SIGBUS in `RenderPlanetSphere`) | subagent | `RADIUS` now follows `MAP_HEIGHT` (`plangen.c`, campaign only); needs a landing run |
-| 5 | Harness automation (`goto planet`, `goto star`, `encounters off`, `state`) | subagent | implemented, builds green; semantics unverified in game |
+| 1 | Smooth HD Explorer in the SIS panel | subagent | done offline (deterministic, panel art rebuilt); needs an in-game look |
+| 2 | Campaign story synopsis + walkthrough | subagent | done -> `CAMPAIGN-WALKTHROUGH.md` (lists 3 blockers: NULL pickups, no end cutscene, no surface reports) |
+| 3 | Outfit/shipyard softlock on purchase + Escape | me | `SISRestorePanelRect` reverted (analysis confirms it was wrong: clip rects are screen-space); run in flight |
+| 4 | Delta Gorno 1 landing crash (SIGBUS in `RenderPlanetSphere`) | subagent | `RADIUS` now follows `MAP_HEIGHT` (`plangen.c`, campaign only); landing run in flight |
+| 5 | Harness automation (`goto planet`, `goto star`, `encounters off`, `state`, `await`, `assert`, `shot <label>`) | subagent | in; `goto star` sets the wrong log coords (factor 64) so it does not move the ship |
+| 10 | Harness core: fix `goto star`, reliable system identity, `goto system <name>`, audio off, savegame slots | subagent | in flight |
+| 11 | Turbo game speed (`P6014_TURBO`) | subagent | in flight |
+| 12 | P0: every surface pickup calls a NULL handler (campaign generators never set `pickupMinerals/Energy/Life`) | subagent | in flight |
+| 13 | Shofixti patrol never spawns (0% encounter chance in `races.h`), blocks the quest chain | subagent | in flight |
+| 14 | End-of-demo Lurg cutscene not ported; `DiscoveryString` surface reports have no reader | - | next |
 
 ## Next
 
 | # | Item | Notes |
 | --- | --- | --- |
-| 6 | Verify the two fixes above on one isolated run | use `tools/test-run.sh`, `goto star` to Delta Gorno, `goto planet 1`, land; then starbase -> outfit add fuel -> Escape, shipyard add crew -> Escape |
+| 6 | Verify the two fixes above on one isolated run | softlock run in flight; Delta Gorno run blocked on the `goto star` fix |
 | 7 | `TFB_Prim_Stamp: Tried to draw a NULL frame` spam after leaving the starbase | seen in the engine log; 8 distinct call sites, find out which art is missing |
 | 8 | `GraphicsLock` used as a p6014 semaphore from several campaign files | non-recursive mutex, unlocked/unlocked by non-owners; suspected source of remaining freezes |
 | 9 | Flash-rect / `OffScreenContext` FG frame lifetime | stale FG frame after a cache destroy; potential "hang then crash" |

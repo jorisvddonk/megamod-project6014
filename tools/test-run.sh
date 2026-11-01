@@ -20,7 +20,11 @@ if [ ! -x "$BIN" ]; then
 fi
 
 RUN="${P6014_RUN:-$(od -An -N3 -tu4 /dev/urandom | tr -d ' ')}"
-DIR="/tmp/p6014-run-$RUN"
+# Keep run artefacts under ~/.tmp so they survive a reboot (the user reboots
+# this machine; /tmp does not persist and is also full of their own captures).
+ROOT_DIR="${P6014_TEST_ROOT:-$HOME/.tmp}"
+mkdir -p "$ROOT_DIR"
+DIR="$ROOT_DIR/p6014-run-$RUN"
 SOCK="$DIR/input.sock"
 mkdir -p "$DIR/shots"
 
@@ -29,7 +33,7 @@ env UQM_CONFIG_DIR="$CFG" \
 	P6014_DEBUG_LOG="$DIR/debug.log" \
 	P6014_CONTROL=1 \
 	P6014_CONTROL_SOCKET="$SOCK" \
-	UQM_SCR_SHOT_DIR="$DIR/shots" \
+	UQM_SCR_SHOT_DIR="$DIR/shots/" \
 	P6014_AUTONAME=1 \
 	P6014_SKIP_INTRO=1 \
 	P6014_VISIT_STARBASE=1 \
