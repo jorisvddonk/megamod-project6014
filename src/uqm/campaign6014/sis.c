@@ -159,10 +159,14 @@ ClearSISRect (BYTE ClearFlags)
 	}
 
 	if (ClearFlags & CLEAR_SIS_RADAR)
-	{
-		UnlockMutex (GraphicsLock);
+	{	/* p6014 dropped GraphicsLock here so the flash-rectangle task
+		 * could draw while the radar text was redrawn. That drop is only
+		 * meaningful for a caller that holds the lock: an unlock without
+		 * ownership does nothing and the matching LockMutex() then leaves
+		 * the lock held by this thread for good, which starves the flash
+		 * task and wedges SetFlashRect()'s wait for it. The campaign lock
+		 * is recursive, so drawing here under the caller's lock is safe. */
 		DrawMenuStateStrings ((BYTE)~0, 1);
-		LockMutex (GraphicsLock);
 #ifdef NEVER
 		r.corner.x = RADAR_X - 1;
 		r.corner.y = RADAR_Y - 1;
@@ -1052,7 +1056,8 @@ DrawModules (void)
 	}
 }
 
-// Pre: GraphicsLock is unlocked
+/* Pre: the campaign graphics lock may or may not be held by the caller; the
+ * per-ship LockMutex()/UnlockMutex() pairs below nest on the recursive lock. */
 static void
 DrawSupportShips (void)
 {
@@ -1095,27 +1100,6 @@ DrawSupportShips (void)
 	}
 }
 
-/* p6014 blanks the crew/fuel value with a black rectangle because its 1x
- * panel art is black where the digits sit. The campaign uses the HD panel art,
- * which is not black there, so that fill shows up as a black box. Restore the
- * panel art under the value instead. */
-static void
-SISRestorePanelRect (RECT *pRect)
-{
-	RECT old_clip;
-	STAMP s;
-
-	if (!GetContextClipRect (&old_clip))
-		return;
-
-	SetContextClipRect (pRect);
-	s.frame = FlagStatFrame;
-	s.origin.x = 0;
-	s.origin.y = 0;
-	DrawStamp (&s);
-	SetContextClipRect (&old_clip);
-}
-
 static void
 DeltaSISGauges_crewDelta (SIZE crew_delta)
 {
@@ -1153,7 +1137,9 @@ DeltaSISGauges_crewDelta (SIZE crew_delta)
 		t.pStr = buf;
 		t.CharCount = (COUNT)~0;
 
-		{
+		{	/* p6014 blanks the old value before drawing the new one. The
+			 * HD panel is black behind the digits, so size the fill to the
+			 * text instead of the (wider) gauge rect. */
 			RECT tr;
 
 			TextRect (&t, &tr, NULL);
@@ -1161,7 +1147,8 @@ DeltaSISGauges_crewDelta (SIZE crew_delta)
 			tr.corner.y -= RES_SCALE (1);
 			tr.extent.width += RES_SCALE (2);
 			tr.extent.height += RES_SCALE (2);
-			SISRestorePanelRect (&tr);
+			SetContextForeGroundColor (BLACK_COLOR);
+			DrawFilledRectangle (&tr);
 		}
 		SetContextForeGroundColor (BUILD_COLOR (MAKE_RGB15 (0x00, 0x0E, 0x00), 0x6C));
 		font_DrawText (&t);
@@ -1216,7 +1203,9 @@ DeltaSISGauges_fuelDelta (SIZE fuel_delta)
 		t.pStr = buf;
 		t.CharCount = (COUNT)~0;
 
-		{
+		{	/* p6014 blanks the old value before drawing the new one. The
+			 * HD panel is black behind the digits, so size the fill to the
+			 * text instead of the (wider) gauge rect. */
 			RECT tr;
 
 			TextRect (&t, &tr, NULL);
@@ -1224,7 +1213,8 @@ DeltaSISGauges_fuelDelta (SIZE fuel_delta)
 			tr.corner.y -= RES_SCALE (1);
 			tr.extent.width += RES_SCALE (2);
 			tr.extent.height += RES_SCALE (2);
-			SISRestorePanelRect (&tr);
+			SetContextForeGroundColor (BLACK_COLOR);
+			DrawFilledRectangle (&tr);
 		}
 		SetContextForeGroundColor (BUILD_COLOR (MAKE_RGB15 (0x13, 0x00, 0x00), 0x2C));
 		font_DrawText (&t);
@@ -1295,9 +1285,11 @@ DeltaSISGauges (SIZE crew_delta, SDWORD fuel_delta, int resunit_delta)
 			DrawModules ();
 		}
 
-		UnlockMutex (GraphicsLock);
+		/* p6014 released GraphicsLock around DrawSupportShips() so the
+		 * flash task could draw between the ships. See ClearSISRect(): the
+		 * drop is a no-op for a caller that does not hold the lock and the
+		 * re-lock then strands it, so draw under the lock instead. */
 		DrawSupportShips ();
-		LockMutex (GraphicsLock);
 	}
 
 	SetContextFont (TinyFont);
@@ -1983,7 +1975,11 @@ flash_rect_func (void *data)
 		}
 	}
 	LockMutex (flash_mutex);
-	flash_task = 0;
+	/* Only hand back the global if it still points at us: SetFlashRect()
+	 * hands the slot back before asking us to exit, so a newer task may
+	 * already own it. */
+	if (flash_task == task)
+		flash_task = 0;
 	UnlockMutex (flash_mutex);
 
 	FinishTask (task);
@@ -2036,10 +2032,18 @@ SetFlashRect (const RECT *pRect, BOOLEAN purple)
 		// End the flashing.
 		flash_rect1.extent.width = 0;
 		if (flash_task)
-		{
-			UnlockMutex (GraphicsLock);
-			ConcludeTask (flash_task);
-			LockMutex (GraphicsLock);
+		{	/* p6014 released GraphicsLock, waited for the flash task to
+			 * finish (ConcludeTask) and took the lock again. That wait is
+			 * only sound when the caller holds the lock: the outfit and
+			 * shipyard screens do, but MegaMod's screens call us without it,
+			 * and then the release is a no-op while the task is blocked on
+			 * the very lock we hold -> the wait never ends. Ask the task to
+			 * exit instead and let it go: flash_changed below stops it from
+			 * drawing anything else, and it clears flash_task itself. */
+			Task task = flash_task;
+
+			flash_task = 0;
+			Task_SetState (task, TASK_EXIT);
 		}
 	}
 	else

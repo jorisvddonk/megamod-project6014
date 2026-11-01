@@ -40,6 +40,7 @@
 #include "libs/graphics/gfx_common.h"
 #include "libs/inplib.h"
 #include "campaign6014/compat.h"
+#include "campaign6014/screen.h"
 
 // JMS_GFX 2011: Merged the resolution Factor stuff from UQM-HD.
 
@@ -1287,6 +1288,9 @@ BOOLEAN
 DoShipyard (MENU_STATE *pMS)
 {
 	BOOLEAN select, cancel;
+
+	P6014_SCREEN (P6014_SCREEN_SHIPYARD);
+
 	if (GLOBAL (CurrentActivity) & CHECK_ABORT)
 		goto ExitShipyard;
 
