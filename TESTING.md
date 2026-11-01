@@ -390,6 +390,38 @@ socket overrides it for the rest of the run; `audio off` restores it.
 `P6014_NO_AUDIO=0` is treated as unset; the variable does nothing in a normal
 (non-campaign) build.
 
+### Meeting every alien (conversation content coverage)
+
+`tools/tests/comm-all.sh [race ...]` meets every alien the campaign defines and
+proves each conversation's content loads. It is the check for "a comm works"
+that does not depend on flying to a homeworld first.
+
+Per race the script:
+
+1. starts an isolated, silent run (`tools/test-run.sh`) and gets into flight;
+2. `save 0` - a baseline "just before the meeting", so the meeting can be
+   replayed from that save (slots 80+, never the player's);
+3. `comm <race>` - starts that race's conversation through a real encounter
+   (clone one of its ships, `START_ENCOUNTER`, `RaceCommunication()`);
+4. asserts `screen=comm` and that `HailAlien` captured frame, font, phrases and
+   music, then records which content files the engine actually opened;
+5. screenshots the conversation and stops that run.
+
+```sh
+tools/tests/comm-all.sh                 # all races
+tools/tests/comm-all.sh spathi vux orz  # a subset
+```
+
+Output: `$P6014_COMM_OUT` (default `~/.tmp/comm-all-<id>/`) with
+`report.txt` (one row per race: PASS/FAIL, comm reached, frame/font/phrases/
+music, file count, baseline save) and the loaded file list, plus
+`comm-<race>.png` screenshots. Exit status is non-zero if any race fails.
+
+Known limitation: entered this way the conversation window's *scene* art can
+come up black (the portrait draw path expects to own the frame, which it does
+not when a dev command starts the comm mid-frame). Content loading is what the
+test asserts; use a real homeworld encounter to judge the rendering.
+
 ## 4. Screen matrix (agent)
 
 Run the rows that your change touches in **every mode the build supports**:

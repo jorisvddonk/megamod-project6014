@@ -112,6 +112,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <time.h>
@@ -120,11 +121,15 @@
 #ifdef P6014_CAMPAIGN
 /* Game state touched by the automation commands. Only the campaign build has
  * these; the classic build keeps the key-injection behaviour alone. */
+#include "build.h"
+#include "comm.h"
+#include "commglue.h"
 #include "gamestr.h"
 #include "gameopt.h"
 #include "globdata.h"
 #include "planets/planets.h"
 #include "save.h"
+#include "state.h"
 #include "screen.h"
 #include "settings.h"
 #include "starbase.h"
@@ -212,7 +217,8 @@ enum
 	CTL_STATE,
 	CTL_SAVE,
 	CTL_LOAD,
-	CTL_SAVES
+	CTL_SAVES,
+	CTL_COMM
 };
 
 #define CTL_QUEUE_LEN 64
@@ -1420,6 +1426,115 @@ ctl_assert (const char *what, long a, long b, const char *sarg)
 	abort ();
 }
 
+/* ---- meet an alien on demand ---------------------------------------------
+ * "comm <race>" starts that race's conversation from a flight screen. It runs
+ * on the game thread and blocks inside InitCommunication (exactly like a real
+ * encounter); key/state commands keep working because the poll hook runs in
+ * DoInput. Used by tools/tests/comm-all.sh to prove that every conversation's
+ * content (text, portrait, font, music, voice) actually loads.
+ */
+static const struct
+{
+	const char *name;
+	int conv;
+} ctl_comms[] =
+{
+	{ "arilou", ARILOU_CONVERSATION },
+	{ "chmmr", CHMMR_CONVERSATION },
+	{ "commander", COMMANDER_CONVERSATION },
+	{ "orz", ORZ_CONVERSATION },
+	{ "pkunk", PKUNK_CONVERSATION },
+	{ "shofixti", SHOFIXTI_CONVERSATION },
+	{ "spathi", SPATHI_CONVERSATION },
+	{ "supox", SUPOX_CONVERSATION },
+	{ "thraddash", THRADD_CONVERSATION },
+	{ "utwig", UTWIG_CONVERSATION },
+	{ "vux", VUX_CONVERSATION },
+	{ "yehat", YEHAT_CONVERSATION },
+	{ "melnorme", MELNORME_CONVERSATION },
+	{ "druuge", DRUUGE_CONVERSATION },
+	{ "ilwrath", ILWRATH_CONVERSATION },
+	{ "mycon", MYCON_CONVERSATION },
+	{ "slylandro", SLYLANDRO_CONVERSATION },
+	{ "umgah", UMGAH_CONVERSATION },
+	{ "urquan", URQUAN_CONVERSATION },
+	{ "zoqfotpik", ZOQFOTPIK_CONVERSATION },
+	{ "syreen", SYREEN_CONVERSATION },
+	{ "blackurq", BLACKURQ_CONVERSATION },
+	{ "talkingpet", TALKING_PET_CONVERSATION },
+	{ "slylandrohome", SLYLANDRO_HOME_CONVERSATION },
+	{ "urquandrone", URQUAN_DRONE_CONVERSATION },
+	{ "yehatrebel", YEHAT_REBEL_CONVERSATION },
+	{ "androsynth", ANDROSYNTH_CONVERSATION },
+	{ "baul", BAUL_CONVERSATION },
+	{ "foonfoon", FOONFOON_CONVERSATION },
+	{ "lurg", LURG_CONVERSATION },
+	{ "human", HUMAN_CONVERSATION },
+	{ "transport", TRANSPORT_CONVERSATION },
+	{ "syreenbase", SYREENBASE_CONVERSATION },
+	{ "syreenhome", SYREENHOME_CONVERSATION },
+	{ "yehatpkunk", YEHATPKUNK_CONVERSATION },
+	{ "shofixticolony", SHOFIXTICOLONY_CONVERSATION },
+	{ NULL, 0 }
+};
+
+static int
+ctl_comm_id (const char *name)
+{
+	int i;
+
+	for (i = 0; ctl_comms[i].name != NULL; ++i)
+		if (strcasecmp (ctl_comms[i].name, name) == 0)
+			return ctl_comms[i].conv;
+	return -1;
+}
+
+/* Ship that owns each conversation, in conversation-id order (races.h). */
+static const BYTE ctl_comm_ships[] = { RACE_SHIP_FOR_COMM };
+
+static void
+ctl_start_comm (const char *name)
+{
+	int conv = ctl_comm_id (name);
+	BYTE ship;
+	ACTIVITY act;
+
+	if (conv < 0)
+	{
+		control_log ("control: comm: unknown alien '%s'", name);
+		return;
+	}
+	act = GLOBAL (CurrentActivity);
+	if (LOBYTE (act) != IN_INTERPLANETARY && LOBYTE (act) != IN_HYPERSPACE)
+	{
+		control_log ("control: comm %s ignored: not in flight (activity=0x%04x)",
+				name, (unsigned) act);
+		return;
+	}
+
+	ship = ctl_comm_ships[conv];
+	control_log ("control: comm %s (conv=%d ship=%d) queued", name, conv,
+			(int) ship);
+
+	/* Same scaffolding p6014's own homeworld generators use before hailing:
+	 * make the race available, plant one of its ships and mark the encounter.
+	 * The conversation runs its own input loop inside this call, exactly like
+	 * a generator's generateOrbital() doing it from DoIpFlight. */
+	ActivateStarShip (ship, SPHERE_TRACKING);
+	PutGroupInfo (GROUPS_RANDOM, GROUP_SAVE_IP);
+	ReinitQueue (&GLOBAL (npc_built_ship_q));
+	CloneShipFragment (ship, &GLOBAL (npc_built_ship_q), 0);
+	GLOBAL (CurrentActivity) |= START_INTERPLANETARY;
+	SET_GAME_STATE (GLOBAL_FLAGS_AND_DATA, 1 << 7);
+
+	InitCommunication ((CONVERSATION) conv);
+
+	ReinitQueue (&GLOBAL (npc_built_ship_q));
+	GetGroupInfo (GROUPS_RANDOM, GROUP_LOAD_IP);
+	GLOBAL (CurrentActivity) &= ~START_INTERPLANETARY;
+	control_log ("control: comm %s done", name);
+}
+
 static void
 ctl_execute (int op, int a, int b, const char *text)
 {
@@ -1449,6 +1564,9 @@ ctl_execute (int op, int a, int b, const char *text)
 			break;
 		case CTL_STATE:
 			ctl_log_state ();
+			break;
+		case CTL_COMM:
+			ctl_start_comm (text);
 			break;
 		case CTL_SAVE:
 			ctl_save_game (a);
@@ -1716,6 +1834,13 @@ p6014_control_handle (char *line)
 	}
 	else if (strcasecmp (cmd, "state") == 0)
 		ctl_enqueue (CTL_STATE, 0, 0, NULL);
+	else if (strcasecmp (cmd, "comm") == 0)
+	{
+		if (arg[0] != '\0')
+			ctl_enqueue (CTL_COMM, 0, 0, arg);
+		else
+			control_log ("control: usage: comm <race> (e.g. comm spathi)");
+	}
 	else if (strcasecmp (cmd, "save") == 0
 			|| strcasecmp (cmd, "load") == 0)
 	{

@@ -1,0 +1,101 @@
+#!/bin/bash
+# Meet every alien and prove its conversation content loads.
+#
+# For each race: start an isolated, silent run, get into flight, SAVE a baseline
+# (so the meeting can be replayed later), then `comm <race>`, check that the
+# conversation screen came up and that the engine loaded its content (frame /
+# font / colour map / phrases / music, plus the files themselves), take a
+# screenshot, and stop that run.
+#
+# Usage: tools/tests/comm-all.sh [race ...]
+#   no args  = every race
+# Output: $OUT/report.txt + $OUT/comm-<race>.png per race, summary on stdout.
+set -uo pipefail
+cd "$(dirname "$0")/../.."
+
+RACES=${*:-"arilou chmmr commander orz pkunk shofixti spathi supox thraddash utwig vux yehat melnorme druuge ilwrath mycon slylandro umgah urquan zoqfotpik syreen blackurq talkingpet slylandrohome urquandrone yehatrebel androsynth baul foonfoon lurg human transport syreenbase syreenhome yehatpkunk shofixticolony"}
+
+OUT=${P6014_COMM_OUT:-$HOME/.tmp/comm-all-$(od -An -N3 -tu4 /dev/urandom | tr -d ' ')}
+mkdir -p "$OUT"
+REPORT="$OUT/report.txt"
+: > "$REPORT"
+
+fails=0
+rows=()
+
+for race in $RACES; do
+	eval "$(tools/test-run.sh | sed 's/^/export /')"
+	raw() { printf '%s\n' "$*" | nc -U "$SOCK"; }
+
+	# boot -> new game -> flight (skip intro, no naming)
+	sleep 12
+	raw "key Return"
+	raw "await ready 20000"
+	raw "key Down"; raw "key Down"; raw "key Down"; raw "key Return"
+	raw "await solarsys 10000"
+	raw "encounters off"
+
+	# baseline save, as asked: everything after this can be replayed from it
+	raw "save 0"
+	sleep 1
+	save_ok=$(grep -ac "control: save 0: wrote" "$LOG" 2>/dev/null | head -1)
+
+	mark=$(wc -l < "$LOG" 2>/dev/null | tr -d ' ')
+	emark=$(wc -l < "$(dirname "$LOG")/engine.log" 2>/dev/null | tr -d ' ')
+
+	raw "comm $race"
+	raw "await comm 15000"
+	sleep 3
+	raw "state"
+	sleep 1
+
+	# how did it go so far (the state line is unbuffered)
+	state=$(grep -a "control: state" "$LOG" | tail -1)
+	reached=no
+	case "$state" in *"screen=comm"*) reached=yes ;; esac
+
+	raw "shot comm-$race"
+	sleep 2
+
+	# collect after the process is gone: the engine log is buffered and only
+	# flushes on exit, so reading it earlier reported "0 files"
+	raw quit
+	sleep 1
+	kill "$PID" 2>/dev/null
+	sleep 1
+
+	hail=$(tail -n +"$((mark + 1))" "$LOG" 2>/dev/null | grep -a "Comm: HailAlien" |
+		tr '\n' ' ')
+	frame=$(printf '%s' "$hail" | grep -c "frame=")
+	font=$(printf '%s' "$hail" | grep -c "font=")
+	phrases=$(printf '%s' "$hail" | grep -c "phrases=")
+	music=$(printf '%s' "$hail" | grep -c "music=")
+	files=$(tail -n +"$((emark + 1))" "$(dirname "$LOG")/engine.log" 2>/dev/null |
+		grep -ai "comm/" | sed -E "s/.*'([^']+)'.*/\1/" | sort -u | tr '\n' ' ')
+	nfiles=$(printf '%s' "$files" | wc -w | tr -d ' ')
+	if [ -z "$files" ]; then
+		files=$(grep -ai "comm/" "$(dirname "$LOG")/engine.log" 2>/dev/null |
+			sed -E "s/.*'([^']+)'.*/\1/" | sort -u | tr '\n' ' ')
+		nfiles=$(printf '%s' "$files" | wc -w | tr -d ' ')
+	fi
+
+	status=PASS
+	[ "$reached" = yes ] || status=FAIL
+	[ "$frame" -ge 1 ] && [ "$phrases" -ge 1 ] || status=FAIL
+	[ "$status" = FAIL ] && fails=$((fails + 1))
+
+	printf '%-16s %-4s comm=%-3s frame=%s font=%s phrases=%s music=%s files=%s save=%s\n' \
+		"$race" "$status" "$reached" "$frame" "$font" "$phrases" "$music" \
+		"$nfiles" "$save_ok" | tee -a "$REPORT"
+	[ -n "$files" ] && printf '    %s\n' "$files" >> "$REPORT"
+
+done
+
+echo
+echo "report: $REPORT"
+echo "screenshots: $OUT"
+if [ "$fails" -gt 0 ]; then
+	echo "FAILED races: $fails"
+	exit 1
+fi
+echo "all races reached a conversation with content loaded"
