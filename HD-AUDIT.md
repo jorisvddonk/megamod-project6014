@@ -6,12 +6,12 @@ A row is *SD-in-HD* when the art the campaign supplies in HD mode (resolution fa
 
 ## Summary
 
-- resource ids the campaign supplies art for: 447
-- HD (or MegaMod art kept): 302
+- resource ids the campaign supplies art for: 481
+- HD (or MegaMod art kept): 357
 - overridden in SD only (HD keeps MegaMod art): 10
 - campaign-only art with no HD counterpart to compare: 0
 - **SD-in-HD, needs fixing: 0**
-- SD-in-HD, allow-listed deliberate exceptions: 135
+- SD-in-HD, allow-listed deliberate exceptions: 114
 
 ## 1. SD-in-HD (needs fixing or an allow-list entry)
 
@@ -24,11 +24,17 @@ These are reported by the tool but never fail the audit and never warn at runtim
 | allow-list pattern | ids | example (HD frame) | why it is allowed |
 | --- | --- | --- | --- |
 | `graphics.blueprints` | 1 | `graphics.blueprints` (40x24) | Blueprint thumbnails: rebuilt from p6014's 10x6 1x frames at 40x24, which is already larger than MegaMod's own HD art for the id (18x16) and drawn 1:1 in the shipyard list. |
-| `graphics.circles_*` | 3 | `graphics.circles_a` (51x43) | Lander energy ring segments: drawn at 1x by the lander HUD, no HD counterpart at all. |
+| `graphics.hyperholes` | 1 | `graphics.hyperholes` (100x100) | Hyperspace portals: same reason as graphics.hyperstars - p6014's 127-frame layout (32 per type/block) is what hyper.c indexes. |
+| `graphics.hypersuns` | 1 | `graphics.hypersuns` (45x45) | Hyperspace suns: same reason as graphics.hyperstars - p6014's 575-frame layout is what hyper.c indexes. |
 | `graphics.landenemy` | 1 | `graphics.landenemy` (1x4) | Lander enemy blip: 1x4 collision marker, not visible art. |
-| `graphics.life.*` | 26 | `graphics.life.26` (15x15) | Lander life-form/mineral icons: 10-22px by design in both modes, no HD counterpart in either MegaMod pack; the lander UI draws them at 1:1. |
+| `graphics.life.30` | 1 | `graphics.life.30` (47x48) | Bio-node icon with no 1x reference: p6014's 1x `base/lander/bio/lifehh.ani` names `lifehh-01.png` (a typo for `lifehh-001.png`, the frames that exist), so the assembler drops the id and SD mode has no art for creature 30. HD loads p6014's 47x48 4x frames, which are correct; the missing SD frame is a p6014 content bug. |
+| `graphics.life.43` | 1 | `graphics.life.43` (26x40) | Bio-node icon: p6014's own 4x pack redraws this creature taller (26x40 from a 10x10 1x frame, 3.2x) instead of a straight 4x scale. Nothing bigger exists for the id in either pack. |
+| `graphics.life.50` | 1 | `graphics.life.50` (60x60) | Bio-node icon: p6014's own 4x pack draws this creature at exactly 3x (60x60 from 20x20) rather than 4x. Nothing bigger exists for the id in either pack. |
+| `graphics.npcbubble` | 1 | `graphics.npcbubble` (130x130) | Hyperspace encounter bubble: drawn from the same p6014 set as the star and portal art the campaign's hyper.c expects. |
+| `graphics.orzspace` | 1 | `graphics.orzspace` (50x47) | p6014-only space; no MegaMod equivalent. |
 | `graphics.outfit` | 1 | `graphics.outfit` (972x748) | HD outfit art is a 4x rebuild of p6014's 1x outfit frames: the outfit code positions the fuel bar and lander rows from 1x coordinates scaled by the resolution factor, and p6014's own hires outfit art is 4.4x, which breaks those positions (commit 4bdedb554). Revisit if p6014 ever ships outfit art at exactly MegaMod's geometry. |
-| `graphics.precbattleship` | 1 | `graphics.precbattleship` (42x33) | Crashed Precursor battleship mask used by p6014's Shofixti crash-site generator: the planet surface renderer draws/scales masks itself, and neither MegaMod pack has this art. |
+| `graphics.precbattleship` | 1 | `graphics.precbattleship` (66x158) | Shofixti crash-site wreck, drawn 1:1 in the lander's PlanetSideFrame[1] slot. p6014 redrew it upright for HD (66x158 from a 42x33 1x frame), so it is 2.7x the 1x footprint rather than 4x; that is its HD art. |
+| `graphics.segue_orzspaceportal` | 1 | `graphics.segue_orzspaceportal` (-) | p6014-only transition art; no MegaMod equivalent. |
 | `graphics.shipyard` | 1 | `graphics.shipyard` (980x622) | HD shipyard art is a 4x rebuild of p6014's 1x frames for the same reason as graphics.outfit: p6014's hires layout is 4.4x and the campaign draws the shipyard at MegaMod's 980x622 frame. |
 | `planet.*` | 1 | `planet.samatra.large` (148x74) | Planet surface stamps: rendered scaled by the planet renderer, so the source art is 1x for both modes; MegaMod has no HD art for the p6014 planet types. |
 | `ship.*.graphics.captain` | 31 | `ship.androsynth.graphics.captain` (165x90) | Captain portraits: p6014's HD captain art is 165x90 where MegaMod's HD frame is 232x128 (and the player's captain is rebuilt from p6014's 58x32 1x portrait); the shipyard draws them 1:1, so they are HD for the campaign even though they are below MegaMod's frame budget. |
@@ -66,11 +72,66 @@ These are reported by the tool but never fail the audit and never warn at runtim
 | `comm.yehatpkunk.graphics` | 1074x474 | `addons/p6014-hd/comm/yehatpkunk/yehatpkunk.ani` | HD | 4.4x of campaign 1x 243x107 |
 | `credits.background2x` | 640x480 | `base/cutscene/credits/credback2x.ani` | 2X | 2x variant of `credits.background` (used at resolution factor 1) |
 | `credits.background4x` | 1280x960 | `base/cutscene/credits/credback4x.ani` | HD | 4.0x of campaign 1x 320x240 |
+| `graphics.circles_a` | 204x172 | `addons/p6014-hd/lander/energy/circles_a.ani` | HD | 4.0x of campaign 1x 51x43 |
+| `graphics.circles_b` | 172x144 | `addons/p6014-hd/lander/energy/circles_b.ani` | HD | 4.0x of campaign 1x 43x36 |
+| `graphics.circles_c` | 204x172 | `addons/p6014-hd/lander/energy/circles_c.ani` | HD | 4.0x of campaign 1x 51x43 |
 | `graphics.flagship` | 52x52 | `addons/p6014-hd/nav/explorer_ip-mmod.ani` | HD | 52x52 = MegaMod HD 52x52 |
 | `graphics.flagshipstatus` | 252x548 | `addons/p6014-hd/ui/flagshipstatus-mmod.ani` | HD | 252x548 = MegaMod HD 252x548 |
+| `graphics.hyperstars` | 150x150 | `addons/p6014-hd/nav/hyperstars.ani` | HD | 150x150 = MegaMod HD 164x156 |
+| `graphics.life.0` | 25x48 | `addons/p6014-hd/lander/bio/lifea.ani` | HD | 25x48 = MegaMod HD 25x48 |
+| `graphics.life.1` | 55x56 | `addons/p6014-hd/lander/bio/lifeb.ani` | HD | 55x56 = MegaMod HD 55x56 |
+| `graphics.life.10` | 69x56 | `addons/p6014-hd/lander/bio/lifek.ani` | HD | 69x56 = MegaMod HD 69x56 |
+| `graphics.life.11` | 36x32 | `addons/p6014-hd/lander/bio/lifel.ani` | HD | 36x32 = MegaMod HD 36x32 |
+| `graphics.life.12` | 53x60 | `addons/p6014-hd/lander/bio/lifem.ani` | HD | 53x60 = MegaMod HD 53x60 |
+| `graphics.life.13` | 97x107 | `addons/p6014-hd/lander/bio/lifen.ani` | HD | 97x107 = MegaMod HD 97x107 |
+| `graphics.life.14` | 80x88 | `addons/p6014-hd/lander/bio/lifeo.ani` | HD | 80x88 = MegaMod HD 80x88 |
+| `graphics.life.15` | 68x61 | `addons/p6014-hd/lander/bio/lifep.ani` | HD | 68x61 = MegaMod HD 68x61 |
+| `graphics.life.16` | 73x48 | `addons/p6014-hd/lander/bio/lifeq.ani` | HD | 73x48 = MegaMod HD 73x48 |
+| `graphics.life.17` | 86x54 | `addons/p6014-hd/lander/bio/lifer.ani` | HD | 86x54 = MegaMod HD 86x54 |
+| `graphics.life.18` | 63x55 | `addons/p6014-hd/lander/bio/lifes.ani` | HD | 63x55 = MegaMod HD 63x55 |
+| `graphics.life.19` | 124x88 | `addons/p6014-hd/lander/bio/lifet.ani` | HD | 124x88 = MegaMod HD 124x88 |
+| `graphics.life.2` | 70x68 | `addons/p6014-hd/lander/bio/lifec.ani` | HD | 70x68 = MegaMod HD 70x68 |
+| `graphics.life.20` | 64x64 | `addons/p6014-hd/lander/bio/lifew.ani` | HD | 64x64 = MegaMod HD 64x64 |
+| `graphics.life.21` | 65x52 | `addons/p6014-hd/lander/bio/lifex.ani` | HD | 65x52 = MegaMod HD 65x52 |
+| `graphics.life.22` | 56x56 | `addons/p6014-hd/lander/bio/lifey.ani` | HD | 56x56 = MegaMod HD 56x56 |
+| `graphics.life.23` | 68x80 | `addons/p6014-hd/lander/bio/lifeu.ani` | HD | 68x80 = MegaMod HD 68x80 |
+| `graphics.life.24` | 65x33 | `addons/p6014-hd/lander/bio/lifev.ani` | HD | 3.9x of campaign 1x 14x10 |
+| `graphics.life.25` | 96x84 | `addons/p6014-hd/lander/bio/lifez.ani` | HD | 96x84 = MegaMod HD 96x84 |
+| `graphics.life.26` | 60x60 | `addons/p6014-hd/lander/bio/lifeaa.ani` | HD | 4.0x of campaign 1x 15x15 |
+| `graphics.life.27` | 51x64 | `addons/p6014-hd/lander/bio/lifebb.ani` | HD | 4.1x of campaign 1x 12x16 |
+| `graphics.life.28` | 51x64 | `addons/p6014-hd/lander/bio/lifecc.ani` | HD | 4.5x of campaign 1x 10x16 |
+| `graphics.life.29` | 85x40 | `addons/p6014-hd/lander/bio/lifegg.ani` | HD | 4.2x of campaign 1x 21x9 |
+| `graphics.life.3` | 59x87 | `addons/p6014-hd/lander/bio/lifed.ani` | HD | 59x87 = MegaMod HD 59x87 |
+| `graphics.life.31` | 87x72 | `addons/p6014-hd/lander/bio/lifeii.ani` | HD | 4.4x of campaign 1x 18x18 |
+| `graphics.life.32` | 107x60 | `addons/p6014-hd/lander/bio/lifemm.ani` | HD | 4.4x of campaign 1x 22x15 |
+| `graphics.life.33` | 46x48 | `addons/p6014-hd/lander/bio/lifenn.ani` | HD | 3.9x of campaign 1x 12x12 |
+| `graphics.life.34` | 100x100 | `addons/p6014-hd/lander/bio/lifeoo.ani` | HD | 5.4x of campaign 1x 20x17 |
+| `graphics.life.35` | 68x64 | `addons/p6014-hd/lander/bio/liferr.ani` | HD | 4.4x of campaign 1x 14x16 |
+| `graphics.life.36` | 80x67 | `addons/p6014-hd/lander/bio/lifess.ani` | HD | 4.2x of campaign 1x 19x16 |
+| `graphics.life.37` | 69x76 | `addons/p6014-hd/lander/bio/lifett.ani` | HD | 4.2x of campaign 1x 16x19 |
+| `graphics.life.38` | 97x72 | `addons/p6014-hd/lander/bio/lifedd.ani` | HD | 4.6x of campaign 1x 18x18 |
+| `graphics.life.39` | 56x68 | `addons/p6014-hd/lander/bio/lifeee.ani` | HD | 3.9x of campaign 1x 15x17 |
+| `graphics.life.4` | 64x67 | `addons/p6014-hd/lander/bio/lifee.ani` | HD | 64x67 = MegaMod HD 64x67 |
+| `graphics.life.40` | 63x80 | `addons/p6014-hd/lander/bio/lifeff.ani` | HD | 4.1x of campaign 1x 15x20 |
+| `graphics.life.41` | 87x75 | `addons/p6014-hd/lander/bio/lifejj.ani` | HD | 5.6x of campaign 1x 14x15 |
+| `graphics.life.42` | 25x72 | `addons/p6014-hd/lander/bio/lifekk.ani` | HD | 4.1x of campaign 1x 6x18 |
+| `graphics.life.44` | 72x71 | `addons/p6014-hd/lander/bio/lifepp.ani` | HD | 4.0x of campaign 1x 18x18 |
+| `graphics.life.45` | 97x97 | `addons/p6014-hd/lander/bio/lifeqq.ani` | HD | 6.0x of campaign 1x 20x13 |
+| `graphics.life.45sml` | 49x49 | `addons/p6014-hd/lander/bio/lifeqqsml.ani` | HD | 5.9x of campaign 1x 10x7 |
+| `graphics.life.46` | 96x96 | `addons/p6014-hd/lander/bio/lifeuu.ani` | HD | 4.0x of campaign 1x 24x24 |
+| `graphics.life.47` | 52x80 | `addons/p6014-hd/lander/bio/lifevv.ani` | HD | 4.0x of campaign 1x 13x20 |
+| `graphics.life.48` | 80x73 | `addons/p6014-hd/lander/bio/lifeww.ani` | HD | 3.6x of campaign 1x 22x20 |
+| `graphics.life.49` | 100x100 | `addons/p6014-hd/lander/bio/lifexx.ani` | HD | 4.3x of campaign 1x 23x23 |
+| `graphics.life.5` | 57x56 | `addons/p6014-hd/lander/bio/lifef.ani` | HD | 57x56 = MegaMod HD 57x56 |
+| `graphics.life.51` | 20x20 | `addons/p6014-hd/lander/bio/lifezz.ani` | HD | 4.0x of campaign 1x 5x5 |
+| `graphics.life.6` | 68x68 | `addons/p6014-hd/lander/bio/lifeg.ani` | HD | 68x68 = MegaMod HD 68x68 |
+| `graphics.life.7` | 35x28 | `addons/p6014-hd/lander/bio/lifeh.ani` | HD | 35x28 = MegaMod HD 35x28 |
+| `graphics.life.8` | 94x88 | `addons/p6014-hd/lander/bio/lifei.ani` | HD | 94x88 = MegaMod HD 94x88 |
+| `graphics.life.9` | 73x70 | `addons/p6014-hd/lander/bio/lifej.ani` | HD | 73x70 = MegaMod HD 73x70 |
 | `graphics.newgame` | 320x240 | `base/ui/newgame.ani` | HD | 1x variant of a RES_CASE art set; HD modes load `graphics.newgame4x` |
 | `graphics.newgame2x` | 640x480 | `base/ui/newgame2x.ani` | 2X | 2x variant of `graphics.newgame` (used at resolution factor 1) |
 | `graphics.newgame4x` | 1280x960 | `base/ui/newgame4x.ani` | HD | 4.0x of campaign 1x 320x240 |
+| `graphics.orzspaceportal` | 100x100 | `addons/p6014-hd/nav/OrzHoles/orzspaceportal.ani` | HD | 11.1x of campaign 1x 9x9 |
 | `graphics.setupmenu2x` | 640x512 | `base/ui/setupmenu2x.ani` | 2X | 2x variant of `graphics.setupmenu` (used at resolution factor 1) |
 | `graphics.setupmenu4x` | 1280x1024 | `base/ui/setupmenu4x.ani` | HD | 4.1x of campaign 1x 320x240 |
 | `graphics.starbase` | 1280x960 | `addons/p6014-hd/ui/starbase-mmod.ani` | HD | 1280x960 = MegaMod HD 1280x960 |
@@ -371,6 +432,14 @@ Art the assembler rescales/rebuilds into MegaMod's HD geometry. The `built from`
 | `graphics.starbase_procyon` | 1280x960 | `addons/p6014-hd/ui/starbase_procyon-mmod.ani` | - | OK |
 | `ship.flagship.graphics.captain` | 232x128 | `addons/p6014-hd/ships/flagship/flagship-cap-mmod.ani` | `base/ships/flagship/flagship-cap.ani` (58x32) | allow-listed |
 
+## 7. Numbered-id families
+
+Ids of the form `<family>.<n>` (p6014 numbers its lander life forms, minerals and energy nodes) are audited **per id**, never by family: a blanket allow-list on the family would hide a member that fell back to 1x art. Every family the campaign supplies art for is summarised here so a whole family can be checked at a glance.
+
+| family | ids | HD | allow-listed | SD-in-HD | bad member |
+| --- | --- | --- | --- | --- | --- |
+| `graphics.life.<n>` | 53 | 50 | 3 | 0 | - |
+
 ## Method and numbers
 
 Sizes are the **first frame** of the `.ani` (or the image itself) as the engine loads it. Three art scales are derived per id:
@@ -389,6 +458,8 @@ An art file **matches** a reference when each axis is within 85%-118% of it. Cla
 `<id>4x` / `<id>2x` are p6014 `RES_CASE()` variants: each mode loads exactly one of them, so a variant is compared against the base id's 1x art and the bare id's HD mapping is ignored when a variant exists. Ship and comm art is compared the same way but allowed (see section 2) because p6014 authors it at its own HD scale.
 
 An id is flagged as SD-in-HD when the chosen HD art classifies as SD or 2X, when it is smaller than 85% of MegaMod's HD frame ("1x art in the HD pack"), or - for assembler-generated `-mmod` art - when the p6014 source it was rebuilt from (see `mmod-sources.txt`) is that small, because resampling 1x art does not add detail.
+
+One finding overrides the allow-list: when the campaign's 4x pack has an HD entry for an id (>= 2.5x its 1x art) but HD mode still loads that id's 1x frame, the row fails even if a pattern matches, unless the pattern is explicitly marked as art the engine scales itself. This is what catches quarter-size lander art: the nodes are drawn 1:1 in the lander's 4x map context, so 1x frames there are simply too small.
 
 ## Index sanity
 
