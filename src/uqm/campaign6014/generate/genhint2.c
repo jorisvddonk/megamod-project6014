@@ -30,9 +30,12 @@
 #include "resinst.h"
 #include "planets/generate/genall.h"
 #include "libs/mathlib.h"
+#include "campaign6014/p6014_gen_compat.h"
 
 static bool GenerateHint2_generateOrbital (SOLARSYS_STATE *solarSys,
 		PLANET_DESC *world);
+static bool GenerateHint2_generateEnergy_p6014 (SOLARSYS_STATE *solarSys,
+		PLANET_DESC *world, COUNT *whichNode);
 static COUNT GenerateHint2_generateEnergy (const SOLARSYS_STATE *solarSys,
 		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info);
 
@@ -48,6 +51,9 @@ const GenerateFunctions generateHint2Functions = {
 	/* .generateMinerals = */ GenerateDefault_generateMinerals,
 	/* .generateEnergy   = */ GenerateHint2_generateEnergy,
 	/* .generateLife     = */ GenerateDefault_generateLife,
+	/* .pickupMinerals   = */ p6014_pickupMinerals,
+	/* .pickupEnergy     = */ p6014_pickupEnergy,
+	/* .pickupLife       = */ p6014_pickupLife,
 };
 
 
@@ -81,30 +87,47 @@ GenerateHint2_generateOrbital (SOLARSYS_STATE *solarSys, PLANET_DESC *world)
 }
 
 
-static COUNT
-GenerateHint2_generateEnergy (const SOLARSYS_STATE *solarSys,
-		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info)
+/* p6014's GenerateHint2_generateEnergy, in p6014's node protocol: one
+ * persistent (type 1) energy blip, present until it is retrieved. */
+static bool
+GenerateHint2_generateEnergy_p6014 (SOLARSYS_STATE *solarSys,
+		PLANET_DESC *world, COUNT *whichNode)
 {
 	if (matchWorld (solarSys, world, 1, MATCH_PLANET))
 	{
 		DWORD rand_val, old_rand;
-		COUNT i;
 
 		old_rand = TFB_SeedRandom (
 				solarSys->SysInfo.PlanetInfo.ScanSeed[ENERGY_SCAN]);
-		for (i = 0; i <= whichNode; ++i)
-		{
-			rand_val = TFB_Random ();
-			info->loc_pt.x = (LOBYTE (LOWORD (rand_val))
-					% (MAP_WIDTH - (8 << 1))) + 8;
-			info->loc_pt.y = (HIBYTE (LOWORD (rand_val))
-					% (MAP_HEIGHT - (8 << 1))) + 8;
-			info->type = 1;
-			info->density = 0;
-		}
+
+		rand_val = TFB_Random ();
+		solarSys->SysInfo.PlanetInfo.CurPt.x = (LOBYTE (LOWORD (rand_val))
+				% (MAP_WIDTH - (8 << 1))) + 8;
+		solarSys->SysInfo.PlanetInfo.CurPt.y = (HIBYTE (LOWORD (rand_val))
+				% (MAP_HEIGHT - (8 << 1))) + 8;
+		solarSys->SysInfo.PlanetInfo.CurType = 1;
+		solarSys->SysInfo.PlanetInfo.CurDensity = 0;
+
+		/* p6014 used CurNode (== *whichNode) for both the count and the
+		 * node index; (COUNT)~0 is the "how many nodes?" request. */
+		if (!(solarSys->SysInfo.PlanetInfo.ScanRetrieveMask[ENERGY_SCAN]
+				& (1L << 0)) && *whichNode == (COUNT) ~0)
+			*whichNode = 1;
+		else
+			*whichNode = 0;
+
 		TFB_SeedRandom (old_rand);
-		return 1;
+		return true;
 	}
 
-	return 0;
+	*whichNode = 0;
+	return true;
+}
+
+static COUNT
+GenerateHint2_generateEnergy (const SOLARSYS_STATE *solarSys,
+		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info)
+{	/* p6014's node protocol, adapted for MegaMod's scanner */
+	return p6014_node_fill (solarSys, world, whichNode, info,
+			GenerateHint2_generateEnergy_p6014);
 }

@@ -33,9 +33,11 @@
 #include "setup.h"
 #include "state.h"
 #include "planets/generate/genall.h"
+#include "planets/scan.h"
 #include "libs/mathlib.h"
 #include "libs/log.h"
 #include "grpinfo.h"
+#include "campaign6014/p6014_gen_compat.h"
 
 
 static bool GenerateShofixtiCrashSite_initNpcs (SOLARSYS_STATE *solarSys);
@@ -46,6 +48,8 @@ static bool GenerateShofixtiCrashSite_generateOrbital (SOLARSYS_STATE *solarSys,
 		PLANET_DESC *world);
 static COUNT GenerateShofixtiCrashSite_generateEnergy (const SOLARSYS_STATE *solarSys,
 		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info);
+static bool GenerateShofixtiCrashSite_pickupEnergy (SOLARSYS_STATE *solarSys,
+		PLANET_DESC *world, COUNT whichNode);
 
 
 const GenerateFunctions generateShofixtiCrashSiteFunctions = {
@@ -59,6 +63,9 @@ const GenerateFunctions generateShofixtiCrashSiteFunctions = {
 	/* .generateMinerals = */ GenerateDefault_generateMinerals,
 	/* .generateEnergy   = */ GenerateShofixtiCrashSite_generateEnergy,
 	/* .generateLife     = */ GenerateDefault_generateLife,
+	/* .pickupMinerals   = */ p6014_pickupMinerals,
+	/* .pickupEnergy     = */ GenerateShofixtiCrashSite_pickupEnergy,
+	/* .pickupLife       = */ p6014_pickupLife,
 };
 
 
@@ -223,6 +230,11 @@ GenerateShofixtiCrashSite_generateOrbital (SOLARSYS_STATE *solarSys,
 }
 
 
+/* p6014's GenerateShofixtiCrashSite_generateEnergy: a single energy blip at
+ * the bottom-left of the surface map. p6014 set solarSys->CurNode (the node
+ * count) to 1 here and hung the black orb on the retrieval bit; MegaMod asks
+ * for the count with info == NULL and the pickup is a separate callback, so
+ * the story event lives in GenerateShofixtiCrashSite_pickupEnergy below. */
 static COUNT
 GenerateShofixtiCrashSite_generateEnergy (const SOLARSYS_STATE *solarSys,
 		const PLANET_DESC *world, COUNT whichNode, NODE_INFO *info)
@@ -234,21 +246,48 @@ GenerateShofixtiCrashSite_generateEnergy (const SOLARSYS_STATE *solarSys,
 
 		old_rand = TFB_SeedRandom (
 				solarSys->SysInfo.PlanetInfo.ScanSeed[ENERGY_SCAN]);
-		info->loc_pt.x = 187 << RESOLUTION_FACTOR;
-		info->loc_pt.y = MAP_HEIGHT - (16 << RESOLUTION_FACTOR);
-		info->density = 0;
-		info->type = 0;
 		(void) TFB_Random ();
-		TFB_SeedRandom (old_rand);
 
-		if (whichNode == 0 &&
-				(solarSys->SysInfo.PlanetInfo.ScanRetrieveMask[ENERGY_SCAN] & 1))
+		if (info != NULL)
 		{
-			SET_GAME_STATE (BLACK_ORB_STATE, 1);
-			SET_GAME_STATE (WHICH_SHIP_PLAYER_HAS, PRECURSOR_BATTLESHIP);
+			info->loc_pt.x = 187 << RESOLUTION_FACTOR;
+			info->loc_pt.y = MAP_HEIGHT - (16 << RESOLUTION_FACTOR);
+			info->density = 0;
+			info->type = 0;
 		}
-		return 1;
+
+		TFB_SeedRandom (old_rand);
+		(void) whichNode;
+
+		return 1; /* only one energy node */
 	}
 
 	return 0;
+}
+
+/* p6014's GenerateShofixtiCrashSite_generateEnergy, pickup half: the orb blip
+ * was "fake picked up" so that the retrieve switch could hang the end of the
+ * demo on it; the bit is then reversed so the blip stays on the planet, the
+ * lander takes off and the SIS turns into the Precursor battleship. */
+static bool
+GenerateShofixtiCrashSite_pickupEnergy (SOLARSYS_STATE *solarSys,
+		PLANET_DESC *world, COUNT whichNode)
+{
+	bool picked = p6014_pickupNode (solarSys, world, whichNode, ENERGY_SCAN);
+
+	if (whichNode == 0
+			&& matchWorld (solarSys, world, 2, MATCH_PLANET)
+			&& GET_GAME_STATE (WHICH_SHIP_PLAYER_HAS) != PRECURSOR_BATTLESHIP)
+	{
+		setNodeNotRetrieved (&solarSys->SysInfo.PlanetInfo, ENERGY_SCAN, 0);
+		SetLanderTakeoff ();
+		SET_GAME_STATE (BLACK_ORB_STATE, 1);
+		SET_GAME_STATE (WHICH_SHIP_PLAYER_HAS, PRECURSOR_BATTLESHIP);
+		/* p6014 drops a report that is not cycling once a node stays. */
+		p6014_landerReportCleanup (solarSys);
+
+		return false; /* the blip stays on the planet */
+	}
+
+	return picked;
 }

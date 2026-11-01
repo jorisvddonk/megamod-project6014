@@ -78,6 +78,9 @@ const GenerateFunctions generateVuxFunctions = {
 	/* .generateMinerals = */ GenerateDefault_generateMinerals,
 	/* .generateEnergy   = */ GenerateVux_generateEnergy,
 	/* .generateLife     = */ GenerateVux_generateLife,
+	/* .pickupMinerals   = */ p6014_pickupMinerals,
+	/* .pickupEnergy     = */ p6014_pickupEnergy,
+	/* .pickupLife       = */ p6014_pickupLife,
 };
 
 

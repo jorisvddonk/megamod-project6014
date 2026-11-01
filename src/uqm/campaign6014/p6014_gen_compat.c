@@ -21,9 +21,18 @@
 
 #include "uqm/planets/solarsys.h"
 #include "uqm/planets/scan.h"
+#include "uqm/planets/lander.h"
 #include "uqm/globdata.h"
+#include "uqm/nameref.h"
+#include "uqm/starmap.h"
+#include "uqm/state.h"
+#include "uqm/sounds.h"
 #include "uqm/units.h"
 #include "libs/mathlib.h"
+#include "libs/strlib.h"
+#include "libs/gfxlib.h"
+
+#include <string.h>
 
 DWORD
 p6014_planetary_analysis (SYSTEM_INFO *sysInfo, PLANET_DESC *world)
@@ -379,4 +388,138 @@ GenerateDefault_generateLife (const SOLARSYS_STATE *solarSys,
 {
 	return p6014_node_fill (solarSys, world, whichNode, info,
 			p6014_default_life);
+}
+
+/* ---------------------------------------------------------------------
+ * p6014's lander pickup protocol
+ *
+ * p6014 had no pickup callbacks.  When the lander hit a surface node,
+ * planets/lander.c did this:
+ *
+ *   1. for an energy node, print the planet's discovery report
+ *      (DoDiscoveryReport) unless this is the Androsynth ruins, which
+ *      drive their own report from the generator;
+ *   2. if the node has "mass_points == 0" (the scanner gives that to
+ *      energy nodes of type 1), print the report, drop the report table
+ *      and leave the node alone;
+ *   3. otherwise mark the node retrieved, set CurNode back to (COUNT)~0
+ *      and re-run the generator for that scan type.  The generator may
+ *      clear the bit again, which keeps the node on the surface and is
+ *      how p6014 hangs story events on pickups (the black orb, the VUX
+ *      beast, the Utwig bomb, the Androsynth ruins, ...);
+ *   4. if the node stayed, drop the discovery report unless it has been
+ *      advanced to another string (i.e. unless it is a cycling report).
+ *
+ * The functions below reproduce that sequence on top of MegaMod's
+ * callPickupForScanType() interface.  The scan type's generator is asked
+ * with GENERATE_ALL, which is MegaMod's spelling of p6014's (COUNT)~0
+ * "how many nodes are there?" request, so the ported generators see
+ * exactly the call p6014's lander made.
+ * --------------------------------------------------------------------- */
+
+void
+p6014_landerReportCleanup (SOLARSYS_STATE *solarSys)
+{
+	PLANET_INFO *planetInfo = &solarSys->SysInfo.PlanetInfo;
+
+	if (!planetInfo->DiscoveryString)
+		return;
+
+	/* If our discovery strings have cycled, we're done (p6014 lander.c). */
+	if (GetStringTableIndex (planetInfo->DiscoveryString) == 0)
+	{
+		DestroyStringTable (
+				ReleaseStringTable (planetInfo->DiscoveryString));
+		planetInfo->DiscoveryString = 0;
+	}
+}
+
+static void
+p6014_landerReport (SOLARSYS_STATE *solarSys)
+{
+	PLANET_INFO *planetInfo = &solarSys->SysInfo.PlanetInfo;
+
+	/* The Androsynth ruins give their report from the generator itself. */
+	if (!planetInfo->DiscoveryString
+			|| CurStarDescPtr->Index == ANDROSYNTH_DEFINED)
+		return;
+
+	UnbatchGraphics ();
+	DoDiscoveryReport (MenuSounds);
+	BatchGraphics ();
+}
+
+/* Marks the node retrieved and lets the generator regenerate it, exactly
+ * as p6014's lander did.  Returns true if the generator kept the node. */
+static bool
+p6014_retrieveNode (SOLARSYS_STATE *solarSys, PLANET_DESC *world,
+		COUNT whichNode, BYTE scanType)
+{
+	PLANET_INFO *planetInfo = &solarSys->SysInfo.PlanetInfo;
+
+	setNodeRetrieved (planetInfo, scanType, whichNode);
+	solarSys->CurNode = (COUNT) ~0;
+	callGenerateForScanType (solarSys, world, GENERATE_ALL, scanType, NULL);
+
+	return isNodeRetrieved (planetInfo, scanType, whichNode);
+}
+
+bool
+p6014_pickupNode (SOLARSYS_STATE *solarSys, PLANET_DESC *world,
+		COUNT whichNode, BYTE scanType)
+{
+	bool removed;
+
+	if (scanType == ENERGY_SCAN)
+	{
+		NODE_INFO info;
+
+		memset (&info, 0, sizeof info);
+		p6014_landerReport (solarSys);
+
+		/* p6014's scanner gives energy nodes of type 1 mass_points 0:
+		 * the report is read, the node stays, the report is dropped. */
+		callGenerateForScanType (solarSys, world, whichNode, ENERGY_SCAN,
+				&info);
+		if (info.type == 1)
+		{
+			PLANET_INFO *planetInfo = &solarSys->SysInfo.PlanetInfo;
+
+			if (planetInfo->DiscoveryString)
+			{
+				DestroyStringTable (ReleaseStringTable (
+						planetInfo->DiscoveryString));
+				planetInfo->DiscoveryString = 0;
+			}
+			return false;
+		}
+	}
+
+	removed = p6014_retrieveNode (solarSys, world, whichNode, scanType);
+
+	if (!removed)
+		p6014_landerReportCleanup (solarSys);
+
+	return removed;
+}
+
+bool
+p6014_pickupMinerals (SOLARSYS_STATE *solarSys, PLANET_DESC *world,
+		COUNT whichNode)
+{
+	return p6014_pickupNode (solarSys, world, whichNode, MINERAL_SCAN);
+}
+
+bool
+p6014_pickupEnergy (SOLARSYS_STATE *solarSys, PLANET_DESC *world,
+		COUNT whichNode)
+{
+	return p6014_pickupNode (solarSys, world, whichNode, ENERGY_SCAN);
+}
+
+bool
+p6014_pickupLife (SOLARSYS_STATE *solarSys, PLANET_DESC *world,
+		COUNT whichNode)
+{
+	return p6014_pickupNode (solarSys, world, whichNode, BIOLOGICAL_SCAN);
 }

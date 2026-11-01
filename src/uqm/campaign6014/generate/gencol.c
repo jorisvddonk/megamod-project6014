@@ -69,6 +69,9 @@ const GenerateFunctions generateColonyFunctions = {
 	/* .generateMinerals = */ GenerateDefault_generateMinerals,
 	/* .generateEnergy   = */ GenerateColony_generateEnergy,
 	/* .generateLife     = */ GenerateDefault_generateLife,
+	/* .pickupMinerals   = */ p6014_pickupMinerals,
+	/* .pickupEnergy     = */ p6014_pickupEnergy,
+	/* .pickupLife       = */ p6014_pickupLife,
 };
 
 
@@ -127,13 +130,16 @@ GenerateColony_generateEnergy_p6014 (SOLARSYS_STATE *solarSys,
 			solarSys->SysInfo.PlanetInfo.CurDensity = 0;
 			solarSys->SysInfo.PlanetInfo.CurType = 1;
 			if (!(solarSys->SysInfo.PlanetInfo.ScanRetrieveMask[ENERGY_SCAN] & (1L << 0))
-			    && solarSys->CurNode == (COUNT)~0)
+			    && *whichNode == (COUNT)~0)
 				{
-					solarSys->CurNode = 1;
+					/* p6014 wrote solarSys->CurNode here, which was the
+					 * *whichNode the scanner passed in; the adapter passes
+					 * its own node variable. */
+					*whichNode = 1;
 				}
 			else
 				{
-					solarSys->CurNode = 0;
+					*whichNode = 0;
 					if (solarSys->SysInfo.PlanetInfo.ScanRetrieveMask[ENERGY_SCAN] & (1L << 0))
 						{
 							SET_GAME_STATE (VELA_FACTORY_VISITED, 1);
@@ -143,7 +149,7 @@ GenerateColony_generateEnergy_p6014 (SOLARSYS_STATE *solarSys,
 			TFB_SeedRandom (old_rand);
 			return true;
 		}
-	solarSys->CurNode = 0;
+	*whichNode = 0;
 	return true;
 }
 

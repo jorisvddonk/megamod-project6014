@@ -31,6 +31,7 @@
 #include "sounds.h"
 #include "planets/generate/genall.h"
 #include "libs/mathlib.h"
+#include "campaign6014/p6014_gen_compat.h"
 
 static bool GenerateSlaverace_generatePlanets (SOLARSYS_STATE *solarSys);
 static bool GenerateSlaverace_generateOrbital (SOLARSYS_STATE *solarSys,
@@ -48,6 +49,9 @@ const GenerateFunctions generateSlaveraceFunctions = {
 	/* .generateMinerals = */ GenerateDefault_generateMinerals,
 	/* .generateEnergy   = */ GenerateDefault_generateEnergy,
 	/* .generateLife     = */ GenerateDefault_generateLife,
+	/* .pickupMinerals   = */ p6014_pickupMinerals,
+	/* .pickupEnergy     = */ p6014_pickupEnergy,
+	/* .pickupLife       = */ p6014_pickupLife,
 };
 
 
