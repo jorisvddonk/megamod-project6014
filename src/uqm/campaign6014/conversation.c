@@ -281,6 +281,20 @@ static ConversationModel
 	source = path;
 	hook = res_OpenResFile (contentDir, path, "rb");
 	if (hook == NULL)
+	{	/* p6014 keeps conversations at <content>/comm/...; the campaign
+		 * packages them under base/. Try that before giving up, otherwise
+		 * this race's conversation silently has no phrases (and used to
+		 * crash the caller on the NULL model). */
+		char *p6path = g_strdup_printf ("base/comm/%s/%s.txt", who, who);
+
+		g_free (path);
+		path = p6path;
+		source = path;
+		hook = res_OpenResFile (contentDir, path, "rb");
+		P6014_LOG ("conv: '%s' opened from %s: %s", who, path,
+				hook ? "yes" : "no");
+	}
+	if (hook == NULL)
 	{
 //		log_add (log_warning, "Warning: Can't open '%s'", path);
 		g_free (path);
@@ -837,6 +851,15 @@ void prep_conversation_module (char* who, LOCDATA *fill ) {
 	}
 	
 	currentModel = parseConversationModel (who);
+	if (currentModel == NULL || currentModel->table == NULL)
+	{	/* A missing or unparsable conversation file used to crash here. */
+		P6014_LOG ("conv: FAILED to parse comm/%s/%s.txt", who, who);
+		fill->init_encounter_func = cm_intro;
+		fill->uninit_encounter_func = uninit;
+		fill->post_encounter_func = post;
+		fill->ConversationPhrases = 0;
+		return;
+	}
 	fill->init_encounter_func = cm_intro;
 	fill->uninit_encounter_func = uninit;
 	fill->post_encounter_func = post;
@@ -845,7 +868,7 @@ void prep_conversation_module (char* who, LOCDATA *fill ) {
 	percent = myRandom();
 	
 	for (inits = currentModel->initializers; inits; inits = g_slist_next(inits)) {
-		if (TRUE == checkConditions(inits->data, currentModel)) {
+			if (TRUE == checkConditions(inits->data, currentModel)) {
 			applyConsequences(inits->data, currentModel);
 			break;
 		}
@@ -866,8 +889,9 @@ checkConditions(ConditionsConsequences* cc, ConversationModel* cm)
 {
   GSList *conds;
   int bit;
-	GSList *tmp;
-	tmp = g_slist_append (tmp, "");
+	/* p6014 appends to an uninitialised GSList here ("tmp"), which walks
+	 * garbage and hangs/crashes as soon as a race has initialisers with
+	 * conditions (Pkunk does). The list was never used afterwards. */
 	for (conds = cc->needed; conds; conds = g_slist_next (conds))
 	{
 		bit = arithmetic ((char*)(conds->data), cm);

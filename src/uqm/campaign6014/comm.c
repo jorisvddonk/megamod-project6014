@@ -1550,7 +1550,10 @@ InitCommunication (CONVERSATION which_comm)
 				status = YEHAT_REBEL_SHIP;
 			}
 		}
-		ActivateStarShip (status, SPHERE_TRACKING);
+		/* Test harness ("comm <race>"): skip the battle set-up. It is not
+		 * needed to hail and, with a forced alliance, BuildBattle can spin. */
+		if (!p6014_control_force_hail ())
+			ActivateStarShip (status, SPHERE_TRACKING);
 
 		// JMS: This initializes computer controlled battle group for melee.
 		// JMS: Removed the if condition so battle groups are inited for every race.
@@ -1561,10 +1564,15 @@ InitCommunication (CONVERSATION which_comm)
 				|| LOBYTE (GLOBAL (CurrentActivity)) == IN_LAST_BATTLE))
 				|| (which_comm != SYREEN_CONVERSATION
 				))//&& (ActivateStarShip (status, CHECK_ALLIANCE) & BAD_GUY)))*/
-		BuildBattle (NPC_PLAYER_NUM);
+		if (!p6014_control_force_hail ())
+			BuildBattle (NPC_PLAYER_NUM);
 	}
 
+	P6014_LOG ("Comm: init_race start conv=%d status=%d",
+			(int) (status != YEHAT_REBEL_SHIP ? which_comm
+					: YEHAT_REBEL_CONVERSATION), (int) status);
 	LocDataPtr = init_race ( status != YEHAT_REBEL_SHIP ? which_comm : YEHAT_REBEL_CONVERSATION);
+	P6014_LOG ("Comm: init_race done ptr=%p", (void *) LocDataPtr);
 	P6014_LOG ("Comm: init_race -> %p", (void *) LocDataPtr);
 	if (LocDataPtr)
 	{	// We make a copy here
@@ -1586,6 +1594,14 @@ InitCommunication (CONVERSATION which_comm)
 		// The player chose to attack.
 		status = ATTACK;
 		SET_GAME_STATE (BATTLE_SEGUE, 1);
+	}
+
+	/* Test harness ("comm <race>"): talk to hostile races too. Their normal
+	 * path is the attack segue above, which leaves no conversation to test. */
+	if (status != HAIL && p6014_control_force_hail ())
+	{
+		status = HAIL;
+		SET_GAME_STATE (BATTLE_SEGUE, 0);
 	}
 
 	if (status == HAIL)

@@ -37,3 +37,5 @@ subagent owns an item, say so.
 | 17 | HD in-system Explorer (synthetic rotations from the HD art) | subagent | done offline, needs an in-game look |
 | 18 | Shipyard/outfit `p6014 graphics lock` deadlock | subagent | root-caused (lock leak via `SetFlashRect`), fix in, verification running |
 | 19 | `SetFlashRect` still draws without the lock on MegaMod screens | - | visual tearing only, follow-up |
+| 20 | Pkunk conversation crashes p6014's conversation parser (heap corruption in parseConversationModel -> SIGABRT); only race using prep_conversation_module | - | parser bug open; content path fallback + NULL guard landed |
+| 21 | Harness: `comm <race>` + tools/tests/comm-all.sh (meet every alien, prove content loads, save baseline first) | me | in; full sweep running |
