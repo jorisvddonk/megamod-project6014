@@ -146,6 +146,28 @@ state              log (to /tmp/p6014-debug.log) the activity flags, space
                    (hyperspace/quasispace/ip), ship + ip + hyperspace coords,
                    system index and orbit=<planet> (0 = not in orbit,
                    moons report the planet they orbit)
+await <cond> [ms]  block the socket (so the next line is not read) until the
+                   condition holds, default timeout 20 s. Logs the match time
+                   or a TIMEOUT with the state it saw
+assert <cond>      fail fast: logs ASSERT FAILED and aborts the process
+                   (SIGABRT -> crash handler backtrace) instead of hanging
+```
+
+Conditions (all also accept a `no-` prefix, e.g. `no-encounter`, `no-orbit`):
+
+```
+ip | hyperspace | orbit | ready | encounter | no-encounter
+system <n>     star_array index of the current system
+planet <n>     planet number in orbit (1-based)
+star <x> <y>   universe coords, within 60 units
+```
+
+Prefer `await`/`assert` over `sleep`: a sleep either wastes time or races.
+Typical step:
+
+```sh
+printf 'goto star 7908 6269\nawait system 290 20000\nstate\n' | nc -U "$SOCK"
+printf 'goto planet 1\nawait planet 1 10000\nshot\n' | nc -U "$SOCK"
 ```
 
 Reaching a planet: `goto star 5742 8268` (Procyon) then `goto planet 2`, e.g.

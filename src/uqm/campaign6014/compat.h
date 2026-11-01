@@ -131,6 +131,12 @@ extern bool p6014_generate_default_moons (struct solarsys_state *,
 		struct planet_desc *);
 extern void p6014_dump_all_systems (void);
 extern void p6014_control_init (void);
+/* Runs queued P6014_CONTROL commands on the game thread; called from
+ * DoInput() once per frame. */
+extern void p6014_control_poll (void);
+/* Non-zero while a test has asked for "encounters off" (random hyperspace
+ * encounters and in-system NPC fleets are then not spawned). */
+extern int p6014_control_encounters_off (void);
 /* p6014 sis.c: Explorer fuel-gauge geometry used by outfit/shipyard. */
 extern DWORD GetFTankCapacity (POINT *ppt);
 

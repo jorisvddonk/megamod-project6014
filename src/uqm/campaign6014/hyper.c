@@ -191,6 +191,15 @@ check_hyperspace_encounter (void)
 		RACE_HYPERSPACE_PERCENT
 	};
 	
+	// Test automation: "encounters off" (P6014_CONTROL=1) stops random fleets
+	// from being seeded into hyperspace. Explicitly requested meetings (goto
+	// planet, the starbase dev trigger, scripted events) do not use this path.
+	if (p6014_control_encounters_off ())
+	{
+		SET_GAME_STATE (USED_BROADCASTER, 0);
+		return;
+	}
+
 	universe.x = LOGX_TO_UNIVERSE (GLOBAL_SIS (log_x));
 	universe.y = LOGY_TO_UNIVERSE (GLOBAL_SIS (log_y));
 	for (hStarShip = GetHeadLink (&GLOBAL (avail_race_q)), Type = 0;
