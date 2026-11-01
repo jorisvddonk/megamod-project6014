@@ -433,6 +433,13 @@ it) runs its own loop that never pumps `DoInput`, so the screen marker and the
 `state` command cannot be observed while it runs - that row is killed by the
 script instead.
 
+`tools/tests/scene-black.py <png>` reports how much of a comm screenshot's
+scene area is black. It is a *diagnostic*, not a pass criterion: conversations
+started through the harness dev command render partially black for many races
+(0.03-0.89 across the 36-race sweep), so only a real gameplay encounter can be
+judged this way. It is how the Shofixti colony backdrop offset (0.548 against
+0.035 for Chmmr) was measured.
+
 Known limitation: entered this way the conversation window's *scene* art can
 come up black (the portrait draw path expects to own the frame, which it does
 not when a dev command starts the comm mid-frame). Content loading is what the
