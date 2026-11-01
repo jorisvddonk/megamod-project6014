@@ -65,9 +65,9 @@ UNDERSIZED = 0.85
 
 # --- deliberate exceptions -------------------------------------------------
 # (id pattern, reason).  Patterns are fnmatch globs.  Allow-listed entries are
-# reported (section 3) but never counted as failures and never warned about at
-# runtime: they are art that is *meant* to be small or is drawn at a different
-# native scale than MegaMod's frame for the same id.
+# reported (report section 2) but never counted as failures and never warned
+# about at runtime: they are art that is *meant* to be small or is drawn at a
+# different native scale than MegaMod's frame for the same id.
 ALLOWLIST = [
     ("graphics.life.*",
      "Lander life-form/mineral icons: 10-22px by design in both modes, no HD "
@@ -84,6 +84,11 @@ ALLOWLIST = [
     ("credits.background2x",
      "p6014 ships this as its 2x credits backdrop; HD mode loads "
      "credits.background4x (1280x960) instead."),
+    ("ship.*.graphics.captain",
+     "Captain portraits: p6014's HD captain art is 165x90 where MegaMod's HD "
+     "frame is 232x128 (and the player's captain is rebuilt from p6014's "
+     "58x32 1x portrait); the shipyard draws them 1:1, so they are HD for the "
+     "campaign even though they are below MegaMod's frame budget."),
     ("ship.*.graphics.*",
      "p6014's ships are authored at its own ~3.1-4.4x scale instead of "
      "MegaMod's frame size; the battle/melee engine draws ship sprites at "
@@ -102,12 +107,21 @@ ALLOWLIST = [
      "Crashed Precursor battleship mask used by p6014's Shofixti crash-site "
      "generator: the planet surface renderer draws/scales masks itself, and "
      "neither MegaMod pack has this art."),
+    ("graphics.outfit",
+     "HD outfit art is a 4x rebuild of p6014's 1x outfit frames: the outfit "
+     "code positions the fuel bar and lander rows from 1x coordinates scaled "
+     "by the resolution factor, and p6014's own hires outfit art is 4.4x, "
+     "which breaks those positions (commit 4bdedb554). Revisit if p6014 ever "
+     "ships outfit art at exactly MegaMod's geometry."),
+    ("graphics.shipyard",
+     "HD shipyard art is a 4x rebuild of p6014's 1x frames for the same "
+     "reason as graphics.outfit: p6014's hires layout is 4.4x and the "
+     "campaign draws the shipyard at MegaMod's 980x622 frame."),
+    ("graphics.blueprints",
+     "Blueprint thumbnails: rebuilt from p6014's 10x6 1x frames at 40x24, "
+     "which is already larger than MegaMod's own HD art for the id (18x16) "
+     "and drawn 1:1 in the shipyard list."),
 ]
-
-# Ids whose art is 1x for both modes by design and has no HD counterpart to
-# compare against at all (campaign-only art).  Not gated: they are listed in
-# the report so a reader can spot something suspicious by eye.
-NO_HD_REF_OK = []
 
 # Resolution-variant ids: p6014 uses RES_CASE() with '<id>', '<id>2x' and
 # '<id>4x' and loads exactly one of them per mode.  Classification of the
@@ -350,11 +364,6 @@ def fmt(size):
     return f"{size[0]}x{size[1]}" if size else "-"
 
 
-def fmt_ratio(size, ref):
-    s = scale_of(size, ref)
-    return f"{s:.2f}x" if s else "-"
-
-
 # ---------------------------------------------------------------------------
 # audit
 # ---------------------------------------------------------------------------
@@ -383,6 +392,17 @@ def audit(content, mm, p6014):
     def rmp_list(d):
         return [read_rmp(p) for p in sorted(d.glob("*.rmp"))]
 
+    # What the assembler built each -mmod animation from (HD source = real
+    # detail, 1x source = enlarged SD art).  Optional: content assembled
+    # before the manifest existed simply has no entries.
+    mmod_sources = {}
+    manifest = content / "addons" / "p6014-hd" / "mmod-sources.txt"
+    if manifest.is_file():
+        for line in manifest.read_text(errors="ignore").splitlines():
+            if "\t" in line and not line.startswith("#"):
+                name, src = line.split("\t", 1)
+                mmod_sources[name.strip()] = src.strip()
+
     root_rmps = rmp_list(content)
     hd_addon_rmps = rmp_list(content / "addons" / "mm-hd") if (
         content / "addons" / "mm-hd").is_dir() else []
@@ -406,9 +426,12 @@ def audit(content, mm, p6014):
         sd_map.update(d)
 
     hd_map = dict(sd_map)
+    # Engine order: mm-hd addon first, then the campaign's p6014-hd-extra
+    # (which points the six p6014 ships at p6014's HD art), then p6014, then
+    # p6014-hd.  Later indices win.
+    hd_map.update(mm_hd_rmp)
     for d in hd_addon_rmps:
         hd_map.update(d)
-    hd_map.update(mm_hd_rmp)
     for d in p6_addon_rmps:
         hd_map.update(d)
     for d in p6hd_addon_rmps:
@@ -426,7 +449,7 @@ def audit(content, mm, p6014):
 
     ids = sorted({*sd_map, *hd_map, *p6_1x_rmp, *p6_4x_rmp})
     id_set = set(ids)
-    ok, sd_in_hd, allowed, sd_only, unknown, no_ref = [], [], [], [], [], []
+    ok, sd_in_hd, allowed, sd_only, no_ref = [], [], [], [], []
     runtime = []
     generated = []
 
@@ -512,7 +535,15 @@ def audit(content, mm, p6014):
 
         cls = classify(hd_size, refs)
         entry["class"] = cls
-        entry["generated"] = "-mmod" in (hd_path or "")
+        entry["generated"] = "-mmod" in posixpath.basename(hd_path or "")
+        entry["mmod_source"] = None
+        src_size = None
+        if entry["generated"]:
+            src = mmod_sources.get(posixpath.basename(hd_path))
+            if src:
+                entry["mmod_source"] = src
+                src_size = art_size(p6_tree, src)
+                entry["src_size"] = src_size
 
         reasons = []
         if cls == "SD":
@@ -521,17 +552,25 @@ def audit(content, mm, p6014):
             reasons.append("chosen HD art is 2x-sized in a 4x mode")
         elif cls == "UNKNOWN":
             reasons.append("no size reference to compare against")
-        # A campaign HD-pack source that is below the HD frame budget is the
-        # "1x art shipped inside the HD pack" trap even when the assembled
-        # file was rescaled to the right dimensions afterwards.
-        p4 = refs["4x"] or refs["2x"]
-        if p4 and refs["hd"]:
-            rs = scale_of(p4, refs["hd"])
-            if rs is not None and rs < UNDERSIZED:
-                reasons.append(
-                    f"campaign HD-pack art is {p4[0]}x{p4[1]} "
-                    f"({rs:.2f}x of MegaMod HD {refs['hd'][0]}x"
-                    f"{refs['hd'][1]})")
+        # "1x art shipped inside the HD pack" trap: the art itself is smaller
+        # than MegaMod's HD frame for the id, whether it was chosen directly or
+        # rebuilt by the assembler from 1x source art (a rebuild cannot add
+        # detail).
+        if refs["hd"]:
+            if entry["generated"] and src_size:
+                rs = scale_of(src_size, refs["hd"])
+                if rs is not None and rs < UNDERSIZED:
+                    reasons.append(
+                        f"generated from 1x source {entry['mmod_source']} "
+                        f"({src_size[0]}x{src_size[1]}, {rs:.2f}x of MegaMod "
+                        f"HD {refs['hd'][0]}x{refs['hd'][1]})")
+            elif hd_size:
+                rs = scale_of(hd_size, refs["hd"])
+                if rs is not None and rs < UNDERSIZED:
+                    reasons.append(
+                        f"chosen art is {hd_size[0]}x{hd_size[1]} "
+                        f"({rs:.2f}x of MegaMod HD {refs['hd'][0]}x"
+                        f"{refs['hd'][1]})")
         if refs["1x"] and hd_size and cls != "UNKNOWN":
             rs = scale_of(hd_size, refs["1x"])
             if rs is not None and rs >= HD_SCALE_MIN and reasons:
@@ -555,10 +594,19 @@ def audit(content, mm, p6014):
                     allowed.append(entry)
                     break
             else:
+                # Allow-listed exceptions are deliberate, so they are not in
+                # the runtime warning list either.
                 sd_in_hd.append(entry)
-            runtime.append(entry)
+                runtime.append(entry)
         else:
-            entry["why"] = "HD"
+            why = "HD"
+            if refs["hd"] and matches(hd_size, refs["hd"]):
+                why = (f"{fmt(hd_size)} = MegaMod HD {fmt(refs['hd'])}")
+            elif refs["1x"] and hd_size:
+                rs = scale_of(hd_size, refs["1x"])
+                if rs is not None:
+                    why = (f"{rs:.1f}x of campaign 1x {fmt(refs['1x'])}")
+            entry["why"] = why
             ok.append(entry)
 
         if entry.get("generated"):
@@ -569,6 +617,7 @@ def audit(content, mm, p6014):
         "sd_only": sd_only, "runtime": runtime, "no_ref": no_ref,
         "generated": generated,
         "index_problems": index_problems,
+        "content": content,
         "mm_base_zip": mm_base_zip, "mm_hd_zip": mm_hd_zip,
     }
 
@@ -594,12 +643,14 @@ def write_report(path, res):
     a("# HD content audit\n")
     a("Generated by `tools/audit-hd-content.py` (run it again after changing "
       "art or the assembler). It audits the **assembled** campaign content "
-      "(`~/projects/megamod-content-p6014`) against MegaMod 0.8.5's classic "
-      "and HD art and p6014's own 1x/2x/4x art.\n")
+      "produced by `tools/assemble-campaign-content.py` "
+      "(`~/projects/megamod-content-p6014` by default) against MegaMod "
+      "0.8.5's classic and HD art and p6014's own 1x/2x/4x art.\n")
     a("A row is *SD-in-HD* when the art the campaign supplies in HD mode "
-      "(resolution factor 2) is 1x-sized, or when the campaign's HD pack art "
-      "is smaller than MegaMod's HD frame for the same id, so the game shows "
-      "chunky/undersized art while an HD mode is active.\n")
+      "(resolution factor 2) is 1x-sized, when it is smaller than MegaMod's "
+      "HD frame for the same id, or when the assembler rebuilt it from p6014's "
+      "1x art, so the game shows chunky/undersized art while an HD mode is "
+      "active.\n")
 
     a("## Summary\n")
     a(f"- resource ids the campaign supplies art for: {total}")
@@ -630,11 +681,19 @@ def write_report(path, res):
     if not allowed:
         a("None.\n")
     else:
-        a("| id | HD frame | source | why it is allowed |")
-        a("| --- | --- | --- | --- |")
+        groups = {}
         for e in allowed:
-            a(f"| `{e['id']}` | {size_cell(e, 'hd')} | `{e['hd_path']}` | "
-              f"{e['allowed']} |")
+            for pat, why in ALLOWLIST:
+                if fnmatch.fnmatch(e["id"], pat):
+                    groups.setdefault((pat, why), []).append(e)
+                    break
+        a("| allow-list pattern | ids | example (HD frame) | why it is "
+          "allowed |")
+        a("| --- | --- | --- | --- |")
+        for (pat, why), items in groups.items():
+            ex = sorted(items, key=lambda x: x["id"])[0]
+            a(f"| `{pat}` | {len(items)} | `{ex['id']}` "
+              f"({size_cell(ex, 'hd')}) | {why} |")
         a("")
 
     a("## 3. OK (HD)\n")
@@ -670,17 +729,24 @@ def write_report(path, res):
         a("None.\n")
 
     a("## 6. Assembler-generated (-mmod) HD art\n")
-    a("Art the assembler rescales into MegaMod's HD geometry. Sizes alone "
-      "cannot tell a genuine HD source from a resampled 1x one, so this list "
-      "is for review: check the source size against the HD frame.\n")
+    a("Art the assembler rescales/rebuilds into MegaMod's HD geometry. The "
+      "`built from` column comes from "
+      "`addons/p6014-hd/mmod-sources.txt`, which the assembler writes: a 4x "
+      "source keeps its detail, a 1x source is only enlarged.\n")
     if res["generated"]:
-        a("| id | HD frame | generated file | campaign 1x art | verdict |")
+        a("| id | HD frame | generated file | built from (source frame) | "
+          "verdict |")
         a("| --- | --- | --- | --- | --- |")
         for e in sorted(res["generated"], key=lambda x: x["id"]):
             verdict = "SD-in-HD" if e in bad else (
                 "allow-listed" if e in allowed else "OK")
+            src = "-"
+            if e.get("mmod_source"):
+                src = f"`{e['mmod_source']}`"
+                if e.get("src_size"):
+                    src += f" ({fmt(e['src_size'])})"
             a(f"| `{e['id']}` | {size_cell(e, 'hd')} | `{e['hd_path']}` | "
-              f"{fmt(e['refs']['1x'])} | {verdict} |")
+              f"{src} | {verdict} |")
         a("")
     else:
         a("None.\n")
@@ -710,11 +776,11 @@ def write_report(path, res):
       "Ship and comm art is compared the same way but allowed (see section "
       "2) because p6014 authors it at its own HD scale.\n")
     a("An id is flagged as SD-in-HD when the chosen HD art classifies as SD "
-      "or 2X, or when the campaign's own HD-pack art for the id is smaller "
-      f"than {int(UNDERSIZED * 100)}% of MegaMod's HD frame "
-      "(\"1x art in the HD pack\").  The last one is reported even when the "
-      "assembler rescaled the file to the right size afterwards, because "
-      "rescaling 1x art does not add detail.\n")
+      "or 2X, when it is smaller than "
+      f"{int(UNDERSIZED * 100)}% of MegaMod's HD frame (\"1x art in the HD "
+      "pack\"), or - for assembler-generated `-mmod` art - when the p6014 "
+      "source it was rebuilt from (see `mmod-sources.txt`) is that small, "
+      "because resampling 1x art does not add detail.\n")
 
     a("## Index sanity\n")
     problems = res["index_problems"]
