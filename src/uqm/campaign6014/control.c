@@ -1489,6 +1489,17 @@ ctl_comm_id (const char *name)
 	return -1;
 }
 
+/* Set while "comm <race>" drives a conversation: the campaign's
+ * InitCommunication forces HAIL instead of the attack segue, so a test can
+ * reach a hostile race's dialogue. */
+static int ctl_force_hail;
+
+int
+p6014_control_force_hail (void)
+{
+	return ctl_force_hail;
+}
+
 /* Ship that owns each conversation, in conversation-id order (races.h). */
 static const BYTE ctl_comm_ships[] = { RACE_SHIP_FOR_COMM };
 
@@ -1520,14 +1531,25 @@ ctl_start_comm (const char *name)
 	 * make the race available, plant one of its ships and mark the encounter.
 	 * The conversation runs its own input loop inside this call, exactly like
 	 * a generator's generateOrbital() doing it from DoIpFlight. */
+	/* Make it friendly first: a hostile race otherwise goes through
+	 * InitEncounter's attack segue instead of hailing, and the conversation
+	 * never runs (that is correct gameplay, not a content bug). */
+	ActivateStarShip (ship, SET_ALLIED);
 	ActivateStarShip (ship, SPHERE_TRACKING);
 	PutGroupInfo (GROUPS_RANDOM, GROUP_SAVE_IP);
 	ReinitQueue (&GLOBAL (npc_built_ship_q));
 	CloneShipFragment (ship, &GLOBAL (npc_built_ship_q), 0);
 	GLOBAL (CurrentActivity) |= START_INTERPLANETARY;
 	SET_GAME_STATE (GLOBAL_FLAGS_AND_DATA, 1 << 7);
+	control_log ("control: comm %s pre: segue=%d alliance=%d",
+			name, (int) GET_GAME_STATE (BATTLE_SEGUE),
+			(int) CheckAlliance (ship));
 
+	ctl_force_hail = 1;
 	InitCommunication ((CONVERSATION) conv);
+	ctl_force_hail = 0;
+	control_log ("control: comm %s post: segue=%d", name,
+			(int) GET_GAME_STATE (BATTLE_SEGUE));
 
 	ReinitQueue (&GLOBAL (npc_built_ship_q));
 	GetGroupInfo (GROUPS_RANDOM, GROUP_LOAD_IP);
