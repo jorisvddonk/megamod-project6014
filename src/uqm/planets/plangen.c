@@ -48,7 +48,22 @@
 #define SHIELD_REFLECT_COMP 100
 
 #define NUM_BATCH_POINTS 64
+#ifdef P6014_CAMPAIGN
+/* p6014's surface map is UQM_MAP_HEIGHT rows tall (see planets.h), not
+ * SC2_MAP_HEIGHT, so the sphere radius has to follow the map: the rotating
+ * sphere is drawn with ((rotheight >> 1) - IF_HD (2)) (pl_stuff.c) while
+ * GenerateSphereMask()/CreateSphereTiltMap()/planet_orbit_init() size and
+ * fill their maps from RADIUS. With MegaMod's fixed RES_SCALE (33) -- which
+ * only matches the classic 67 row map, 67/2 == 33 -- the two disagree, and
+ * the outer IF_HD (4) rows of map_rotate[]/light_diff[] are never written;
+ * RenderPlanetSphere() then indexes them and reads uninitialised malloc
+ * memory, which crashes on landing (PrepareNextRotationFrame ->
+ * RenderPlanetSphere). p6014 derives its radius the same way: its RADIUS is
+ * 37/74/163 for a 75/150/330 row map. */
+#define RADIUS (((MAP_HEIGHT) >> 1) - IF_HD (2))
+#else
 #define RADIUS RES_SCALE (33)
+#endif
 //2*RADIUS
 #define TWORADIUS (RADIUS << 1)
 //RADIUS^2
