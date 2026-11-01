@@ -63,6 +63,15 @@ python3 tools/assemble-campaign-content.py \
 * Art invariants worth eyeballing: SIS panel frame is 252x548, outfit frames
   972x748, starbase backdrop is the **blue** Procyon art (red = slave shield,
   wrong for Procyon).
+* Lander scan nodes (`graphics.life.<n>`, `graphics.circles_<x>`,
+  `graphics.precbattleship`) are drawn 1:1 in the lander's 4x map context, so
+  `addons/p6014-hd/p6014-hd.rmp` must define **every** `graphics.life.<n>` id
+  the campaign supplies, pointing at p6014's 4x frames (~4x the 1x frame:
+  e.g. `graphics.life.26` 60x60 from 15x15, `graphics.life.0` 25x48 from
+  7x12). A numbered id that is missing there silently falls back to the 1x
+  frame and shows as a quarter-size icon on the surface. The audit's *SD-in-HD*
+  section and its numbered-family table (`graphics.life.<n>`: 0 bad members)
+  are the check.
 * The in-system flagship stamp (`graphics.flagship` →
   `addons/p6014-hd/nav/explorer_ip-mmod.ani`) must be **16 frames of 52x52**
   built by rotating p6014's HD Explorer sprite
@@ -103,6 +112,10 @@ Pass criteria:
   up 6x6 in HD.
 * `<content>/p6014-sd-audit.txt` lists the un-allowed SD-in-HD ids; that is
   the runtime watch list (see §4).
+* §7 (*numbered-id families*) is clean: an id the campaign supplies as
+  `<family>.<n>` (e.g. `graphics.life.26`) is audited on its own, and a
+  family-wide allow-list pattern cannot hide a member whose own 4x art exists -
+  that is a hard finding. The lander-surface family must read 0 bad members.
 * Section 6 (*assembler-generated art*) is reviewed: art rebuilt from p6014's
   1x frames is 4x-sized but cannot gain detail from the upscale.
 
@@ -399,7 +412,7 @@ Pass criteria are visual facts that can be asserted from a screenshot.
 | Outfit | starbase → Outfit Starship | p6014 layout + HD art, fuel bar/lander icons aligned; adding fuel/modules updates the SIS **and does not hang or crash**; Escape returns to the starbase |
 | Shipyard | starbase → Shipyard | ship list/blueprint aligned, captain names legible, Escape returns |
 | Super Melee | starbase/GAME menu | 6x5 picker, all 30 ships selectable, campaign ships appear |
-| Planet landing | orbit → land | lander UI, cargo, reports |
+| Planet landing | orbit → land | lander UI, cargo, reports; bio/energy/mineral nodes are HD-sized icons (a bio node is ~60x60 at 4x, not a 15x15 speck), pinch/scoop works |
 | Save / load | GAME menu | save then load returns to the same place |
 
 ## 5. Human quick pass (10 min)
@@ -429,6 +442,7 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | in-system Explorer stamp looks soft/SD (a blurred blob) | `graphics.flagship` was p6014's 1x nav art (33x36) enlarged to 52x52; the 16 headings are now rotated out of the HD `explorer-big-000.png` at 4x supersample + Lanczos |
 | Escape from Outfit hangs then segfaults | see `/tmp/p6014-debug.log` backtrace; `SISRestorePanelRect` clip/stamp path is the prime suspect |
 | `[p6014] SD art in HD mode: <id> (<w>x<h> frame from <file>)` in the log | campaign art for that id is 1x-sized while an HD mode is active. `tools/audit-hd-content.py` names the file and all the sizes (HD-AUDIT.md §1); either fix the art choice or add an allow-list entry with a reason. |
+| surface scan nodes (bio/energy) look like 1x specks while everything else is 4x | the lander draws nodes 1:1 (`DrawBatch` in the 4x map context), and the campaign's `graphics.life.26`..`51` (p6014's own creature types, `planets/lifeform.h`) and `graphics.circles_*` fell back to p6014's 1x frames: the assembler's HD pack keep-list only covered `comm.`/`ship.`/`slides.`, and `tools/audit-hd-content.py` hid the whole family behind a blanket `graphics.life.*` allow-list entry claiming they were "1x by design". Now the HD pack keeps the lander-surface prefixes, the blanket entries are gone, and a *hard* audit finding (not suppressible by the allow-list) fires when the campaign's own 4x pack has HD art for an id but HD mode loads its 1x frame. Check HD-AUDIT.md §7 `graphics.life.<n>`: 0 bad members. |
 | an id in the HD pack keeps its 1x art in HD (`graphics.status` 6x6 instead of 24x24) | the assembler appended to p6014's `.rmp` without a trailing newline, so the first appended id was glued onto the last line and silently dropped. `append_rmp()` guarantees the newline; the audit's *Index sanity* section reports any glued line. |
 | a sprite is HD-sized in HD mode but drawn chunky (the in-system Explorer) | its HD art was rescaled from 1x source art: HD-AUDIT.md §6 lists every `-mmod` rebuild next to its 1x source size. Rescaling does not add detail, so pick a higher-resolution source or record the exception. |
 
