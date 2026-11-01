@@ -876,6 +876,29 @@ def main():
     campaign_addon.mkdir()
     (campaign_addon / "p6014.rmp").write_text(
         "".join(f"{k} = {v}\n" for k, v in sorted(override_ids.items())))
+    # p6014's own voice set (~40 MB, 139 lines for 9 races). Its voice.rmp
+    # attaches the oggs + .ts timings to the CONVERSATION resources, so the
+    # text and the voice have to stay in step; the paths are rewritten into the
+    # campaign content and the index is dropped in the content root, where
+    # loadIndices() picks it up after p6014-extra.rmp.
+    voice_src = p6 / "addons" / "voice"
+    if voice_src.is_dir():
+        voice_dst = out / "addons" / "p6014-voice"
+        voice_dst.mkdir(parents=True, exist_ok=True)
+        for item in voice_src.rglob("*"):
+            if not item.is_file():
+                continue
+            rel = item.relative_to(voice_src)
+            target = voice_dst / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if not target.exists() or target.stat().st_size != item.stat().st_size:
+                target.write_bytes(item.read_bytes())
+        voice_rmp = (voice_src / "voice.rmp").read_text()
+        # Resource indices replace earlier definitions, so this one has to load
+        # after uqm.rmp (root indices load in name order before the addons).
+        (out / "zz-p6014-voice.rmp").write_text(
+            voice_rmp.replace("addons/voice/", "addons/p6014-voice/"))
+
     entries = {**base_ids, **override_ids}
 
     def link_path(path):
