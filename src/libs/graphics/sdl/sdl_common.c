@@ -598,9 +598,10 @@ TFB_HasColorKey (SDL_Surface *surface)
 }
 
 void
-TFB_ScreenShot (void)
+TFB_ScreenShotLabeled (const char *label)
 {
 	char curTime[64];
+	char safeLabel[80];
 	char *fullPath;
 	time_t t = time (NULL);
 	struct tm *tm = localtime (&t);
@@ -608,11 +609,32 @@ TFB_ScreenShot (void)
 	struct stat sb;
 	int len;
 
+	/* A label keeps captures self-describing ("orbit menu", "after escape").
+	 * Keep only filename-safe characters. */
+	safeLabel[0] = '\0';
+	if (label != NULL && *label != '\0')
+	{
+		size_t i, j = 0;
+
+		for (i = 0; label[i] != '\0' && j + 1 < sizeof safeLabel; ++i)
+		{
+			char c = label[i];
+
+			if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+					|| (c >= '0' && c <= '9') || c == '-' || c == '_')
+				safeLabel[j++] = c;
+			else if (c == ' ' || c == '/' || c == ':')
+				safeLabel[j++] = '-';
+		}
+		safeLabel[j] = '\0';
+	}
+
 	strftime (curTime, sizeof (curTime),
 		"%Y-%m-%d_%H-%M-%S", tm);
 
 	len = snprintf(NULL, 0,
-			"%s%s v%d.%d.%d %s.png", shotDirName, curTime,
+			"%s%s%s%s v%d.%d.%d %s.png", shotDirName, curTime,
+			(*safeLabel != '\0') ? " " : "", safeLabel,
 			UQM_MAJOR_VERSION, UQM_MINOR_VERSION, UQM_PATCH_VERSION,
 			RES_BOOL(UQM_EXTRA_VERSION, "HD " UQM_EXTRA_VERSION));
 	
@@ -624,7 +646,8 @@ TFB_ScreenShot (void)
 		return;
 
 	snprintf (fullPath, len + 1,
-			"%s%s v%d.%d.%d %s.png", shotDirName, curTime,
+			"%s%s%s%s v%d.%d.%d %s.png", shotDirName, curTime,
+			(*safeLabel != '\0') ? " " : "", safeLabel,
 			UQM_MAJOR_VERSION, UQM_MINOR_VERSION, UQM_PATCH_VERSION,
 			RES_BOOL (UQM_EXTRA_VERSION, "HD " UQM_EXTRA_VERSION));
 
@@ -659,6 +682,12 @@ TFB_ScreenShot (void)
 	}
 
 	HFree (fullPath);
+}
+
+void
+TFB_ScreenShot (void)
+{
+	TFB_ScreenShotLabeled (NULL);
 }
 
 void

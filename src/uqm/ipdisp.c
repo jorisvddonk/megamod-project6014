@@ -33,6 +33,11 @@
 #include "ships/slylandr/resinst.h"
 #include "setup.h"
 
+#ifdef P6014_CAMPAIGN
+/* campaign6014/control.c: the P6014_CONTROL "encounters on|off" test switch. */
+extern int p6014_control_encounters_off (void);
+#endif
+
 BOOLEAN legacySave;
 BYTE GTFO = 0;
 extern FRAME SpaceJunkFrame;
@@ -1046,6 +1051,17 @@ DoMissions (void)
 		GroupPtr = LockIpGroup (&GLOBAL (ip_group_q), hGroup);
 		hNextGroup = _GetSuccLink (GroupPtr);
 
+#ifdef P6014_CAMPAIGN
+		if (GroupPtr->in_system
+				&& CheckAlliance (GroupPtr->race_id) != DEAD_GUY
+				&& p6014_control_encounters_off ())
+		{	/* Test automation: "encounters off" (P6014_CONTROL=1) keeps
+			 * in-system NPC fleets out of the way. The group stays in
+			 * ip_group_q and the RNG is untouched. */
+			UnlockIpGroup (&GLOBAL (ip_group_q), hGroup);
+			continue;
+		}
+#endif
 		if (GroupPtr->in_system
 				&& CheckAlliance (GroupPtr->race_id) != DEAD_GUY)
 		{

@@ -401,6 +401,14 @@ DoInput (void *pInputState, BOOLEAN resetInput)
 	do
 	{
 		MENU_SOUND_FLAGS soundFlags;
+#ifdef P6014_CAMPAIGN
+		{	/* dev aid: run queued control-socket commands (P6014_CONTROL=1)
+			 * on the game thread, once per frame, before the screen's own
+			 * logic runs. */
+			extern void p6014_control_poll (void);
+			p6014_control_poll ();
+		}
+#endif
 		Async_process ();
 		TaskSwitch ();
 
