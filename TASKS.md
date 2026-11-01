@@ -38,6 +38,6 @@ subagent owns an item, say so.
 | 18 | Shipyard/outfit `p6014 graphics lock` deadlock | subagent | root-caused (lock leak via `SetFlashRect`), fix in, verification running |
 | 19 | `SetFlashRect` still draws without the lock on MegaMod screens | - | visual tearing only, follow-up |
 | 20 | Pkunk conversation crashes p6014's conversation parser (heap corruption in parseConversationModel -> SIGABRT); only race using prep_conversation_module | - | parser bug open; content path fallback + NULL guard landed |
-| 21 | Harness: `comm <race>` + tools/tests/comm-all.sh (meet every alien, prove content loads, save baseline first) | me | done: 36 races, 35 PASS, 1 FAIL |
-| 22 | Pkunk: parseConversationModel corrupts the heap on base/comm/pkunk/pkunk.txt (SIGABRT in malloc_vreport) | - | only open comm failure; parser bug |
-| 23 | Voice lines never load in conversations: no `addons/p6014-voice/*.ogg` appears in any of the 36 comm runs | - | the voice.rmp/vts wiring targets the legacy CONVERSATION resources, but the campaign comm modules build LOCDATA in C; needs per-module wiring |
+| 21 | Harness: `comm <race>` + tools/tests/comm-all.sh (meet every alien, prove content loads, save baseline first) | me | done: 36/36 PASS (`~/.tmp/comm-all-final/report.txt`), each row carries the conversation's content resource ids |
+| 22 | Pkunk conversation crashed p6014's conversation parser | - | fixed: five memory bugs in conversation.c (see 3a4a594b1); pkunk now loads its content |
+| 23 | Voice lines never load in conversations (`voice=0` in all 36 sweeps) | - | documented exclusion: the voice index targets the legacy CONVERSATION resources, but the campaign comm modules build LOCDATA in C; needs per-module wiring |
