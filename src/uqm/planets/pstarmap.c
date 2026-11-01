@@ -18,6 +18,9 @@
 
 #include "scan.h"
 #include "../campaign6014/compat.h"
+#ifdef P6014_CAMPAIGN
+#include "../campaign6014/screen.h"
+#endif
 #include "../colors.h"
 #include "../controls.h"
 #include "../menustat.h"
@@ -2564,6 +2567,9 @@ AdvancedAutoPilot (void)
 static BOOLEAN
 DoMoveCursor (MENU_STATE *pMS)
 {
+#ifdef P6014_CAMPAIGN
+	P6014_SCREEN (P6014_SCREEN_STARMAP);
+#endif
 #define MIN_ACCEL_DELAY (ONE_SECOND / 60)
 #define MAX_ACCEL_DELAY (ONE_SECOND / 8)
 #define STEP_ACCEL_DELAY (ONE_SECOND / 120)

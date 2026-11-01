@@ -17,6 +17,9 @@
  */
 
 #include "campaign6014/compat.h"
+#ifdef P6014_CAMPAIGN
+#include "campaign6014/screen.h"
+#endif
 #include "ipdisp.h"
 #include "build.h"
 #include "colors.h"
@@ -313,6 +316,10 @@ BOOLEAN
 DoStarBase (MENU_STATE *pMS)
 {
 	// XXX: This function is full of hacks and otherwise strange code
+
+#ifdef P6014_CAMPAIGN
+	P6014_SCREEN_ENTRY (P6014_SCREEN_STARBASE, (int) pMS->CurState);
+#endif
 
 	if (GLOBAL (CurrentActivity) & (CHECK_ABORT | CHECK_LOAD))
 	{

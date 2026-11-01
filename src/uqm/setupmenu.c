@@ -17,6 +17,9 @@
  */
 
 #include "setupmenu.h"
+#ifdef P6014_CAMPAIGN
+#include "campaign6014/screen.h"
+#endif
 
 #include "controls.h"
 #include "options.h"
@@ -1666,6 +1669,9 @@ PropagateResults (void)
 static BOOLEAN
 DoSetupMenu (SETUP_MENU_STATE *pInputState)
 {
+#ifdef P6014_CAMPAIGN
+	P6014_SCREEN (P6014_SCREEN_SETUP);
+#endif
 	/* Cancel any presses of the Pause key. */
 	GamePaused = FALSE;
 

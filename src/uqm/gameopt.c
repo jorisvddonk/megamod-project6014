@@ -17,6 +17,9 @@
  */
 
 #include "gameopt.h"
+#ifdef P6014_CAMPAIGN
+#include "campaign6014/screen.h"
+#endif
 
 #include "build.h"
 #include "colors.h"
@@ -1652,6 +1655,10 @@ static BOOLEAN
 DoPickGame (MENU_STATE *pMS)
 {
 	PICK_GAME_STATE *pickState = pMS->privData;
+#ifdef P6014_CAMPAIGN
+	P6014_SCREEN (pickState->saving
+			? P6014_SCREEN_SAVE : P6014_SCREEN_LOAD);
+#endif
 	BYTE NewState;
 	SUMMARY_DESC *pSD;
 	DWORD TimeIn = GetTimeCounter ();

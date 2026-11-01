@@ -18,6 +18,9 @@
  */
 
 #include "../campaign6014/compat.h"
+#ifdef P6014_CAMPAIGN
+#include "../campaign6014/screen.h"
+#endif
 #include "solarsys.h"
 #include "lander.h"
 #include "../build.h"
@@ -3335,6 +3338,9 @@ SolarSysMenu (void)
 static BOOLEAN
 DoIpFlight (SOLARSYS_STATE *pSS)
 {
+#ifdef P6014_CAMPAIGN
+	P6014_SCREEN (P6014_SCREEN_SOLARSYS);
+#endif
 	//static TimeCount NextTime; unused
 	BOOLEAN cancel = PulsedInputState.menu[KEY_MENU_CANCEL];
 

@@ -10,7 +10,7 @@ Usage:
   tools/assemble-campaign-content.py --mm ~/projects/megamod-content \
       --p6014 ~/projects/project6014/sc2/content --out /tmp/p6014-content
 """
-import argparse, os, pathlib, re, shutil, subprocess, zipfile
+import argparse, os, pathlib, re, shutil, subprocess, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -95,14 +95,8 @@ def _scale_png(src, dst, w, h):
                    stderr=subprocess.DEVNULL)
 
 
-def _crop_png_top(src, dst, w, h):
-    """Crop the top ``w`` x ``h`` pixels out of an RGBA PNG.
-
-    p6014's Explorer SIS panel is 190x548 but only its top 411 rows carry the
-    panel's content (p6014 lays the SIS out at 3x vertically); the rest is
-    filler. Cropping the content off and scaling it up to MegaMod's 548-tall
-    frame puts the labels back on the panel's black areas.
-    """
+def _read_png(src):
+    """Decode an 8-bit PNG into (width, height, [RGBA row bytearrays])."""
     import struct, zlib
     data = pathlib.Path(src).read_bytes()
     assert data[:8] == b"\x89PNG\r\n\x1a\n"
@@ -148,9 +142,17 @@ def _crop_png_top(src, dst, w, h):
                 pa, pb, pc = abs(p-a), abs(p-b), abs(p-c)
                 pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
                 line[x] = (line[x] + pr) & 0xff
-        rows.append(bytes(line))
+        rows.append(line)
         prev = line
-    assert w <= sw and h <= sh
+    if ch == 3:
+        rows = [bytearray(b"".join(bytes(r[x*3:x*3+3]) + b"\xff"
+                                    for x in range(sw))) for r in rows]
+    return sw, sh, rows
+
+
+def _write_png(dst, w, h, rows):
+    """Write RGBA rows as an 8-bit RGBA PNG (filter 0, one deflate stream)."""
+    import struct, zlib
 
     def chunk(typ, payload):
         return (struct.pack(">I", len(payload)) + typ + payload
@@ -159,23 +161,365 @@ def _crop_png_top(src, dst, w, h):
     out = bytearray()
     for y in range(h):
         out.append(0)
-        out += rows[y][:w*ch]
+        out += rows[y][:w*4]
     png = (b"\x89PNG\r\n\x1a\n"
-           + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, ct, 0, 0, 0))
+           + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
            + chunk(b"IDAT", zlib.compress(bytes(out), 9))
            + chunk(b"IEND", b""))
     dst = pathlib.Path(dst)
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_bytes(png)
 
+
+def _crop_png_top(src, dst, w, h):
+    """Crop the top ``w`` x ``h`` pixels out of an RGBA PNG.
+
+    p6014's Explorer SIS panel is 190x548 but only its top 411 rows carry the
+    panel's content (p6014 lays the SIS out at 3x vertically); the rest is
+    filler. Cropping the content off and scaling it up to MegaMod's 548-tall
+    frame puts the labels back on the panel's black areas.
+    """
+    sw, sh, rows = _read_png(src)
+    assert w <= sw and h <= sh
+    _write_png(dst, w, h, rows)
+
+
+# p6014's SIS panel paints its background (black + blue grid) with a red
+# channel of exactly 0; every pixel of the ship baked into the art has red.
+def _is_grid_blue(c):
+    return c[0] == 0 and c[2] >= 16
+
+
+def _erase_baked_ship(png, box):
+    """Delete the ship p6014 painted into the SIS panel and rebuild the
+    background it covered.
+
+    p6014's Explorer panel art is a nearest-neighbour upscale, so the Explorer
+    baked into it is chunky. The panel's own background is black plus a blue
+    grid, all of which has r == 0, so inside ``box`` the ship is exactly the
+    pixels with red in them. Behind those pixels is black, except where one of
+    the panel's vertical grid lines ran under the ship: those are refilled by
+    interpolating the line from the pixels just above and just below the
+    covered run. A line only comes back if the art still has it on both sides
+    of the ship - the panel's baked-in black box has already cut the inner
+    grid lines short there, and that has to stay as it is.
+
+    The row/column numbers below (the clean band rows used to spot vertical
+    grid lines, and the outside columns the horizontal grid stubs are read
+    from) are measured on p6014's panel once it is cropped to 190x411.
+    """
+    w, h, rows = _read_png(png)
+
+    def get(x, y):
+        o = x * 4
+        r = rows[y]
+        return (r[o], r[o+1], r[o+2], r[o+3])
+
+    def put(x, y, c):
+        o = x * 4
+        rows[y][o:o+4] = bytes(c)
+
+    x0, y0, x1, y1 = box
+    cols = {x: [y for y in range(y0, y1 + 1) if get(x, y)[0] > 0]
+            for x in range(x0, x1 + 1)}
+    # columns carrying a vertical grid line, measured on the clean band rows
+    # well above the ship
+    line_cols = {x for x in range(x0, x1 + 1)
+                 if all(_is_grid_blue(get(x, y)) for y in range(92, 146))}
+    fill = {}
+    for x, ys in cols.items():
+        i = 0
+        while i < len(ys):
+            j = i
+            while j + 1 < len(ys) and ys[j+1] == ys[j] + 1:
+                j += 1
+            ya, yb = ys[i], ys[j]
+            above, below = get(x, ya - 1), get(x, yb + 1)
+            # the outer grid lines are the only ones left standing next to the
+            # ship; a horizontal grid line ends in a short stub against them,
+            # and the ship's crystals cover that stub, so read the stub colour
+            # off the same row a few pixels further out
+            refx = 5 if x <= 11 else (184 if x >= 179 else None)
+            for y in range(ya, yb + 1):
+                ref = get(refx, y) if refx is not None else None
+                if ref is not None and _is_grid_blue(ref):
+                    fill[(x, y)] = ref
+                elif _is_grid_blue(above) and _is_grid_blue(below):
+                    t = (y - ya + 1) / (yb - ya + 2.0)
+                    fill[(x, y)] = tuple(
+                        int(round(above[c] * (1 - t) + below[c] * t))
+                        for c in range(3)) + (255,)
+                elif x in line_cols and _is_grid_blue(above):
+                    fill[(x, y)] = above
+                elif x in line_cols and _is_grid_blue(below):
+                    fill[(x, y)] = below
+                else:
+                    fill[(x, y)] = (0, 0, 0, 255)
+            i = j + 1
+    for (x, y), c in fill.items():
+        put(x, y, c)
+    _write_png(png, w, h, rows)
+
+
+def _sprite_content_box(rows, w, h):
+    """Bounding box of the non-transparent pixels of an RGBA sprite."""
+    x0, y0, x1, y1 = w, h, -1, -1
+    for y in range(h):
+        r = rows[y]
+        for x in range(w):
+            if r[x*4+3]:
+                x0, x1 = min(x0, x), max(x1, x)
+                y0, y1 = min(y0, y), max(y1, y)
+    return x0, y0, x1, y1
+
+
+def _lanczos(x, a=3.0):
+    import math
+    if x == 0:
+        return 1.0
+    if abs(x) >= a:
+        return 0.0
+    px = math.pi * x
+    return (a * math.sin(px) * math.sin(px / a)) / (px * px)
+
+
+def _resample_taps(nsrc, ndst, a=3.0):
+    """Lanczos tap list (source index, weight) for every destination pixel."""
+    import math
+    scale = ndst / nsrc
+    fs = 1.0 / scale if scale < 1 else 1.0
+    sup = a * fs
+    taps = []
+    for i in range(ndst):
+        c = (i + 0.5) / scale - 0.5
+        ws = [(j, _lanczos((j - c) / fs, a))
+              for j in range(int(math.floor(c - sup)) + 1,
+                             int(math.ceil(c + sup)))]
+        ws = [(min(max(j, 0), nsrc - 1), v) for j, v in ws if v]
+        total = sum(v for _, v in ws)
+        taps.append([(j, v / total) for j, v in ws])
+    return taps
+
+
+def _scale_rgba(w, h, rows, nw, nh):
+    """Separable Lanczos-3 resample of RGBA rows (alpha-premultiplied)."""
+    prem = []
+    for y in range(h):
+        r = rows[y]
+        prem.append([(r[x*4] * r[x*4+3] / 255.0,
+                      r[x*4+1] * r[x*4+3] / 255.0,
+                      r[x*4+2] * r[x*4+3] / 255.0,
+                      float(r[x*4+3])) for x in range(w)])
+    tx = _resample_taps(w, nw)
+    tmp = []
+    for y in range(h):
+        src, line = prem[y], []
+        for taps in tx:
+            r = g = b = a = 0.0
+            for j, v in taps:
+                p = src[j]
+                r += p[0] * v; g += p[1] * v; b += p[2] * v; a += p[3] * v
+            line.append((r, g, b, a))
+        tmp.append(line)
+    ty = _resample_taps(h, nh)
+    out = []
+    for taps in ty:
+        line = bytearray()
+        for x in range(nw):
+            r = g = b = a = 0.0
+            for j, v in taps:
+                p = tmp[j][x]
+                r += p[0] * v; g += p[1] * v; b += p[2] * v; a += p[3] * v
+            a = max(0.0, min(255.0, a))
+            if a < 0.5:
+                line += b"\x00\x00\x00\x00"
+                continue
+            f = 255.0 / a
+            line += bytes((max(0, min(255, int(round(r * f)))),
+                           max(0, min(255, int(round(g * f)))),
+                           max(0, min(255, int(round(b * f)))),
+                           int(round(a))))
+        out.append(line)
+    return nw, nh, out
+
+
+def _paste_sprite(panel_png, sprite_png, dst_box):
+    """Alpha-blend a sprite's content box into a panel at ``dst_box``.
+
+    The sprite is resampled to the box with Lanczos so HD art is not turned
+    back into hard steps on the way in.
+    """
+    sw, sh, srows = _read_png(sprite_png)
+    bx0, by0, bx1, by1 = _sprite_content_box(srows, sw, sh)
+    cut = [bytearray(srows[y][bx0*4:(bx1+1)*4]) for y in range(by0, by1+1)]
+    dw = dst_box[2] - dst_box[0] + 1
+    dh = dst_box[3] - dst_box[1] + 1
+    _, _, srows = _scale_rgba(bx1 - bx0 + 1, by1 - by0 + 1, cut, dw, dh)
+    w, h, rows = _read_png(panel_png)
+    for y in range(dh):
+        for x in range(dw):
+            so = x * 4
+            s = srows[y]
+            a = s[so+3]
+            if not a:
+                continue
+            o = (dst_box[0] + x) * 4
+            d = rows[dst_box[1] + y]
+            f = a / 255.0
+            if f >= 1.0:
+                d[o:o+4] = bytes((s[so], s[so+1], s[so+2], 255))
+                continue
+            for c in range(3):
+                d[o+c] = int(round(s[so+c] * f + d[o+c] * (1 - f)))
+            d[o+3] = 255
+    _write_png(panel_png, w, h, rows)
+
+def _sample_bilinear(w, h, rows, u, v):
+    """Sample an RGBA image at (u, v) in pixel-centre coordinates (y down).
+
+    Returns (sum(r*a*w), sum(g*a*w), sum(b*a*w), sum(a*w)): premultiplied by
+    alpha, so the caller unpremultiplies with the alpha it gets back. Sampling
+    is done in premultiplied space so transparent pixels cannot bleed a dark
+    edge into the ship.
+    """
+    import math
+    x0 = int(math.floor(u - 0.5))
+    y0 = int(math.floor(v - 0.5))
+    fx = u - 0.5 - x0
+    fy = v - 0.5 - y0
+    acc4 = [0.0, 0.0, 0.0, 0.0]
+    for dy in (0, 1):
+        yy = y0 + dy
+        if yy < 0 or yy >= h:
+            continue
+        wy = (1 - fy) if dy == 0 else fy
+        row = rows[yy]
+        for dx in (0, 1):
+            xx = x0 + dx
+            if xx < 0 or xx >= w:
+                continue
+            wt = ((1 - fx) if dx == 0 else fx) * wy
+            if not wt:
+                continue
+            o = xx * 4
+            a = row[o + 3]
+            acc4[0] += row[o] * a * wt
+            acc4[1] += row[o + 1] * a * wt
+            acc4[2] += row[o + 2] * a * wt
+            acc4[3] += a * wt
+    return tuple(acc4)
+
+
+def mmod_rotate_sprite(sprite, outdir, outname, mm_w, mm_h, angle_deg,
+                       fit=0.98, ss=4):
+    """Render one heading of a single-orientation HD sprite into a frame.
+
+    The sprite (drawn nose up) is turned by ``angle_deg`` degrees clockwise
+    about the centre of its opaque content, then shrunk into an ``mm_w`` x
+    ``mm_h`` frame. One scale is used for every heading - it is derived from
+    the sprite's largest radius so no heading is clipped - otherwise the ship
+    would pulse as it turned.
+
+    Rendering is 4x supersampled (``ss``): the sprite is first Lanczos-shrunk
+    to its size in the 4x frame, sampled with bilinear interpolation through
+    the rotation (a shrink would alias, a magnify cannot), and the 4x frame is
+    then Lanczos-downscaled to the real frame. No nearest-neighbour steps.
+    """
+    import math
+    w, h, rows = _read_png(sprite)
+    bx0, by0, bx1, by1 = _sprite_content_box(rows, w, h)
+    cut = [rows[y][bx0 * 4:(bx1 + 1) * 4] for y in range(by0, by1 + 1)]
+    cw, ch = bx1 - bx0 + 1, by1 - by0 + 1
+    pcx, pcy = cw / 2.0, ch / 2.0
+    rmax = 0.0
+    for y in range(ch):
+        r = cut[y]
+        for x in range(cw):
+            if r[x * 4 + 3] > 8:
+                rmax = max(rmax, math.hypot(x + 0.5 - pcx, y + 0.5 - pcy))
+    assert rmax > 0, "%s has no opaque pixels" % (sprite,)
+    scale = min(mm_w, mm_h) * fit / (2.0 * rmax)
+    # pre-shrink with Lanczos: the bilinear gather below then only magnifies
+    pw = max(1, int(round(cw * scale * ss)))
+    ph = max(1, int(round(ch * scale * ss)))
+    _, _, pre = _scale_rgba(cw, ch, cut, pw, ph)
+    upcx, upcy = pcx * pw / cw, pcy * ph / ch
+    th = math.radians(angle_deg)
+    ct, st = math.cos(th), math.sin(th)
+    W, H = mm_w * ss, mm_h * ss
+    big = []
+    for Y in range(H):
+        vy = (Y + 0.5) / ss - mm_h / 2.0
+        line = bytearray(W * 4)
+        for X in range(W):
+            vx = (X + 0.5) / ss - mm_w / 2.0
+            # inverse of the rotation, in the pre-shrunk sprite's pixels
+            u = upcx + (vx * ct + vy * st) / scale * pw / cw
+            v = upcy + (-vx * st + vy * ct) / scale * ph / ch
+            pr, pg, pb, pa = _sample_bilinear(pw, ph, pre, u, v)
+            if pa < 0.5:
+                continue
+            o = X * 4
+            line[o] = max(0, min(255, int(round(pr / pa))))
+            line[o + 1] = max(0, min(255, int(round(pg / pa))))
+            line[o + 2] = max(0, min(255, int(round(pb / pa))))
+            line[o + 3] = max(0, min(255, int(round(pa))))
+        big.append(line)
+    _, _, out = _scale_rgba(W, H, big, mm_w, mm_h)
+    _write_png(pathlib.Path(outdir) / outname, mm_w, mm_h, out)
+
+
+def mmod_explorer_nav(srcani, sprite, mmzipname, mm_member, outdir, outname,
+                      mm_w, mm_h):
+    """Build MegaMod's in-system flagship rotation set from the HD Explorer.
+
+    p6014's nav art (``addons/hires4x/nav/explorer_ip.ani``) is a 16-step
+    rigid rotation of one 33x36 image - frame k points 22.5k degrees clockwise
+    from "up", and its specular highlight turns with the hull, so the light
+    direction is baked into the ship rather than into the screen (measured on
+    all 16 frames). Enlarging those 1x frames is what made the stamp soft.
+    p6014's only real HD Explorer art is a single nose-up sprite
+    (``ships/explorer/explorer-big-000.png``), so re-derive the same 16
+    headings from it at MegaMod's frame size: the rotation then keeps p6014's
+    own lighting behaviour while carrying actual detail.
+    """
+    import zipfile
+    with zipfile.ZipFile(mmzipname) as z:
+        mm_lines = [ln.split() for ln in
+                    z.read(mm_member).decode("utf-8", "ignore").splitlines()
+                    if ln.strip()]
+    n = len([ln for ln in pathlib.Path(srcani).read_text().splitlines()
+             if ln.strip()])
+    assert n > 0, "%s is empty" % (srcani,)
+    outdir = pathlib.Path(outdir)
+    stem = pathlib.Path(outname).stem
+    out_lines = []
+    for i in range(n):
+        newname = f"{stem}-{i:03d}.png"
+        mmod_rotate_sprite(sprite, outdir, newname, mm_w, mm_h,
+                           360.0 * i / n)
+        mm_fields = mm_lines[min(i, len(mm_lines) - 1)]
+        out_lines.append(f"{newname} {' '.join(mm_fields[1:])}\n")
+    (outdir / outname).write_text("".join(out_lines))
+    return outname
+
+
 def mmod_scale_ani(srcdir, srcani, mmzipname, mm_member, outdir, outname,
-                   mm_w, mm_h, uniform=False, crop_top=None):
+                   mm_w, mm_h, uniform=False, crop_top=None, ship_sprite=None,
+                   fit=False):
     """Resize a p6014 HD animation to MegaMod's frame geometry.
 
     MegaMod's SIS layout expects its own art dimensions/hotspots; p6014's HD
     art is drawn at a different scale. Scale every frame to MegaMod's frame 0
     size (preserving aspect via the given target w/h) and reuse MegaMod's
     hotspot columns, writing '<name>-mmod.ani' + '-mmod' frame images.
+
+    ``ship_sprite`` = (sprite_png, erase_box, dst_box) replaces the ship
+    painted into frame 0's art (p6014's SIS panel has a chunky upscaled
+    Explorer baked in) with the HD sprite at ``sprite_png``: ``erase_box``
+    bounds the bad pixels in frame 0's (cropped) pixel space and the sprite is
+    alpha-blended into ``dst_box`` of the scaled frame, so it is resampled
+    only once.
     """
     import zipfile
     with zipfile.ZipFile(mmzipname) as z:
@@ -195,9 +539,13 @@ def mmod_scale_ani(srcdir, srcani, mmzipname, mm_member, outdir, outname,
         if not img.exists():
             continue
         w, h = _png_dims(img)
+        sprite_at = None
         if crop_top and i == 0:
             cropped = pathlib.Path(outdir) / "flagshipstatus-crop.png"
             _crop_png_top(img, cropped, w, min(crop_top, h))
+            if ship_sprite:
+                _erase_baked_ship(cropped, ship_sprite[1])
+                sprite_at = ship_sprite
             img = cropped
             w, h = w, crop_top
         if uniform:
@@ -209,7 +557,32 @@ def mmod_scale_ani(srcdir, srcani, mmzipname, mm_member, outdir, outname,
             nh = h * mm_h / first_h
         stem = pathlib.Path(outname).stem
         newname = f"{stem}-{i:03d}.png"
-        _scale_png(img, outdir / newname, nw, nh)
+        if fit:
+            # Scale preserving aspect into the target box, centre it, and
+            # resample with Lanczos. p6014's in-system Explorer art is only
+            # 33x36; stretching that to MegaMod's 52x52 frame both distorted
+            # the ship and turned it into hard steps.
+            scale = min(mm_w / w, mm_h / h)
+            nw = max(1, int(round(w * scale)))
+            nh = max(1, int(round(h * scale)))
+            sw, sh, rows = _read_png(img)
+            _, _, scaled = _scale_rgba(sw, sh, rows, nw, nh)
+            canvas = [bytearray(mm_w * 4) for _ in range(mm_h)]
+            ox = (mm_w - nw) // 2
+            oy = (mm_h - nh) // 2
+            for y in range(nh):
+                canvas[oy + y][ox * 4:(ox + nw) * 4] = scaled[y]
+            _write_png(outdir / newname, mm_w, mm_h, canvas)
+        else:
+            _scale_png(img, outdir / newname, nw, nh)
+        if sprite_at:
+            # same box, in the scaled frame's pixels
+            kx, ky = int(round(nw)) / w, int(round(nh)) / h
+            box = sprite_at[2]
+            _paste_sprite(outdir / newname, sprite_at[0],
+                          (round(box[0] * kx), round(box[1] * ky),
+                           round((box[2] + 1) * kx) - 1,
+                           round((box[3] + 1) * ky) - 1))
         mm_fields = mm_lines[min(i, len(mm_lines) - 1)]
         out_lines.append(f"{newname} {' '.join(mm_fields[1:])}\n")
     (outdir / outname).write_text("".join(out_lines))
@@ -223,6 +596,23 @@ def parse_rmp(path):
             k, v = line.split("=", 1)
             d[k.strip()] = v.strip()
     return d
+
+
+def append_rmp(path, text):
+    """Append index entries, guaranteeing they start on a new line.
+
+    p6014's .rmp files do not always end with a newline. Appending straight on
+    glues the first new entry onto the last existing line, and the resource
+    system then reads the whole thing as one value -- the id is lost silently
+    (this ate graphics.status in the HD pack). tools/audit-hd-content.py also
+    reports any index line that parses as two entries.
+    """
+    path = pathlib.Path(path)
+    data = path.read_text(encoding="utf-8", errors="ignore")
+    with path.open("a", encoding="utf-8") as fp:
+        if data and not data.endswith("\n"):
+            fp.write("\n")
+        fp.write(text)
 
 
 
@@ -628,9 +1018,18 @@ def main():
             # laid out (p6014 places the SIS labels at 3x); crop that content
             # off so scaling it to MegaMod's 548-tall frame lines the labels up
             # with the panel's black areas again.
+            # The Explorer painted into that panel is a nearest-neighbour
+            # upscale and shows as hard pixel steps, so replace it with
+            # p6014's smooth HD big-ship sprite: erase it over the panel's
+            # display area (r > 0 pixels only) and blend the sprite into the
+            # box the old silhouette occupied, which keeps the panel's
+            # geometry and grid untouched.
             mmod_scale_ani(p6hd / "ui", "flagshipstatus.ani", mm_hd_zip,
                            "mm-hd/ui/flagshipstatus.ani", ui,
-                           "flagshipstatus-mmod.ani", 252, 548, crop_top=411)
+                           "flagshipstatus-mmod.ani", 252, 548, crop_top=411,
+                           ship_sprite=(p6hd / "ships" / "explorer"
+                                        / "explorer-big-000.png",
+                                        (5, 86, 185, 385), (11, 151, 182, 322)))
             # Blueprints/shipyard art is rebuilt from p6014's 1x art at
             # MegaMod's 4x frame size, like the SIS panel and captain.
             # p6014's outfit art frame 1 is the Explorer's outfitting screen
@@ -695,16 +1094,28 @@ def main():
                            "flagship-cap.ani", mm_hd_zip,
                            "mm-hd/ships/flagship/flagship-cap.ani",
                            sh, "flagship-cap-mmod.ani", 232, 128)
-        # The in-system flagship stamp also drives IP collision detection;
-            # MegaMod expects its own frame geometry, so rescale the Explorer.
+        # The in-system flagship stamp also drives IP collision detection.
+        # MegaMod draws it at its own 52x52 frame geometry with the hotspot
+        # centred (26,26); collision uses the frame bounds, so keeping the
+        # frame size and hotspot keeps gameplay identical.
         nav = hd2 / "nav"
         nav.mkdir(parents=True, exist_ok=True)
         if (p6hd / "nav" / "explorer_ip.ani").exists():
             mmod["graphics.flagship"] = (
                 "GFXRES:addons/p6014-hd/nav/explorer_ip-mmod.ani")
-            mmod_scale_ani(p6 / "base" / "nav", "explorer_ip.ani", mm_hd_zip,
-                           "mm-hd/nav/flagship.ani", nav,
-                           "explorer_ip-mmod.ani", 52, 52)
+            hd_ship = p6hd / "ships" / "explorer" / "explorer-big-000.png"
+            if hd_ship.exists():
+                # p6014's own nav frames are 1x art (33x36) and only get
+                # blurrier when enlarged; rebuild the 16 headings from the HD
+                # nose-up Explorer sprite instead.
+                mmod_explorer_nav(
+                    p6hd / "nav" / "explorer_ip.ani", hd_ship, mm_hd_zip,
+                    "mm-hd/nav/flagship.ani", nav,
+                    "explorer_ip-mmod.ani", 52, 52)
+            else:
+                mmod_scale_ani(p6 / "base" / "nav", "explorer_ip.ani",
+                               mm_hd_zip, "mm-hd/nav/flagship.ani", nav,
+                               "explorer_ip-mmod.ani", 52, 52, fit=True)
 
         # HD SIS/status/outfit panels come from MegaMod's HD pack. They are
         # re-declared here because this pack is loaded last, after the
@@ -718,22 +1129,22 @@ def main():
             with zipfile.ZipFile(mm_hd_zip) as z:
                 mm_ui = parse_rmp_text(
                         z.read("mm-hd/mm-hd.rmp").decode("utf-8", "ignore"))
-            with (hd2 / "p6014-hd.rmp").open("a") as fp:
-                for key in HD_MM_UI_IDS:
-                    if key in mm_ui:
-                        fp.write(f"{key} = {mm_ui[key]}\n")
+            append_rmp(hd2 / "p6014-hd.rmp", "".join(
+                f"{key} = {mm_ui[key]}\n"
+                for key in HD_MM_UI_IDS if key in mm_ui))
 
         # The HD pack's ship.* entries come from p6014's own rmp, where
         # ship.flagship is the old Vindicator hull. Point the player ship at
         # the Explorer art last, so this pack (loaded last) wins.
-        with (hd2 / "p6014-hd.rmp").open("a") as fp:
+        ship_lines = "".join(
+            "ship.flagship.graphics.flagship.%s = GFXRES:"
+            "addons/p6014-hd/ships/explorer/explorer-%s.ani\n"
+            % (size, suffix)
             for size, suffix in (("large", "big"), ("medium", "med"),
-                                 ("small", "sml")):
-                fp.write("ship.flagship.graphics.flagship.%s = GFXRES:"
-                         "addons/p6014-hd/ships/explorer/"
-                         "explorer-%s.ani\n" % (size, suffix))
-            fp.write("ship.flagship.icons = GFXRES:addons/p6014-hd/ships/"
-                     "explorer/explorer-icons.ani\n")
+                                 ("small", "sml")))
+        ship_lines += ("ship.flagship.icons = GFXRES:addons/p6014-hd/ships/"
+                       "explorer/explorer-icons.ani\n")
+        append_rmp(hd2 / "p6014-hd.rmp", ship_lines)
 
         if mmod:
             # drop the un-scaled definitions so the -mmod ones are unambiguous
@@ -743,10 +1154,8 @@ def main():
                     continue
                 lines.append(line)
             (hd2 / "p6014-hd.rmp").write_text("".join(lines))
-            with (hd2 / "p6014-hd.rmp").open("a") as fp:
-                fp.write("\n")
-                for k, v in mmod.items():
-                    fp.write(f"{k} = {v}\n")
+            append_rmp(hd2 / "p6014-hd.rmp", "\n" + "".join(
+                f"{k} = {v}\n" for k, v in mmod.items()))
 
         for entry in p6hd.iterdir():
             if entry.name == "hires4x.rmp":
@@ -786,6 +1195,24 @@ def main():
               f"{' ...' if len(dropped) > 8 else ''}")
     print(f"base ids: {len(entries)}, hd ids: {len(hd_entries)}")
     print(f"content assembled at {out}")
+
+    # Content gate: audit the art we just assembled and refresh HD-AUDIT.md.
+    # Warn only - a stale SD-in-HD finding must not stop content assembly -
+    # but the report and the runtime warning list it produces are always
+    # regenerated so the game and the repo agree with the content on disk.
+    audit = ROOT / "tools" / "audit-hd-content.py"
+    if audit.exists():
+        cmd = [sys.executable, str(audit),
+               "--content", str(out), "--mm", str(mm), "--p6014", str(p6),
+               "--report", str(ROOT / "HD-AUDIT.md"),
+               "--runtime-list", str(out / "p6014-sd-audit.txt"),
+               "--warn-only"]
+        try:
+            subprocess.run(cmd, check=False)
+        except OSError as exc:
+            print(f"HD audit skipped: {exc}")
+    else:
+        print("HD audit skipped: tools/audit-hd-content.py not found")
 
 
 def parse_rmp_text(text):

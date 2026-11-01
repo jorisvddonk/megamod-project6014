@@ -17,6 +17,9 @@
  */
 
 #include "lander.h"
+#ifdef P6014_CAMPAIGN
+#include "../campaign6014/screen.h"
+#endif
 
 #include "lifeform.h"
 #include "scan.h"
@@ -2217,6 +2220,9 @@ LanderExplosion (void)
 static BOOLEAN
 DoPlanetSide (LanderInputState *pMS)
 {
+#ifdef P6014_CAMPAIGN
+	P6014_SCREEN (P6014_SCREEN_PLANET);
+#endif
 	SIZE dx = 0;
 	SIZE dy = 0;
 

@@ -17,6 +17,9 @@
  */
 
 #include "planets.h"
+#ifdef P6014_CAMPAIGN
+#include "../campaign6014/screen.h"
+#endif
 
 #include "scan.h"
 #include "lander.h"
@@ -639,6 +642,9 @@ FreeLanderFont (PLANET_INFO *info)
 static BOOLEAN
 DoPlanetOrbit (MENU_STATE *pMS)
 {
+#ifdef P6014_CAMPAIGN
+	P6014_SCREEN (P6014_SCREEN_ORBITMENU);
+#endif
 	BOOLEAN select = (BOOLEAN)PulsedInputState.menu[KEY_MENU_SELECT];
 	BOOLEAN handled;
 

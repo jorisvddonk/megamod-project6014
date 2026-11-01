@@ -16,8 +16,9 @@ subagent owns an item, say so.
 | 10 | Harness core: fix `goto star`, reliable system identity, `goto system <name>`, audio off, savegame slots | subagent | in flight |
 | 11 | Turbo game speed (`P6014_TURBO`) | subagent | in flight |
 | 12 | P0: every surface pickup calls a NULL handler (campaign generators never set `pickupMinerals/Energy/Life`) | subagent | in flight |
-| 13 | Shofixti patrol never spawns (0% encounter chance in `races.h`), blocks the quest chain | subagent | in flight |
+| 13 | Shofixti patrol never spawns (0% encounter chance in `races.h`), blocks the quest chain | subagent | fixed for campaign (20% hyper, 40% ip, `MAKE_BYTE(1,5)` makeup); build-verified, needs an in-game patrol sighting |
 | 14 | End-of-demo Lurg cutscene not ported; `DiscoveryString` surface reports have no reader | - | next |
+| 15 | In-system Explorer stamp (`graphics.flagship`) redrawn from HD art: 16 headings rotated out of `explorer-big-000.png` into MegaMod's 52x52 set | subagent | done offline (deterministic, only the 16 nav frames change); needs an in-game look |
 
 ## Next
 

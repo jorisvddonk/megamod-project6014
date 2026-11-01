@@ -36,6 +36,7 @@ env UQM_CONFIG_DIR="$CFG" \
 	UQM_SCR_SHOT_DIR="$DIR/shots/" \
 	P6014_AUTONAME=1 \
 	P6014_SKIP_INTRO=1 \
+	P6014_NO_AUDIO="${P6014_NO_AUDIO:-1}" \
 	P6014_VISIT_STARBASE=1 \
 	"$BIN" -n "$CONTENT" --logfile="$DIR/engine.log" "$@" \
 	>/dev/null 2>&1 &
