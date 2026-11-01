@@ -1393,6 +1393,16 @@ HailAlien (void)
   if (CommData.ConversationPhrases == NULL) // could be initialized by conversation manager
 	  CommData.ConversationPhrases = CaptureStringTable (
 	  		LoadStringTable (CommData.ConversationPhrasesRes));
+
+	/* Harness evidence: the content resources this conversation is built from.
+	 * The engine log rotates at 16 KB, so the file list is not reliable for
+	 * every race; this line is (it goes to the unbuffered debug log). */
+	P6014_LOG ("Comm: content frame=%s font=%s cmap=%s phrases=%s music=%s",
+			CommData.AlienFrameRes ? CommData.AlienFrameRes : "-",
+			CommData.AlienFontRes ? CommData.AlienFontRes : "-",
+			CommData.AlienColorMapRes ? CommData.AlienColorMapRes : "-",
+			CommData.ConversationPhrasesRes ? CommData.ConversationPhrasesRes : "-",
+			CommData.AlienSongRes ? CommData.AlienSongRes : "-");
 	P6014_LOG ("Comm: HailAlien phrases=%p music=%p", (void *) CommData.ConversationPhrases,
 			(void *) CommData.AlienSong);
 
