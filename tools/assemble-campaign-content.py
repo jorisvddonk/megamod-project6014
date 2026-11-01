@@ -42,9 +42,12 @@ P6014_HD_EXCLUDE = {
     "graphics.orbview", "graphics.truespacesun", "graphics.truespacesunblue",
     "graphics.truespacesungreen", "graphics.truespacesunorange",
     "graphics.truespacesunred", "graphics.truespacesunwhite",
-    "graphics.truespacesunyellow", "graphics.hyperstars", "graphics.hypersuns",
-    "graphics.hyperholes", "graphics.npcbubble", "graphics.orzspace",
-    "graphics.orzspaceportal", "graphics.segue_orzspaceportal",
+    "graphics.truespacesunyellow",
+    # NOT the hyperspace star/portal sets: the campaign's hyper.c (p6014) indexes
+    # them with its own layout (32 frames per colour/type block). MegaMod's art
+    # has a different layout, so the indices land on missing frames and the main
+    # hyperspace view draws nothing (radar is separate). p6014's art is only
+    # ~3.1x, but it matches the code and is visible.
     "graphics.miscdata", "graphics.stars", "graphics.segue",
 }
 
@@ -1006,7 +1009,16 @@ def main():
         # renders into. Only the Explorer itself stays p6014 art.
         HD_KEEP_EXTRA = {"graphics.flagship", "graphics.flagshipstatus",
                          "graphics.blueprints", "graphics.shipyard",
-                         "ship.flagship.graphics.captain"}
+                         "ship.flagship.graphics.captain",
+                         # hyperspace: p6014's hyper.c indexes these with its
+                         # own frame layout (32 frames per set, colour/type
+                         # offsets). With MegaMod's art the indices land on
+                         # non-existent frames and nothing is drawn - stars and
+                         # portals vanish from the main view (radar still works).
+                         "graphics.hyperstars", "graphics.hypersuns",
+                         "graphics.hyperholes", "graphics.npcbubble",
+                         "graphics.orzspace", "graphics.orzspaceportal",
+                         "graphics.segue_orzspaceportal"}
 
         def hd_has(line):
             key, _, value = line.partition("=")
