@@ -17,6 +17,9 @@
  */
 
 #include "melee.h"
+#ifdef P6014_CAMPAIGN
+#include "../campaign6014/screen.h"
+#endif
 
 #include "options.h"
 #include "buildpick.h"
@@ -2516,6 +2519,9 @@ MeleeOptionSelect (MELEE_STATE *pMS)
 BOOLEAN
 DoMelee (MELEE_STATE *pMS)
 {
+#ifdef P6014_CAMPAIGN
+	P6014_SCREEN (P6014_SCREEN_MELEE);
+#endif
 	DWORD TimeIn = GetTimeCounter ();
 	BOOLEAN force_select = FALSE;
 
