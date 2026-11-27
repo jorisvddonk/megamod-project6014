@@ -19,6 +19,9 @@
  */
 
 #include "luastate.h"
+#ifdef P6014_CAMPAIGN
+#include "campaign6014/compat.h"
+#endif
 #include "luainit.h"
 #include "uqm/globdata.h"
 #include "libs/log.h"

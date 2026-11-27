@@ -106,6 +106,7 @@ UNICODE shared_phrase_buf[2048];
 FONT ComputerFont;
 
 static BOOLEAN TalkingFinished;
+static BOOLEAN EndCommImmediately;
 static CommIntroMode curIntroMode = CIM_DEFAULT;
 static TimeCount fadeTime;
 
@@ -912,6 +913,14 @@ AlienTalkSegue (COUNT wait_track)
 }
 
 
+void
+EndCommConversation (void)
+{
+	P6014_LOG ("QuestVM: EndCommConversation called");
+	TalkingFinished = TRUE;
+	EndCommImmediately = TRUE;
+}
+
 typedef struct summary_state
 {
 	// standard state required by DoInput
@@ -1269,8 +1278,11 @@ DoCommunication (ENCOUNTER_STATE *pES)
 		return TRUE;
 	}
 
-	if (GLOBAL (CurrentActivity) & CHECK_ABORT)
-		;
+	if (EndCommImmediately)
+	{
+		EndCommImmediately = FALSE;
+		P6014_SCREEN (P6014_SCREEN_SOLARSYS);
+	}
 	else if (pES->num_responses == 0)
 	{
 		// The player doesn't get a chance to say anything,
@@ -1281,6 +1293,7 @@ DoCommunication (ENCOUNTER_STATE *pES)
 		replayState.TimeOut = FadeMusic (0, ONE_SECOND * 3) + ONE_SECOND / 60;
 		replayState.InputFunc = DoLastReplay;
 		DoInput (&replayState, FALSE);
+		P6014_LOG ("Comm: DoCommunication last replay done");
 	}
 	else
 	{
@@ -1349,6 +1362,8 @@ DoResponsePhrase (RESPONSE_REF R, RESPONSE_FUNC response_func,
 #endif /* BVT_PROBLEM */
 	}
 	pEntry->response_func = response_func;
+	P6014_LOG ("C response: ref=%d text=%s", (int) R,
+			ConstructStr ? (const char *) ConstructStr : "(phrase)");
 	++pES->num_responses;
 }
 
@@ -1370,6 +1385,7 @@ HailAlien (void)
 	memset (pCurInputState, 0, sizeof (*pCurInputState));
 
 	TalkingFinished = FALSE;
+	EndCommImmediately = FALSE;
 
 	ES.InputFunc = DoCommunication;
 	PlayerFont = LoadFont (PLAYER_FONT);
@@ -1467,7 +1483,8 @@ HailAlien (void)
 
 
 	LastActivity |= CHECK_LOAD; /* prevent spurious input */
-	P6014_LOG ("Comm: HailAlien -> init_encounter_func");
+	P6014_LOG ("Comm: HailAlien -> init_encounter_func ptr=%p",
+			(void *) CommData.init_encounter_func);
 	(*CommData.init_encounter_func) ();
 	P6014_LOG ("Comm: HailAlien <- init_encounter_func");
 	DoInput (&ES, FALSE);
