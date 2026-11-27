@@ -1239,6 +1239,12 @@ AlienTalkSegue (COUNT wait_track)
 }
 
 
+void
+EndCommConversation (void)
+{
+	TalkingFinished = TRUE;
+}
+
 typedef struct summary_state
 {
 	// standard state required by DoInput

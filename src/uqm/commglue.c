@@ -27,10 +27,12 @@
 
 #include "races.h"
 #include "lua/luacomm.h"
+#include "uqm/tzo/uqm-questmark.h"
 #include "libs/log.h"
 
 #include <stdarg.h>
 #include <stdlib.h>
+#include <string.h>
 #include <stddef.h>
 #include <assert.h>
 #include "libs/math/random.h"
@@ -639,9 +641,28 @@ getSegue (void)
 	}
 }
 
+#define QM_OVERRIDE(base, file) \
+	(getenv ("P6014_DISABLE_QUESTMARK") && \
+	 strcmp (getenv ("P6014_DISABLE_QUESTMARK"), "0") != 0 && \
+	 strcmp (getenv ("P6014_DISABLE_QUESTMARK"), "false") != 0) ? (base) : \
+	 replaceWithQuestMarkConversation ((base), (file))
+
 LOCDATA*
 init_race (CONVERSATION comm_id)
 {
+	const char *override;
+
+	override = questmarkConversationBytecode (comm_id);
+	if (override != NULL) {
+		LOCDATA *base;
+#ifdef P6014_CAMPAIGN
+		base = p6014_init_starbase_comm ();
+#else
+		base = init_starbase_comm ();
+#endif
+		return QM_OVERRIDE (base, override);
+	}
+
 #ifdef P6014_CAMPAIGN
 	switch (comm_id)
 	{	// Project 6014 rewrote these conversations; use its modules so the
@@ -661,11 +682,13 @@ init_race (CONVERSATION comm_id)
 		case DRUUGE_CONVERSATION:
 			return p6014_init_druuge_comm ();
 		case HUMAN_CONVERSATION:
-			return p6014_init_human_comm ();
+			return QM_OVERRIDE (p6014_init_human_comm (),
+					"base/comm/human/questmark.json");
 		case ILWRATH_CONVERSATION:
 			return p6014_init_ilwrath_comm ();
 		case LURG_CONVERSATION:
-			return p6014_init_lurg_comm ();
+			return QM_OVERRIDE (p6014_init_lurg_comm (),
+					"base/comm/lurg/questmark.json");
 		case MELNORME_CONVERSATION:
 			return p6014_init_melnorme_comm ();
 		case MYCON_CONVERSATION:
@@ -679,7 +702,8 @@ init_race (CONVERSATION comm_id)
 		case SHOFIXTI_CONVERSATION:
 			return p6014_init_shofixti_comm ();
 		case SHOFIXTICOLONY_CONVERSATION:
-			return p6014_init_shofixticolony_comm ();
+			return QM_OVERRIDE (p6014_init_shofixticolony_comm (),
+					"base/comm/shofixticolony/questmark.json");
 		case SLYLANDRO_CONVERSATION:
 			return p6014_init_slyland_comm ();
 		case SLYLANDRO_HOME_CONVERSATION:
@@ -691,15 +715,18 @@ init_race (CONVERSATION comm_id)
 		case SUPOX_CONVERSATION:
 			return p6014_init_supox_comm ();
 		case SYREENBASE_CONVERSATION:
-			return p6014_init_syreenbase_comm ();
+			return QM_OVERRIDE (p6014_init_syreenbase_comm (),
+					"base/comm/syreenbase/questmark.json");
 		case SYREENHOME_CONVERSATION:
-			return p6014_init_syreenhome_comm ();
+			return QM_OVERRIDE (p6014_init_syreenhome_comm (),
+					"base/comm/syreenhome/questmark.json");
 		case SYREEN_CONVERSATION:
 			return p6014_init_syreen_comm ();
 		case THRADD_CONVERSATION:
 			return p6014_init_thradd_comm ();
-		case TRANSPORT_CONVERSATION:
-			return p6014_init_transport_comm ();
+		case TRANSPORT_CONVERSATION:	// p6014
+			return QM_OVERRIDE (p6014_init_transport_comm (),
+					"base/comm/transport/questmark.json");
 		case UMGAH_CONVERSATION:
 			return p6014_init_umgah_comm ();
 		case URQUAN_CONVERSATION:
@@ -711,7 +738,8 @@ init_race (CONVERSATION comm_id)
 		case YEHAT_CONVERSATION:
 			return p6014_init_yehat_comm ();
 		case YEHATPKUNK_CONVERSATION:
-			return p6014_init_yehatpkunk_comm ();
+			return QM_OVERRIDE (p6014_init_yehatpkunk_comm (),
+					"base/comm/yehatpkunk/questmark.json");
 		case YEHAT_REBEL_CONVERSATION:
 			return p6014_init_rebel_yehat_comm ();
 		case ZOQFOTPIK_CONVERSATION:

@@ -145,6 +145,7 @@ extern void RaceCommunication (void);
 
 #define WAIT_TRACK_ALL  ((COUNT)~0)
 extern void AlienTalkSegue (COUNT wait_track);
+extern void EndCommConversation (void);
 BOOLEAN getLineWithinWidth(TEXT *pText, const char **startNext,
 		SIZE maxWidth, COUNT maxChars);
 
