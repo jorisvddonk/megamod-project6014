@@ -1,0 +1,102 @@
+{
+  "type": "questmarkVMState",
+  "stack": [],
+  "context": {},
+  "programList": [
+    {
+      "type": "push-string-instruction",
+      "value": "start"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "BATTLE_SEGUE"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propSet"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Until next time Earthling."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "BATTLE_SEGUE"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propSet"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "exit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "exit"
+    }
+  ],
+  "labelMap": {
+    "start": 2,
+    "start__options": 18
+  },
+  "programCounter": 0,
+  "exit": false,
+  "pause": false,
+  "children": []
+}
