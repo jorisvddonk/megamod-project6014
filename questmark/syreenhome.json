@@ -1,0 +1,1880 @@
+{
+  "type": "questmarkVMState",
+  "stack": [],
+  "context": {},
+  "programList": [
+    {
+      "type": "push-string-instruction",
+      "value": "start"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_MET"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propGet"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Captain, welcome to Gaia. I am Admarelle Briella\\nresponsible for foreign affairs\\nand first contact for visitors to our beautiful world.\\nIt is our pleasure to finally invite you to our\\nplanet surface. Make yourself comfortable."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_MET"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propSet"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_MET"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propGet"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Again we welcome you to our Gaia, Captain.\\nMake yourself at home."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "BATTLE_SEGUE"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propSet"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Great! Got anything to drink?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "syreen_choice"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "drink"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "hospitality"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "start__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "I don't actually see any seats..."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "syreen_choice"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "seats"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "hospitality"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "start__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Thank you for your hospitality, Briella. It's wonderful to be be here."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "syreen_choice"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "thanks"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "hospitality"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "start__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Thanks, but I'll stand. This won't take long."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "syreen_choice"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "stand"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "hospitality"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "start__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "syreen_choice"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "drink"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Captain. We do not consume ethanol-based fluids on Gaia.\\nWe like to remain fully conscious of and connected to our environment.\\nBesides, we don't usually have any problems relaxing.\\nWhat can I do for you otherwise?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "syreen_choice"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "seats"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "We find the lotus position works, Captain, among others\\nproviding you are as limber as we are.\\nRegardless, What can I do for you?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "syreen_choice"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "thanks"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "The pleasure is ours, Captain. Now, what can I do for you?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "syreen_choice"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "stand"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "As you wish, Captain. What can I do for you?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "We're searching for missing Shofixti Scouts. Is there any assistance you can provide?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ask_search"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "hospitality__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Wow, where do I start...ahem, I mean for a start, where do I get refuelled around here?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ask_refuel"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "hospitality__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "That's all for now, Briella. Until next time."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "exit_conversation"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "hospitality__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "We do know of your quest, Captain, but there is little we can do for you\\nin the way of information. Our Penerator vessels are confined to our\\nsphere of influence for their own safety.\\nSpace is still hostile at this time Captain.\\nBut there are other ways we can assist.\\nStop by our starbase Captain and you can refuel."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ready"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "freeEscortSlots"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "gt"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ready"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "clockGetYearOffset"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_SHIP_YEAR"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propGet"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "-"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "yd"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "yd"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "gt"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ready"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "yd"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "clockGetMonth"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_SHIP_MONTH"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propGet"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "-"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "md"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "md"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "gt"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ready"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "md"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "clockGetDay"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_SHIP_DAY"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propGet"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "-"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "dd"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "dd"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "lt"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "not"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ready"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ready"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Also, we furnish you with one Penetrator vessel. Use it well.\\nTake care of it and you will be rewarded."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_WILL_GIVE_VESSEL"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propSet"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "freeEscortSlots"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "gt"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Also, we would like to present you one of our\\nPenetrator vessels. But it seems you don't have\\nsufficient space for it on your flagship. Pity."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "That's all for now, Briella. Until next time."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "exit_conversation"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ask_search__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "You can refuel at our Starbase."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ready"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "freeEscortSlots"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "gt"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ready"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "clockGetYearOffset"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_SHIP_YEAR"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propGet"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "-"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "yd"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "yd"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "gt"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ready"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "yd"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "clockGetMonth"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_SHIP_MONTH"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propGet"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "-"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "md"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "md"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "gt"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ready"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "md"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "clockGetDay"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_SHIP_DAY"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propGet"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "-"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "dd"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "dd"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "lt"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "not"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ready"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ready"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Also, Captain, we present you with one Penetrator vessel.\\nWe have trust in you that you will use it well and sparingly.\\nTake care of it and you will be rewarded."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_WILL_GIVE_VESSEL"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propSet"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "freeEscortSlots"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "gt"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Also, we would like to present you one of our\\nPenetrator vessels. But it seems you don't have\\nsufficient space for it on your flagship. Pity."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "That's all for now, Briella. Until next time."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "exit_conversation"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ask_refuel__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Take care captain, please come back soon.\\nThere is much more we can do for you here."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_WILL_GIVE_VESSEL"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propGet"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "clockGetMonth"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_SHIP_MONTH"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propSet"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "clockGetDay"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "d"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "d"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 28
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "gt"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "cond"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "cond"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 28
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_SHIP_DAY"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propSet"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "cond"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "d"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_SHIP_DAY"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propSet"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "clockGetYearOffset"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_SHIP_YEAR"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propSet"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 20
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "addEscortShips"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "SYREEN_WILL_GIVE_VESSEL"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propSet"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "BATTLE_SEGUE"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propSet"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "exit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "exit"
+    }
+  ],
+  "labelMap": {
+    "start": 2,
+    "start__options": 32,
+    "hospitality": 90,
+    "hospitality__options": 136,
+    "ask_search": 171,
+    "ask_search__options": 275,
+    "ask_refuel": 288,
+    "ask_refuel__options": 392,
+    "exit_conversation": 405,
+    "exit_conversation__options": 459
+  },
+  "programCounter": 0,
+  "exit": false,
+  "pause": false,
+  "children": []
+}

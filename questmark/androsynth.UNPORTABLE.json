@@ -1,0 +1,62 @@
+{
+  "type": "questmarkVMState",
+  "stack": [],
+  "context": {},
+  "programList": [
+    {
+      "type": "push-string-instruction",
+      "value": "The p6014 androsynth conversation (",
+      "comment": "The p6014 androsynth conversation ("
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "src/uqm/campaign6014/comm/androsynth/androsynthc.c"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": ")\nreferences the phrase table ",
+      "comment": ")\nreferences the phrase table "
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "comm.androsyn.dialogue"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": ", but no androsynth dialogue text\nis present in the available p6014/MegaMod content packages. Without the original\nphrase text there is no source to verify a QuestMark conversion against, so it is\nleft as the original C conversation.\n\n",
+      "comment": ", but no androsynth dialogue text\nis present in the available p6014/MegaMod content packages. Without the original\nphrase text there is no source to verify a QuestMark conversion against, so it is\nleft as the original C conversation."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "exit"
+    }
+  ],
+  "labelMap": {
+    "Androsynth conversation: not ported to QuestMark": 0,
+    "Androsynth conversation: not ported to QuestMark__options": 8
+  },
+  "programCounter": 0,
+  "exit": false,
+  "pause": false,
+  "children": []
+}

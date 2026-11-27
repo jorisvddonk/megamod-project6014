@@ -1,0 +1,3267 @@
+{
+  "type": "questmarkVMState",
+  "stack": [],
+  "context": {},
+  "programList": [
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "shofixti_hist"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "start"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"SHOFIXTI_COLONY_MET\" propGet 0 eq jgz { \"blackscreen_intro\" goto }\n\"SHOFIXTI_COLONY_MET\" propGet 0 eq jz { \"returning_intro\" goto }\n\n",
+      "comment": "\"SHOFIXTI_COLONY_MET\" propGet 0 eq jgz { \"blackscreen_intro\" goto }\n\"SHOFIXTI_COLONY_MET\" propGet 0 eq jz { \"returning_intro\" goto }"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"$... . .#. .../<CH_...$\" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"$... . .#. .../<CH_...$\" npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Eh... hello?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "blackscreen1"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "blackscreen_intro__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Ohh... look at the time! I really must be going."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "exit_conversation"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "blackscreen_intro__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"$",
+      "comment": "\"p6014-voice.ogg\" \"$"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "*Message from communication application: Incoming signal highly degraded.*",
+      "comment": "Message from communication application: Incoming signal highly degraded."
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$\\n$",
+      "comment": "$\\n$"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "*Proceed with error tolerant reconstruction protocol?*",
+      "comment": "Proceed with error tolerant reconstruction protocol?"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$\" npcPhrase\n\n",
+      "comment": "$\" npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Yes, yes, go ahead."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "blackscreen2"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "blackscreen1__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Reason for the degradation?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "blackscreen_degraded"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "blackscreen1__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Ohh... look at the time! I really must be going."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "exit_conversation"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "blackscreen1__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"$",
+      "comment": "\"p6014-voice.ogg\" \"$"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "*Query submitted to analytical application, please wait.*",
+      "comment": "Query submitted to analytical application, please wait."
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$\\n$",
+      "comment": "$\\n$"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "*Query returned _0.001 ms runtime_ with following result.*",
+      "comment": "Query returned _0.001 ms runtime_ with following result."
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$\\n$",
+      "comment": "$\\n$"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "*Severe weather event has dropped most communication grid.*",
+      "comment": "Severe weather event has dropped most communication grid."
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$\\n$",
+      "comment": "$\\n$"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "*All signals are routed through a single class-3 communication satellite.*",
+      "comment": "All signals are routed through a single class-3 communication satellite."
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$\" npcPhrase\n\n",
+      "comment": "$\" npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Very well, proceed."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "blackscreen2"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "blackscreen_degraded__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Ohh... look at the time! I really must be going."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "exit_conversation"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "blackscreen_degraded__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"... airlock... , ... casualties ... . ... out.\" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"... airlock... , ... casualties ... . ... out.\" npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Sounds nasty down there."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "blackscreen3"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "blackscreen2__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "What is going on?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "blackscreen3"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "blackscreen2__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Ohh... look at the time! I really must be going."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "exit_conversation"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "blackscreen2__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"$",
+      "comment": "\"p6014-voice.ogg\" \"$"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "*Message from communication application: sufficient bandwidth now available...*",
+      "comment": "Message from communication application: sufficient bandwidth now available..."
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$ \\n$",
+      "comment": "$ \\n$"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "*...for standard communication, please stand by.*",
+      "comment": "...for standard communication, please stand by."
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$\" npcPhrase\n\n",
+      "comment": "$\" npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"proper_intro\" goto\n\n",
+      "comment": "\"proper_intro\" goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"SHOFIXTI_COLONY_MET\" propGet 0 eq jgz { \"SHOFIXTI_COLONY_MET\" 1 propSet \"p6014-voice.ogg\" \"Greetings, Captain.\" npcPhrase }\n\n",
+      "comment": "\"SHOFIXTI_COLONY_MET\" propGet 0 eq jgz { \"SHOFIXTI_COLONY_MET\" 1 propSet \"p6014-voice.ogg\" \"Greetings, Captain.\" npcPhrase }"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Hey, you are a female."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "proper_intro_woman"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "proper_intro__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Hey baby. You're kind of cute for a space dog."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "proper_intro_creep"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "proper_intro__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Well met, Madam. With whom do I have the pleasure?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "hiroku_intro"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "proper_intro__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Ohh... look at the time! I really must be going."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "exit_conversation"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "proper_intro__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"Astute observation, Captain. I would suggest that you withhold yourself from\\nsharing similar truisms in future dealings with members of alien races. \\nMy understanding is that the reproductive capacities of oneself\\nare generally considered a delicate subject.\" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"Astute observation, Captain. I would suggest that you withhold yourself from\\nsharing similar truisms in future dealings with members of alien races. \\nMy understanding is that the reproductive capacities of oneself\\nare generally considered a delicate subject.\" npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Well, that's nice. Now can you please be a dear and connect me to whomever is in charge?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "hiroku_intro"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "proper_intro_woman__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Sorry! You Shofixti can't take a joke!"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "just_joking_reply"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "proper_intro_woman__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "I don't know what got into me. I apologize."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "sorry_disrespectful_reply"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "proper_intro_woman__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Ohh... look at the time! I really must be going."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "exit_conversation"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "proper_intro_woman__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"Captain, with a due respect\\nBy your standards, I may be young, and I may be small\\nbut if you try to harass me again,\\nI shall kick your butt so hard it will make a Glory Device look like a firecracker.\" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"Captain, with a due respect\\nBy your standards, I may be young, and I may be small\\nbut if you try to harass me again,\\nI shall kick your butt so hard it will make a Glory Device look like a firecracker.\" npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Sorry! You Shofixti can't take a joke!"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "just_joking_reply"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "proper_intro_creep__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "I don't know what got into me. I apologize."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "sorry_disrespectful_reply"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "proper_intro_creep__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Ohh... look at the time! I really must be going."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "exit_conversation"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "proper_intro_creep__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"SHOFIXTI_COLONY_INTRODUCED\" 1 propSet\n\"p6014-voice.ogg\" \"Or perhaps your jokes need to be better.\\nJust in case you wanted to know...\\nI am Administrator Hiroku. I am in charge of this colony.\" npcPhrase\n\n",
+      "comment": "\"SHOFIXTI_COLONY_INTRODUCED\" 1 propSet\n\"p6014-voice.ogg\" \"Or perhaps your jokes need to be better.\\nJust in case you wanted to know...\\nI am Administrator Hiroku. I am in charge of this colony.\" npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"main_loop\" goto\n\n",
+      "comment": "\"main_loop\" goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"Well since you did... save our civilization from extinction\\nApology accepted. Allow me to introduce myself.\" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"Well since you did... save our civilization from extinction\\nApology accepted. Allow me to introduce myself.\" npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"hiroku_intro\" goto\n\n",
+      "comment": "\"hiroku_intro\" goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"SHOFIXTI_COLONY_INTRODUCED\" 1 propSet\n\"p6014-voice.ogg\" \"Captain, I am Administrator Hiroku. I am in charge of this colony.\\nI am sure you have many questions. I have a few moments in my schedule\\nto bring you up to date on pertinent matters.\" npcPhrase\n\n",
+      "comment": "\"SHOFIXTI_COLONY_INTRODUCED\" 1 propSet\n\"p6014-voice.ogg\" \"Captain, I am Administrator Hiroku. I am in charge of this colony.\\nI am sure you have many questions. I have a few moments in my schedule\\nto bring you up to date on pertinent matters.\" npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"main_loop\" goto\n\n",
+      "comment": "\"main_loop\" goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"Welcome back, Captain.\" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"Welcome back, Captain.\" npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"SHOFIXTI_COLONY_INTRODUCED\" propGet 0 eq jgz { \"proper_intro\" goto }\n\"SHOFIXTI_COLONY_INTRODUCED\" propGet 0 eq jz { \"main_loop\" goto }\n\n",
+      "comment": "\"SHOFIXTI_COLONY_INTRODUCED\" propGet 0 eq jgz { \"proper_intro\" goto }\n\"SHOFIXTI_COLONY_INTRODUCED\" propGet 0 eq jz { \"main_loop\" goto }"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"SHOFIXTI_COLONY_INTRODUCED\" 0 eq jgz { \"SHOFIXTI_COLONY_INTRODUCED\" 1 propSet }\n\n",
+      "comment": "\"SHOFIXTI_COLONY_INTRODUCED\" 0 eq jgz { \"SHOFIXTI_COLONY_INTRODUCED\" 1 propSet }"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "__once__0"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "hasContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "What is going on down there? Do you require assistance?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "__once__0"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "news"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "main_loop__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "shofixti_culture_disabled"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propGet"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "I am deeply fascinated by your culture. Can you shed light on some specifics?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_intro"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "main_loop__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "__once__1"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "hasContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Is there any information you can give me about the lost patrol's distress call."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "__once__1"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "distress"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "main_loop__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Ohh... look at the time! I really must be going."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "exit_conversation"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "main_loop__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"SHOFIXTICOL_CURRENT_NEWS_STACK\" propGet 0 eq jgz { \"SHOFIXTICOL_CURRENT_NEWS_STACK\" 1 propSet \"p6014-voice.ogg\" \"As you must be aware, we are experiencing a severe weather event. \\nSeveral of the new habitats were destroyed\\nour ongoing search and rescue effort approximate 20 casualties and 100 injured.\\nI kindly acknowledge your help offer but there is nothing more that can be done now.\" npcPhrase }\n\"SHOFIXTICOL_CURRENT_NEWS_STACK\" propGet 0 eq jz { \"p6014-voice.ogg\" \"We have managed to clear up most of the debris left by the storm\\nand repairs are underway, as you can see.\\nI thank you for your concern, but we will cope by ourselves.\" npcPhrase }\n\n",
+      "comment": "\"SHOFIXTICOL_CURRENT_NEWS_STACK\" propGet 0 eq jgz { \"SHOFIXTICOL_CURRENT_NEWS_STACK\" 1 propSet \"p6014-voice.ogg\" \"As you must be aware, we are experiencing a severe weather event. \\nSeveral of the new habitats were destroyed\\nour ongoing search and rescue effort approximate 20 casualties and 100 injured.\\nI kindly acknowledge your help offer but there is nothing more that can be done now.\" npcPhrase }\n\"SHOFIXTICOL_CURRENT_NEWS_STACK\" propGet 0 eq jz { \"p6014-voice.ogg\" \"We have managed to clear up most of the debris left by the storm\\nand repairs are underway, as you can see.\\nI thank you for your concern, but we will cope by ourselves.\" npcPhrase }"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"main_loop\" goto\n\n",
+      "comment": "\"main_loop\" goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"The long-range survey patrols are the best hope for us to survive as a species\\nand their existence is solely due to the non-fanatic faction of our government.\\nAlas, since I have been tasked with leading this colony\\nI have no further information about their success. \\nI suggest contacting our scout fleet in the nearby area. \\nYou can find them easily enough in the nearby systems.\" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"The long-range survey patrols are the best hope for us to survive as a species\\nand their existence is solely due to the non-fanatic faction of our government.\\nAlas, since I have been tasked with leading this colony\\nI have no further information about their success. \\nI suggest contacting our scout fleet in the nearby area. \\nYou can find them easily enough in the nearby systems.\" npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"main_loop\" goto\n\n",
+      "comment": "\"main_loop\" goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "1 \"shofixti_hist\" setContext\n\"p6014-voice.ogg\" \"I would be glad to, Captain. What do you want to know?\" npcPhrase\n\n",
+      "comment": "1 \"shofixti_hist\" setContext\n\"p6014-voice.ogg\" \"I would be glad to, Captain. What do you want to know?\" npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"culture_menu\" goto\n\n",
+      "comment": "\"culture_menu\" goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "__once__2"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "hasContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "To be honest, I am a bit surprised to see a female in such a critical position in Shofixti society."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "__once__2"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_surprised"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_menu__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "__once__3"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "hasContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "So, I've heard the Shofixti society is pretty... gender-inequal, right?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "__once__3"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_menu__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "shofixti_hist"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "How have you managed to organize here on such a short timescale? And how were you selected for this post?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_hist1"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_menu__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "shofixti_hist"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 2
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "shofixti_hist2_disabled"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propGet"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "and"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Sounds like you got things covered, your race in such capable hands will strengthen the Alliance."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_hist2"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_menu__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "shofixti_hist"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 2
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "shofixti_hist2_disabled"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propGet"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "and"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "2.3%? Guess Shofixti resurrection is one task I can wipe of my todo list."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_hist2"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_menu__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "shofixti_hist"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 3
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Why did you settle here? I saw plenty of habitable planets during the war, even, hmm... depopulated some of them."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_hist3"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_menu__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "shofixti_hist"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Third grandmother? Are you talking about the maidens I have rescued from Zex's vaults?"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_hist4"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_menu__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "That's enough on your culture for now, thanks."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "leave_culture"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_menu__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Ohh... look at the time! I really must be going."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "exit_conversation"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_menu__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"It saddens me but your surprise is an appropriate response. You see, Shofixti culture\\nhas never had the chance for female suffrage to occur before it was tossed into the war.\\nAs you are very well aware, we have returned from the brink of extinction. We cannot afford\\nto keep half the workforce tending to homekeeping and similar such trivialities.\\nWe must utilize each person's potential  to survive. We need scientists, engineers, technicians\\nso everyone receives the best education possible tailored to his or hers capabilities.\" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"It saddens me but your surprise is an appropriate response. You see, Shofixti culture\\nhas never had the chance for female suffrage to occur before it was tossed into the war.\\nAs you are very well aware, we have returned from the brink of extinction. We cannot afford\\nto keep half the workforce tending to homekeeping and similar such trivialities.\\nWe must utilize each person's potential  to survive. We need scientists, engineers, technicians\\nso everyone receives the best education possible tailored to his or hers capabilities.\" npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"culture_menu\" goto\n\n",
+      "comment": "\"culture_menu\" goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"Well, now that you mention it\\nthe Shofixti males still prefer flying around looking for fights\\nand when they find one\\nthey just end up just blowing themselves up.\\nOne could wonder if that is the best way settle a fight.\\nMeanwhile the women stay home, and run everything.\\nEducation, manufacturing, food, all done by females.\\nShofixti men are loving, noble creatures, fearsome fighters\\nbut they are also stupid. \" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"Well, now that you mention it\\nthe Shofixti males still prefer flying around looking for fights\\nand when they find one\\nthey just end up just blowing themselves up.\\nOne could wonder if that is the best way settle a fight.\\nMeanwhile the women stay home, and run everything.\\nEducation, manufacturing, food, all done by females.\\nShofixti men are loving, noble creatures, fearsome fighters\\nbut they are also stupid. \" npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "I didn't think about it that way. I understand your burden."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender_sad"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Humans are different. You should follow our example."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender_diff"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "That's enough on your culture for now, thanks."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "leave_culture"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Ohh... look at the time! I really must be going."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "exit_conversation"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"You do? A truly enlightened male! I'm sure your mate is with you now.\" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"You do? A truly enlightened male! I'm sure your mate is with you now.\" npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Actually.... she's back home on Unzervault. Taking care of our things there."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender_gf"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender_sad__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "That's enough on your culture for now, thanks."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "leave_culture"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender_sad__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Ohh... look at the time! I really must be going."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "exit_conversation"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender_sad__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"Oh, really? Tell me, where is your mate?\" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"Oh, really? Tell me, where is your mate?\" npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Actually.... she's back home on Unzervault. Taking care of our things there."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender_gf"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender_diff__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "That's enough on your culture for now, thanks."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "leave_culture"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender_diff__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Ohh... look at the time! I really must be going."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "exit_conversation"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender_diff__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"...I see.\" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"...I see.\" npcPhrase"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "That's enough on your culture for now, thanks."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "leave_culture"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender_gf__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Ohh... look at the time! I really must be going."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "exit_conversation"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "culture_gender_gf__options"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"As for organization\\nwe are constantly reducing our reliance on Alliance aid, and per the severe circumstances\\nwe are within potential success ranges in all simulations.\\nCaptain, I beg you to forgive my lack of humility, but I am one of a selected few Shofixti\\nthat were brought up on Chmmr prime. The Chmmr found 157 pivotal roles that, if efficiently\\nmaintained, may increase the chances of our reaching goal of sufficient population variance\\nup to 2.3%. One of these roles, obviously, is the colony administrator.\\nI am educated in disaster scenario management, resource planning, sociology, and political science.\\nIn your earthling terminology, I acquired 4 PhDs within the last 4 years.\" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"As for organization\\nwe are constantly reducing our reliance on Alliance aid, and per the severe circumstances\\nwe are within potential success ranges in all simulations.\\nCaptain, I beg you to forgive my lack of humility, but I am one of a selected few Shofixti\\nthat were brought up on Chmmr prime. The Chmmr found 157 pivotal roles that, if efficiently\\nmaintained, may increase the chances of our reaching goal of sufficient population variance\\nup to 2.3%. One of these roles, obviously, is the colony administrator.\\nI am educated in disaster scenario management, resource planning, sociology, and political science.\\nIn your earthling terminology, I acquired 4 PhDs within the last 4 years.\" npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"shofixti_hist\" getContext 1 + \"shofixti_hist\" setContext\n\n",
+      "comment": "\"shofixti_hist\" getContext 1 + \"shofixti_hist\" setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"culture_menu\" goto\n\n",
+      "comment": "\"culture_menu\" goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"Captain, regardless of your opinion of my situation, we are fighting for our lives daily.\\nBeta Gorno I is hardly suitable for Shofixtikind to rekindle its flame.\" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"Captain, regardless of your opinion of my situation, we are fighting for our lives daily.\\nBeta Gorno I is hardly suitable for Shofixtikind to rekindle its flame.\" npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"shofixti_hist2_disabled\" 1 propSet\n\"shofixti_hist\" getContext 1 + \"shofixti_hist\" setContext\n\n",
+      "comment": "\"shofixti_hist2_disabled\" 1 propSet\n\"shofixti_hist\" getContext 1 + \"shofixti_hist\" setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"culture_menu\" goto\n\n",
+      "comment": "\"culture_menu\" goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"Captain, in order for you to understand this ridiculous choice, you must understand that\\nthe current Shofixti population has become very religious.\\nWe were quite a superstitious race before the war, but now it affects decision making.\\nWe can thank this lapse of judgement mainly to the dominance\\nof Kishi-Bojin, my mother, third grandmother.\" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"Captain, in order for you to understand this ridiculous choice, you must understand that\\nthe current Shofixti population has become very religious.\\nWe were quite a superstitious race before the war, but now it affects decision making.\\nWe can thank this lapse of judgement mainly to the dominance\\nof Kishi-Bojin, my mother, third grandmother.\" npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"shofixti_hist\" getContext 1 + \"shofixti_hist\" setContext\n\n",
+      "comment": "\"shofixti_hist\" getContext 1 + \"shofixti_hist\" setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"culture_menu\" goto\n\n",
+      "comment": "\"culture_menu\" goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"In spite all evidence, it seems you have not yet figured out Shofixti physiology.\\nHow old am I, Captain? Or rather how old can I possibly be? \\nI'll answer that for you. I am seven years old.\\nCaptain, we are already raising our third generation. \\nUnder different circumstances we could replenish our\\npopulation with 10 years, probably returning to our\\nsenseless feuds and local wars to keep our population in check.\\nWith the number of Kishi-Bojin's supporters in a sharp rise\\nwe might see one of those wars pretty soon.\" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"In spite all evidence, it seems you have not yet figured out Shofixti physiology.\\nHow old am I, Captain? Or rather how old can I possibly be? \\nI'll answer that for you. I am seven years old.\\nCaptain, we are already raising our third generation. \\nUnder different circumstances we could replenish our\\npopulation with 10 years, probably returning to our\\nsenseless feuds and local wars to keep our population in check.\\nWith the number of Kishi-Bojin's supporters in a sharp rise\\nwe might see one of those wars pretty soon.\" npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"shofixti_hist\" getContext 1 + \"shofixti_hist\" setContext\n\n",
+      "comment": "\"shofixti_hist\" getContext 1 + \"shofixti_hist\" setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"culture_menu\" goto\n\n",
+      "comment": "\"culture_menu\" goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"p6014-voice.ogg\" \"Very well.\" npcPhrase\n\n",
+      "comment": "\"p6014-voice.ogg\" \"Very well.\" npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"shofixti_culture_disabled\" 1 propSet\n\n",
+      "comment": "\"shofixti_culture_disabled\" 1 propSet"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"main_loop\" goto\n\n",
+      "comment": "\"main_loop\" goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"SHOFIXTI_COLONY_MET\" propGet 1 gt jgz { \"p6014-voice.ogg\" \"Goodbye, Captain.\" npcPhrase }\n\"SHOFIXTI_COLONY_MET\" propGet 1 gt jz { \"p6014-voice.ogg\" \"$... ...$\" npcPhrase }\n\n",
+      "comment": "\"SHOFIXTI_COLONY_MET\" propGet 1 gt jgz { \"p6014-voice.ogg\" \"Goodbye, Captain.\" npcPhrase }\n\"SHOFIXTI_COLONY_MET\" propGet 1 gt jz { \"p6014-voice.ogg\" \"$... ...$\" npcPhrase }"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\"BATTLE_SEGUE\" 0 propSet\n\n",
+      "comment": "\"BATTLE_SEGUE\" 0 propSet"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "exit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "exit"
+    }
+  ],
+  "labelMap": {
+    "start": 5,
+    "start__options": 7,
+    "blackscreen_intro": 9,
+    "blackscreen_intro__options": 11,
+    "blackscreen1": 35,
+    "blackscreen1__options": 45,
+    "blackscreen_degraded": 80,
+    "blackscreen_degraded__options": 98,
+    "blackscreen2": 122,
+    "blackscreen2__options": 124,
+    "blackscreen3": 159,
+    "blackscreen3__options": 171,
+    "proper_intro": 173,
+    "proper_intro__options": 175,
+    "proper_intro_woman": 221,
+    "proper_intro_woman__options": 223,
+    "proper_intro_creep": 269,
+    "proper_intro_creep__options": 271,
+    "just_joking_reply": 306,
+    "just_joking_reply__options": 310,
+    "sorry_disrespectful_reply": 312,
+    "sorry_disrespectful_reply__options": 316,
+    "hiroku_intro": 318,
+    "hiroku_intro__options": 322,
+    "returning_intro": 324,
+    "returning_intro__options": 328,
+    "main_loop": 330,
+    "main_loop__options": 332,
+    "news": 401,
+    "news__options": 405,
+    "distress": 407,
+    "distress__options": 411,
+    "culture_intro": 413,
+    "culture_intro__options": 417,
+    "culture_menu": 419,
+    "culture_menu__options": 419,
+    "culture_surprised": 581,
+    "culture_surprised__options": 585,
+    "culture_gender": 587,
+    "culture_gender__options": 589,
+    "culture_gender_sad": 635,
+    "culture_gender_sad__options": 637,
+    "culture_gender_diff": 672,
+    "culture_gender_diff__options": 674,
+    "culture_gender_gf": 709,
+    "culture_gender_gf__options": 711,
+    "culture_hist1": 735,
+    "culture_hist1__options": 741,
+    "culture_hist2": 743,
+    "culture_hist2__options": 749,
+    "culture_hist3": 751,
+    "culture_hist3__options": 757,
+    "culture_hist4": 759,
+    "culture_hist4__options": 765,
+    "leave_culture": 767,
+    "leave_culture__options": 773,
+    "exit_conversation": 775,
+    "exit_conversation__options": 780
+  },
+  "programCounter": 0,
+  "exit": false,
+  "pause": false,
+  "children": []
+}

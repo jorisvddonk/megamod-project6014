@@ -1,0 +1,144 @@
+{
+  "type": "questmarkVMState",
+  "stack": [],
+  "context": {},
+  "programList": [
+    {
+      "type": "push-string-instruction",
+      "value": "start"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "BATTLE_SEGUE"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propSet"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Y_HELLO.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Braaaaarrrrrkkkk! Human captain friend, it is\\nmy pleasure as station Commander to welcome\\nye to our first joint Pkunk and Yehat colony !"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "P_HELLO.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "But !? My dear brother, I think you're still dizzy\\nfrom this morning's chanting session.\\nWe had agreed on this, it is I who gets to play\\nstation Commander for today !"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Y_BYEBYE.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Arrrrrk... As ye can see for yerself, captain, we're\\nstill struggling with the concept of shared leadership.\\nPlease come back later...\\nYou can consult our Pkunk Queen on Gamma Serpentis I in the meanwhile."
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "BATTLE_SEGUE"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "propSet"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "exit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "exit"
+    }
+  ],
+  "labelMap": {
+    "start": 2,
+    "start__options": 28
+  },
+  "programCounter": 0,
+  "exit": false,
+  "pause": false,
+  "children": []
+}
