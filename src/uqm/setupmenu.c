@@ -444,6 +444,7 @@ static WIDGET *editmenukeys_widgets[] = {
 	(WIDGET *)(&menucontrols[MENUCONTROL_DEBUG2    ]),
 	(WIDGET *)(&menucontrols[MENUCONTROL_DEBUG3    ]),
 	(WIDGET *)(&menucontrols[MENUCONTROL_DEBUG4    ]),
+	(WIDGET *)(&menucontrols[MENUCONTROL_DEBUGTOOLS]),
 	(WIDGET *)(&menucontrols[MENUCONTROL_MOUSELEFT    ]),
 	(WIDGET *)(&menucontrols[MENUCONTROL_MOUSERIGHT    ]),
 	(WIDGET *)(&menucontrols[MENUCONTROL_MOUSEMIDDLE    ]),
@@ -2714,12 +2715,21 @@ init_widgets (void)
 		exit (EXIT_FAILURE);
 	}
 
-	if (SplitString (GetStringAddress (SetAbsStringTableIndex (
-		SetupTab, index++)), '\n', MAX_BUFF, buffer, bank)
-		!= MENUCONTROL_COUNT)
 	{
-		log_add (log_Fatal, "PANIC: Incorrect number of Menu Control Entries");
-		exit (EXIT_FAILURE);
+		int menuControlCount = SplitString (
+				GetStringAddress (SetAbsStringTableIndex (
+						SetupTab, index++)),
+				'\n', MAX_BUFF, buffer, bank);
+		/* Content created before debugtools was added has one fewer label;
+		 * keep those installs working and append the label here. */
+		if (menuControlCount == MENUCONTROL_COUNT - 1)
+			buffer[menuControlCount++] = "Debug Tools";
+		if (menuControlCount != MENUCONTROL_COUNT)
+		{
+			log_add (log_Fatal,
+					"PANIC: Incorrect number of Menu Control Entries");
+			exit (EXIT_FAILURE);
+		}
 	}
 
 	for (i = 0; i < MENUCONTROL_COUNT; i++)

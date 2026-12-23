@@ -503,6 +503,8 @@ are optional presentation metadata and intentionally not required for play.
 opens the terminal-style debug tools overlay from any `DoInput` screen. It
 captures/restores the current frame, pauses the screen's input loop, and lists
 registered tools (future tools register via `DebugTools_RegisterTool()`).
+It is also listed as "Debug Tools" at the bottom of Setup → Controls Setup →
+Edit Menu Controls (older content without that label gets it appended in code).
 
 Checks:
 - `key F12`: overlay draws over the current screen in SD, 2x and 4x (grid,
