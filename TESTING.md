@@ -459,17 +459,27 @@ Check that a compiled pack plays in the game (do not commit sample content):
    lines must name the pack's choices, and a screenshot must show a page and
    its menu; selecting a choice must run the continuation and reach the next
    node;
-4. signal checks: a text flag copied from another flag must have its
+4. signal and state checks: a text flag copied from another flag must have its
    placeholders filled **once** (`_convpackFillText`); a date comparison must
-   take the right branch (`_convpackCompare`); an action with world effects
-   must apply them (`_convpackAction`, e.g. `GIVE_RU` raises `RU` before the
-   next line); quitting the comm must not crash in `destroyTzoVM()`.
+   take the right branch (`_convpackCompare`); actions must arrive as per-action
+   Tzo signals (`_<do>`, e.g. `_GIVE_RU`, `_HANG_UP`) with their parameters on
+   the stack in the world's declared parameter order; and context flags must
+   come from engine state and go back to it.  `RU` in a pack line must show the
+   engine's current `ResUnits` (not the world start value), an action effect
+   such as `GIVE_RU` must raise it, and a second conversation in the same run
+   must still see the raised value; the SIS/live field and the engine named
+   state prop must agree.  `PLACE`/`MAP`/`ERA` must be derived engine-side and
+   written to both the engine state and the VM context.  Quitting the comm must
+   not crash in `destroyTzoVM()`.
 
-Known convpack gaps (see the conflict list in the session/handover): context
-flags and memory are encounter-local (not saved/restored yet; the current
-engine-side game commands still need a host action mapping, and voice/portrait/
-music signals are no-ops). `_convpackPage`/`_convpackChoice`/`_convpackText`
-are optional presentation metadata and intentionally not required for play.
+Engine integration is via Tzo foreign functions and underscore signals only;
+there is no serialized Tzo context blob in the save game.  Convpack flags and
+memory mirror into the engine's named-state table (and live SIS/engine fields
+via the special sync bindings); only names present in `gameStateBitMap` are
+persisted by the existing save system.  Known convpack gaps: voice/portrait/
+music signals (`_npcPhrase`, `_npcPhraseTs`, `_showPortrait`, `_playMod`) are
+still no-ops, and `_convpackPage`/`_convpackChoice`/`_convpackText` are
+optional presentation metadata and intentionally not required for play.
 
 ## 4. Screen matrix (agent)
 

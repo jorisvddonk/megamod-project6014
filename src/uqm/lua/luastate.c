@@ -368,6 +368,134 @@ luaUqm_uninitGameStateBitMap (void)
 	gameStateBitMap = NULL;
 }
 
+int
+getGameStateValueKind (const char *name)
+{
+	int type;
+	int kind;
+
+	if (luaUqm_globalState == NULL)
+		return 0;
+	lua_pushstring (luaUqm_globalState, name);
+	luaUqm_getProp (luaUqm_globalState, -1);
+	type = lua_type (luaUqm_globalState, -1);
+	switch (type) {
+		case LUA_TNUMBER:
+		case LUA_TBOOLEAN:
+			kind = 1;
+			break;
+		case LUA_TSTRING:
+			kind = 2;
+			break;
+		default:
+			kind = 0;
+			break;
+	}
+	lua_pop (luaUqm_globalState, 2);
+	return kind;
+}
+
+BOOLEAN
+getGameStateNumberValue (const char *name, double *out)
+{
+	int type;
+	BOOLEAN found = FALSE;
+
+	if (luaUqm_globalState == NULL)
+		return FALSE;
+	lua_pushstring (luaUqm_globalState, name);
+	luaUqm_getProp (luaUqm_globalState, -1);
+	type = lua_type (luaUqm_globalState, -1);
+	if (type == LUA_TNUMBER) {
+		if (out != NULL)
+			*out = (double) lua_tonumber (luaUqm_globalState, -1);
+		found = TRUE;
+	} else if (type == LUA_TBOOLEAN) {
+		if (out != NULL)
+			*out = lua_toboolean (luaUqm_globalState, -1) ? 1.0 : 0.0;
+		found = TRUE;
+	}
+	lua_pop (luaUqm_globalState, 2);
+	return found;
+}
+
+BOOLEAN
+getGameStateStringValue (const char *name, char *buf, size_t size)
+{
+	int type;
+	BOOLEAN found = FALSE;
+
+	if (luaUqm_globalState == NULL)
+		return FALSE;
+	lua_pushstring (luaUqm_globalState, name);
+	luaUqm_getProp (luaUqm_globalState, -1);
+	type = lua_type (luaUqm_globalState, -1);
+	if (type == LUA_TSTRING) {
+		const char *str = lua_tostring (luaUqm_globalState, -1);
+		if (buf != NULL && size > 0) {
+			if (str == NULL)
+				str = "";
+			snprintf (buf, size, "%s", str);
+		}
+		found = TRUE;
+	}
+	lua_pop (luaUqm_globalState, 2);
+	return found;
+}
+
+void
+setGameStateNumberValue (const char *name, double val)
+{
+	if (luaUqm_globalState == NULL)
+		return;
+	lua_pushstring (luaUqm_globalState, name);
+	lua_pushnumber (luaUqm_globalState, val);
+	luaUqm_setProp (luaUqm_globalState, -2, -1);
+	lua_pop (luaUqm_globalState, 2);
+}
+
+void
+setGameStateStringValue (const char *name, const char *val)
+{
+	if (luaUqm_globalState == NULL)
+		return;
+	lua_pushstring (luaUqm_globalState, name);
+	lua_pushstring (luaUqm_globalState, val != NULL ? val : "");
+	luaUqm_setProp (luaUqm_globalState, -2, -1);
+	lua_pop (luaUqm_globalState, 2);
+}
+
+void
+forEachGameStateProp (GameStatePropVisitor visitor, void *user)
+{
+	if (luaUqm_globalState == NULL || visitor == NULL)
+		return;
+	lua_getfield (luaUqm_globalState, LUA_REGISTRYINDEX,
+			statePropRegistryKey);
+	lua_pushnil (luaUqm_globalState);
+	while (lua_next (luaUqm_globalState, -2) != 0) {
+		/* key at -2, value at -1 */
+		const char *key = lua_tostring (luaUqm_globalState, -2);
+		int type = lua_type (luaUqm_globalState, -1);
+		if (key != NULL) {
+			if (type == LUA_TNUMBER) {
+				visitor (key, 1,
+						(double) lua_tonumber (luaUqm_globalState, -1),
+						NULL, user);
+			} else if (type == LUA_TBOOLEAN) {
+				visitor (key, 1,
+						lua_toboolean (luaUqm_globalState, -1) ? 1.0 : 0.0,
+						NULL, user);
+			} else if (type == LUA_TSTRING) {
+				visitor (key, 2, 0.0,
+						lua_tostring (luaUqm_globalState, -1), user);
+			}
+		}
+		lua_pop (luaUqm_globalState, 1);
+	}
+	lua_pop (luaUqm_globalState, 1); /* registry table */
+}
+
 /////////////////////////////////////////////////////////////////////////////
 // Game events
 /////////////////////////////////////////////////////////////////////////////

@@ -18,8 +18,10 @@
 #include "uqm/build.h"
 #include "uqm/gameev.h"
 #include "uqm/gamestr.h"
+#include "uqm/save.h"
 #include "uqm/lua/luastate.h"
 #include "libs/math/random.h"
+#include "libs/unicode.h"
 
 extern COUNT RoboTrack[NUM_ROBO_TRACKS];
 #ifdef P6014_CAMPAIGN
@@ -37,6 +39,7 @@ static TzoVM *vm = NULL;
 static struct json_value_s *quest_root = NULL;
 static struct json_object_s *quest_convpack = NULL;
 static char quest_pack_prefix[256] = "";
+static int quest_ending_segue_override = -1;
 
 static const char *questmarkOverrides[NUM_CONVERSATIONS];
 
@@ -55,6 +58,7 @@ uninit_questmark (void)
     }
     quest_convpack = NULL;
     quest_pack_prefix[0] = '\0';
+    quest_ending_segue_override = -1;
     return 0;
 }
 
@@ -711,12 +715,130 @@ quest_apply_action_effects (TzoVM *vmPtr, struct json_object_s *actionDef)
     }
 }
 
+static Value *
+quest_action_param (TzoVM *vmPtr, const char *name)
+{
+    char key[400];
+
+    if (quest_pack_prefix[0] == '\0')
+        return NULL;
+    snprintf (key, sizeof (key), "%saction.param.%s",
+            quest_pack_prefix, name);
+    return quest_context_get (vmPtr, key);
+}
+
+static double
+quest_action_number (TzoVM *vmPtr, const char *name, double fallback)
+{
+    Value *v = quest_action_param (vmPtr, name);
+    if (v == NULL)
+        return fallback;
+    if (v->type == Number)
+        return v->number_value;
+    if (v->type == String && v->string_value != NULL)
+        return atof (v->string_value);
+    return fallback;
+}
+
+static const char *
+quest_action_string (TzoVM *vmPtr, const char *name, const char *fallback)
+{
+    Value *v = quest_action_param (vmPtr, name);
+    if (v == NULL || v->string_value == NULL)
+        return fallback;
+    if (v->type == String)
+        return v->string_value;
+    return fallback;
+}
+
+static RACE_ID
+quest_action_race (TzoVM *vmPtr)
+{
+    const char *race = quest_action_string (vmPtr, "race", "");
+    char lower[64];
+    size_t i;
+
+    for (i = 0; i + 1 < sizeof (lower) && race[i] != '\0'; i++)
+        lower[i] = (char) tolower ((unsigned char) race[i]);
+    lower[i] = '\0';
+    return RaceIdStrToIndex (lower);
+}
+
+static BOOLEAN
+quest_engine_action_hook (TzoVM *vmPtr, const char *doName)
+{
+    if (strcmp (doName, "HANG_UP") == 0) {
+        quest_ending_segue_override = Segue_peace;
+        return TRUE;
+    }
+    if (strcmp (doName, "FIGHT") == 0) {
+        quest_ending_segue_override = Segue_hostile;
+        return TRUE;
+    }
+    if (strcmp (doName, "SELF_DESTRUCT") == 0
+            || strcmp (doName, "EXECUTION") == 0) {
+        quest_ending_segue_override = Segue_defeat;
+        return TRUE;
+    }
+    if (strcmp (doName, "SCHEDULE_EVENT") == 0) {
+        const char *eventName = quest_action_string (vmPtr, "event", "");
+        int eventNum = eventIdStrToNum (eventName);
+        if (eventNum < 0) {
+            char withSuffix[128];
+            snprintf (withSuffix, sizeof (withSuffix), "%s_EVENT",
+                    eventName);
+            eventNum = eventIdStrToNum (withSuffix);
+        }
+        if (eventNum >= 0) {
+            AddEvent (RELATIVE_EVENT,
+                    (COUNT) quest_action_number (vmPtr, "months", 0),
+                    (COUNT) quest_action_number (vmPtr, "days", 0),
+                    (COUNT) quest_action_number (vmPtr, "years", 0),
+                    (BYTE) eventNum);
+        } else {
+            log_add (log_Warning,
+                    "QuestVM: SCHEDULE_EVENT unknown event '%s'",
+                    eventName);
+        }
+        return TRUE;
+    }
+    if (strcmp (doName, "ADD_ESCORTS") == 0) {
+        RACE_ID race = quest_action_race (vmPtr);
+        SIZE count = (SIZE) quest_action_number (vmPtr, "count", 0);
+        if (race != (RACE_ID) -1 && count > 0) {
+            AddEscortShips (race, count);
+            quest_context_set_number (vmPtr,
+                    "FLEET_ROOM", (double) GetFreeEscortSlots ());
+        } else {
+            log_add (log_Warning,
+                    "QuestVM: ADD_ESCORTS unknown race '%s'",
+                    quest_action_string (vmPtr, "race", ""));
+        }
+        return TRUE;
+    }
+    if (strcmp (doName, "REMOVE_ESCORTS") == 0) {
+        RACE_ID race = quest_action_race (vmPtr);
+        if (race != (RACE_ID) -1) {
+            RemoveEscortShips (race);
+            quest_context_set_number (vmPtr,
+                    "FLEET_ROOM", (double) GetFreeEscortSlots ());
+        }
+        return TRUE;
+    }
+    if (strcmp (doName, "SET_COLOR") == 0) {
+        const char *color = quest_action_string (vmPtr, "color", "");
+        setGameStateStringValue ("MELNORME_COMM_COLOR", color);
+        return TRUE;
+    }
+    return FALSE;
+}
+
 static void
-convpackAction (TzoVM *vmPtr)
+quest_handle_action (TzoVM *vmPtr, const char *doName)
 {
     char key[300];
-    Value *doValue, *idValue;
-    const char *doName, *actionId = NULL;
+    Value *idValue;
+    const char *actionId = NULL;
     struct json_object_s *actionDef;
     struct json_object_s *params;
     /* Scratch arrays for the host callback; only a handful of params exist. */
@@ -724,15 +846,10 @@ convpackAction (TzoVM *vmPtr)
     Value paramValues[32];
     int paramCount = 0;
     struct json_object_element_s *paramElem;
+    BOOLEAN handled;
 
-    if (quest_pack_prefix[0] == '\0')
+    if (quest_pack_prefix[0] == '\0' || doName == NULL)
         return;
-    quest_context_key (key, sizeof (key), "action.do");
-    doValue = quest_context_get (vmPtr, key);
-    if (doValue == NULL || doValue->type != String
-            || doValue->string_value == NULL)
-        return;
-    doName = doValue->string_value;
     quest_context_key (key, sizeof (key), "action.id");
     idValue = quest_context_get (vmPtr, key);
     if (idValue != NULL && idValue->type == String
@@ -746,6 +863,7 @@ convpackAction (TzoVM *vmPtr)
     } else {
         quest_apply_action_effects (vmPtr, actionDef);
     }
+    handled = quest_engine_action_hook (vmPtr, doName);
 
     params = actionDef != NULL
             ? get_object_key_as_object (actionDef, "params") : NULL;
@@ -765,14 +883,113 @@ convpackAction (TzoVM *vmPtr)
         }
     }
 
-    log_add (log_Info, "QuestVM: action '%s' (id '%s')", doName,
-            actionId != NULL ? actionId : "");
+    log_add (log_Info, "QuestVM: action '%s' (id '%s')",
+            doName, actionId != NULL ? actionId : "");
     if (questmark_action_handler != NULL) {
         questmark_action_handler (doName, actionId, paramCount,
                 paramNames, paramValues);
-    } else if (actionDef != NULL) {
+    } else if (actionDef != NULL && !handled) {
         log_add (log_Warning, "QuestVM: no host handler for action '%s'",
                 doName);
+    }
+}
+
+static void
+convpackAction (TzoVM *vmPtr)
+{
+    char key[300];
+    Value *doValue;
+
+    if (quest_pack_prefix[0] == '\0')
+        return;
+    quest_context_key (key, sizeof (key), "action.do");
+    doValue = quest_context_get (vmPtr, key);
+    if (doValue == NULL || doValue->type != String
+            || doValue->string_value == NULL)
+        return;
+    quest_handle_action (vmPtr, doValue->string_value);
+}
+
+#define QUEST_ACTION_SIGNAL(name) \
+static void questAction_##name (TzoVM *vmPtr) \
+{ \
+    quest_handle_action (vmPtr, #name); \
+}
+
+QUEST_ACTION_SIGNAL (HANG_UP)
+QUEST_ACTION_SIGNAL (FIGHT)
+QUEST_ACTION_SIGNAL (SCHEDULE_EVENT)
+QUEST_ACTION_SIGNAL (SET_COLOR)
+QUEST_ACTION_SIGNAL (GIVE_RU)
+QUEST_ACTION_SIGNAL (GIVE_FUEL)
+QUEST_ACTION_SIGNAL (GIVE_TECH)
+QUEST_ACTION_SIGNAL (OFFER_RESCUE)
+QUEST_ACTION_SIGNAL (TRADE_EQUIPMENT_FOR_FUEL)
+QUEST_ACTION_SIGNAL (PAY_PENALTY)
+QUEST_ACTION_SIGNAL (GIVE_LANDER)
+QUEST_ACTION_SIGNAL (SELL_MINERALS)
+QUEST_ACTION_SIGNAL (ADD_ESCORTS)
+QUEST_ACTION_SIGNAL (REMOVE_ESCORTS)
+QUEST_ACTION_SIGNAL (CHMMR_REFIT)
+QUEST_ACTION_SIGNAL (SELF_DESTRUCT)
+QUEST_ACTION_SIGNAL (EXECUTION)
+
+typedef struct
+{
+    const char *name;
+    void (*func) (TzoVM *);
+} QuestActionSignalHandler;
+
+static const QuestActionSignalHandler quest_action_signal_handlers[] = {
+    { "HANG_UP", questAction_HANG_UP },
+    { "FIGHT", questAction_FIGHT },
+    { "SCHEDULE_EVENT", questAction_SCHEDULE_EVENT },
+    { "SET_COLOR", questAction_SET_COLOR },
+    { "GIVE_RU", questAction_GIVE_RU },
+    { "GIVE_FUEL", questAction_GIVE_FUEL },
+    { "GIVE_TECH", questAction_GIVE_TECH },
+    { "OFFER_RESCUE", questAction_OFFER_RESCUE },
+    { "TRADE_EQUIPMENT_FOR_FUEL", questAction_TRADE_EQUIPMENT_FOR_FUEL },
+    { "PAY_PENALTY", questAction_PAY_PENALTY },
+    { "GIVE_LANDER", questAction_GIVE_LANDER },
+    { "SELL_MINERALS", questAction_SELL_MINERALS },
+    { "ADD_ESCORTS", questAction_ADD_ESCORTS },
+    { "REMOVE_ESCORTS", questAction_REMOVE_ESCORTS },
+    { "CHMMR_REFIT", questAction_CHMMR_REFIT },
+    { "SELF_DESTRUCT", questAction_SELF_DESTRUCT },
+    { "EXECUTION", questAction_EXECUTION },
+};
+
+static void
+quest_register_action_signals (TzoVM *vmPtr)
+{
+    struct json_object_s *actions;
+    struct json_object_element_s *actionElem;
+
+    if (quest_convpack == NULL)
+        return;
+    actions = get_object_key_as_object (quest_convpack, "actions");
+    if (actions == NULL)
+        return;
+    for (actionElem = actions->start; actionElem != NULL;
+            actionElem = actionElem->next) {
+        const char *actionName = actionElem->name->string;
+        void (*handler) (TzoVM *) = convpackAction;
+        char *signalName;
+        size_t i;
+
+        for (i = 0; i < sizeof (quest_action_signal_handlers)
+                / sizeof (quest_action_signal_handlers[0]); i++) {
+            if (strcmp (quest_action_signal_handlers[i].name,
+                    actionName) == 0) {
+                handler = quest_action_signal_handlers[i].func;
+                break;
+            }
+        }
+        signalName = malloc (strlen (actionName) + 2);
+        signalName[0] = '_';
+        strcpy (signalName + 1, actionName);
+        registerForeignFunction (vmPtr, signalName, (void *) handler);
     }
 }
 
@@ -804,6 +1021,610 @@ initContextFromJSONObject (TzoVM *vmPtr, struct json_object_s *obj)
     }
 }
 
+/* -------------------------------------------------------------------------
+ * Engine-side state sync
+ *
+ * Convpack flags and memory are mirrored into UQM's named state table (the
+ * same Lua-backed table GET_GAME_STATE uses) and live engine fields.  No VM
+ * context blob is written to save files: engine state stays the source of
+ * truth and is read back into the next VM context.
+ * ---------------------------------------------------------------------- */
+
+static void
+quest_context_set_value (TzoVM *vmPtr, const char *key, const Value *value)
+{
+    if (value == NULL)
+        return;
+    if (value->type == String)
+        quest_context_set_string (vmPtr, key,
+                value->string_value != NULL ? value->string_value : "");
+    else
+        quest_context_set_number (vmPtr, key, value->number_value);
+}
+
+static struct json_array_s *
+quest_enum_values (const char *id)
+{
+    struct json_object_s *def = quest_flag_def (id);
+    return def != NULL ? get_object_key_as_array (def, "values") : NULL;
+}
+
+static int
+quest_enum_index_of_value (const char *id, const Value *value)
+{
+    struct json_array_s *values = quest_enum_values (id);
+    struct json_array_element_s *elem;
+    int index = 0;
+
+    if (values == NULL || value == NULL)
+        return -1;
+    for (elem = values->start; elem != NULL; elem = elem->next, index++) {
+        struct json_string_s *s = json_value_as_string (elem->value);
+        struct json_number_s *n = json_value_as_number (elem->value);
+        if (value->type == String && s != NULL
+                && strcmp (s->string, value->string_value) == 0)
+            return index;
+        if (value->type == Number && n != NULL
+                && atof (n->number) == value->number_value)
+            return index;
+    }
+    return -1;
+}
+
+static int
+quest_enum_value_at (const char *id, int index, Value *out,
+        char *buf, size_t bufSize)
+{
+    struct json_array_s *values = quest_enum_values (id);
+    struct json_array_element_s *elem;
+    int i = 0;
+
+    if (values == NULL || index < 0)
+        return 0;
+    for (elem = values->start; elem != NULL; elem = elem->next, i++) {
+        if (i == index) {
+            struct json_string_s *s = json_value_as_string (elem->value);
+            struct json_number_s *n = json_value_as_number (elem->value);
+            if (s != NULL) {
+                snprintf (buf, bufSize, "%s", s->string);
+                out->type = String;
+                out->string_value = buf;
+                out->number_value = 0;
+                return 1;
+            }
+            if (n != NULL) {
+                out->type = Number;
+                out->string_value = NULL;
+                out->number_value = atof (n->number);
+                return 1;
+            }
+            return 0;
+        }
+    }
+    return 0;
+}
+
+static BOOLEAN
+quest_engine_read_special_flag (const char *id, Value *out,
+        char *buf, size_t bufSize)
+{
+    memset (out, 0, sizeof (*out));
+    if (strcmp (id, "CAPTAIN_NAME") == 0) {
+        utf8StringCopy ((char *) buf, bufSize,
+                (const char *) GLOBAL_SIS (CommanderName));
+        out->type = String;
+        out->string_value = buf;
+        return TRUE;
+    }
+    if (strcmp (id, "SHIP_NAME") == 0) {
+        utf8StringCopy ((char *) buf, bufSize,
+                (const char *) GLOBAL_SIS (ShipName));
+        out->type = String;
+        out->string_value = buf;
+        return TRUE;
+    }
+    if (strcmp (id, "CREW") == 0) {
+        out->type = Number;
+        out->number_value = (double) GLOBAL_SIS (CrewEnlisted);
+        return TRUE;
+    }
+    if (strcmp (id, "FUEL") == 0) {
+        out->type = Number;
+        out->number_value =
+                (double) (GLOBAL_SIS (FuelOnBoard) / FUEL_TANK_SCALE);
+        return TRUE;
+    }
+    if (strcmp (id, "FUEL_ROOM") == 0) {
+        DWORD capacity = GetFuelTankCapacity () / FUEL_TANK_SCALE;
+        DWORD fuel = GLOBAL_SIS (FuelOnBoard) / FUEL_TANK_SCALE;
+        out->type = Number;
+        out->number_value = (double) (capacity > fuel ? capacity - fuel : 0);
+        return TRUE;
+    }
+    if (strcmp (id, "LANDERS") == 0) {
+        out->type = Number;
+        out->number_value = (double) GLOBAL_SIS (NumLanders);
+        return TRUE;
+    }
+    if (strcmp (id, "RU") == 0) {
+        out->type = Number;
+        out->number_value = (double) GLOBAL_SIS (ResUnits);
+        return TRUE;
+    }
+    if (strcmp (id, "FLEET_ROOM") == 0) {
+        out->type = Number;
+        out->number_value = (double) GetFreeEscortSlots ();
+        return TRUE;
+    }
+    if (strcmp (id, "WON_LAST_BATTLE") == 0
+            || strcmp (id, "IN_LAST_BATTLE") == 0) {
+        out->type = Number;
+        out->number_value =
+                (LOBYTE (GLOBAL (CurrentActivity)) == WON_LAST_BATTLE)
+                ? 1.0 : 0.0;
+        return TRUE;
+    }
+    return FALSE;
+}
+
+static BOOLEAN
+quest_engine_read_generic_flag (const char *id, Value *out,
+        char *buf, size_t bufSize)
+{
+    int kind = getGameStateValueKind (id);
+
+    memset (out, 0, sizeof (*out));
+    if (kind == 1) {
+        double number = 0;
+        const char *flagKind = quest_flag_kind (id);
+        if (!getGameStateNumberValue (id, &number))
+            return FALSE;
+        if (flagKind != NULL && strcmp (flagKind, "enum") == 0
+                && quest_enum_value_at (id, (int) (number + 0.5),
+                        out, buf, bufSize))
+            return TRUE;
+        out->type = Number;
+        out->number_value = number;
+        return TRUE;
+    }
+    if (kind == 2) {
+        const char *flagKind = quest_flag_kind (id);
+        if (!getGameStateStringValue (id, buf, bufSize))
+            return FALSE;
+        if (flagKind != NULL && (strcmp (flagKind, "number") == 0
+                || strcmp (flagKind, "ladder") == 0
+                || strcmp (flagKind, "bool") == 0)) {
+            out->type = Number;
+            out->number_value = atof (buf);
+            return TRUE;
+        }
+        if (flagKind != NULL && strcmp (flagKind, "enum") == 0) {
+            struct json_array_s *values = quest_enum_values (id);
+            struct json_array_element_s *elem;
+            int index = 0;
+            if (values != NULL) {
+                for (elem = values->start; elem != NULL;
+                        elem = elem->next, index++) {
+                    struct json_string_s *s =
+                            json_value_as_string (elem->value);
+                    struct json_number_s *n =
+                            json_value_as_number (elem->value);
+                    if (s != NULL && strcmp (s->string, buf) == 0) {
+                        out->type = String;
+                        out->string_value = buf;
+                        return TRUE;
+                    }
+                    if (n != NULL && atof (n->number) == atof (buf)) {
+                        out->type = Number;
+                        out->number_value = atof (n->number);
+                        return TRUE;
+                    }
+                }
+            }
+        }
+        out->type = String;
+        out->string_value = buf;
+        return TRUE;
+    }
+    return FALSE;
+}
+
+static void
+quest_engine_write_prop (const char *id, const Value *value)
+{
+    const char *flagKind = quest_flag_kind (id);
+    BOOLEAN savedNumeric = isGameStateNameSaved (id);
+    BOOLEAN numeric = savedNumeric || (value != NULL
+            && value->type == Number)
+            || (flagKind != NULL && (strcmp (flagKind, "bool") == 0
+            || strcmp (flagKind, "number") == 0
+            || strcmp (flagKind, "ladder") == 0));
+
+    if (value == NULL)
+        return;
+    if (flagKind != NULL && strcmp (flagKind, "enum") == 0
+            && !savedNumeric && value->type == String)
+        numeric = FALSE;
+    if (numeric) {
+        double number = 0;
+        if (value->type == Number)
+            number = value->number_value;
+        else if (flagKind != NULL && strcmp (flagKind, "enum") == 0) {
+            int index = quest_enum_index_of_value (id, value);
+            number = index >= 0 ? (double) index : 0.0;
+        } else if (value->string_value != NULL)
+            number = atof (value->string_value);
+        setGameStateNumberValue (id, number);
+    } else {
+        if (value->type == String)
+            setGameStateStringValue (id,
+                    value->string_value != NULL ? value->string_value : "");
+        else {
+            char text[64];
+            setGameStateStringValue (id,
+                    quest_value_text (value, text, sizeof (text)));
+        }
+    }
+}
+
+static void
+quest_engine_update_live_flag (const char *id, const Value *value)
+{
+    if (value == NULL)
+        return;
+    if (strcmp (id, "CAPTAIN_NAME") == 0 && value->type == String) {
+        utf8StringCopy ((char *) GLOBAL_SIS (CommanderName),
+                sizeof (GLOBAL_SIS (CommanderName)),
+                (const char *) (value->string_value != NULL
+                ? value->string_value : ""));
+        return;
+    }
+    if (strcmp (id, "SHIP_NAME") == 0 && value->type == String) {
+        utf8StringCopy ((char *) GLOBAL_SIS (ShipName),
+                sizeof (GLOBAL_SIS (ShipName)),
+                (const char *) (value->string_value != NULL
+                ? value->string_value : ""));
+        return;
+    }
+    if (value->type != Number)
+        return;
+    if (strcmp (id, "CREW") == 0) {
+        int target = (int) (value->number_value + 0.5);
+        if (target < 0)
+            target = 0;
+        GLOBAL_SIS (CrewEnlisted) = (COUNT) target;
+    } else if (strcmp (id, "FUEL") == 0) {
+        long target = (long) (value->number_value * FUEL_TANK_SCALE + 0.5);
+        DWORD capacity = GetFuelTankCapacity ();
+        if (target < 0)
+            target = 0;
+        if ((DWORD) target > capacity)
+            target = (long) capacity;
+        GLOBAL_SIS (FuelOnBoard) = (DWORD) target;
+    } else if (strcmp (id, "LANDERS") == 0) {
+        int target = (int) (value->number_value + 0.5);
+        if (target < 0)
+            target = 0;
+        else if (target > MAX_LANDERS)
+            target = MAX_LANDERS;
+        if ((COUNT) target != GLOBAL_SIS (NumLanders)) {
+            GLOBAL_SIS (NumLanders) = (COUNT) target;
+            DrawLanders ();
+        }
+    } else if (strcmp (id, "RU") == 0) {
+        int target = (int) (value->number_value + 0.5);
+        if (target < 0)
+            target = 0;
+        GLOBAL_SIS (ResUnits) = (DWORD) target;
+    }
+}
+
+static void
+quest_engine_sync_flag (TzoVM *vmPtr, const char *id, BOOLEAN initialLoad)
+{
+    Value value;
+    char buf[1024];
+    Value *current = quest_context_get (vmPtr, id);
+
+    if (quest_engine_read_special_flag (id, &value, buf, sizeof (buf))) {
+        quest_context_set_value (vmPtr, id, &value);
+        quest_engine_write_prop (id, &value);
+        return;
+    }
+    if (quest_engine_read_generic_flag (id, &value, buf, sizeof (buf))) {
+        quest_context_set_value (vmPtr, id, &value);
+        return;
+    }
+    if (initialLoad && current != NULL)
+        quest_engine_write_prop (id, current);
+}
+
+static BOOLEAN
+quest_is_scratch_memory_key (const char *key)
+{
+    static const char *const suffixes[] = {
+        ".text", ".textDepth", ".page", ".pageText", ".choice", ".log",
+        ".cmp.left", ".cmp.right", ".cmp.result"
+    };
+    size_t keyLen;
+    size_t i;
+
+    if (strstr (key, ".tmp.") != NULL || strstr (key, ".action.") != NULL)
+        return TRUE;
+    keyLen = strlen (key);
+    for (i = 0; i < sizeof (suffixes) / sizeof (suffixes[0]); i++) {
+        size_t suffixLen = strlen (suffixes[i]);
+        if (keyLen >= suffixLen
+                && strcmp (key + keyLen - suffixLen, suffixes[i]) == 0)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static void
+quest_engine_memory_visitor (const char *name, int kind, double number,
+        const char *string, void *user)
+{
+    TzoVM *vmPtr = (TzoVM *) user;
+    size_t prefixLen = strlen (quest_pack_prefix);
+
+    if (prefixLen == 0 || strncmp (name, quest_pack_prefix, prefixLen) != 0)
+        return;
+    if (quest_is_scratch_memory_key (name))
+        return;
+    if (kind == 1)
+        quest_context_set_number (vmPtr, name, number);
+    else if (kind == 2)
+        quest_context_set_string (vmPtr, name,
+                string != NULL ? string : "");
+}
+
+static void
+quest_engine_write_memory_prop (const char *key, const Value *value)
+{
+    if (value == NULL)
+        return;
+    if (value->type == String)
+        setGameStateStringValue (key,
+                value->string_value != NULL ? value->string_value : "");
+    else
+        setGameStateNumberValue (key, value->number_value);
+}
+
+static int
+quest_engine_store_memory_defaults (void *context,
+        struct hashmap_element_s *element)
+{
+    TzoVM *vmPtr = (TzoVM *) context;
+    const char *key = element->key;
+    Value *value = (Value *) element->data;
+    size_t prefixLen = strlen (quest_pack_prefix);
+
+    (void) vmPtr;
+    if (prefixLen == 0 || key == NULL || value == NULL
+            || strncmp (key, quest_pack_prefix, prefixLen) != 0
+            || quest_is_scratch_memory_key (key))
+        return 0;
+    if (getGameStateValueKind (key) == 0)
+        quest_engine_write_memory_prop (key, value);
+    return 0;
+}
+
+static void
+quest_engine_set_place_flag (TzoVM *vmPtr, const char *id, const char *value)
+{
+    if (quest_flag_def (id) == NULL)
+        return;
+    if (value == NULL)
+        value = "";
+    quest_context_set_string (vmPtr, id, value);
+    setGameStateStringValue (id, value);
+}
+
+static void
+quest_engine_choose_known_value (const char *id, const char *preferred,
+        char *out, size_t outSize)
+{
+    struct json_array_s *values = quest_enum_values (id);
+    struct json_array_element_s *elem;
+
+    snprintf (out, outSize, "%s", preferred != NULL ? preferred : "");
+    if (values == NULL)
+        return;
+    for (elem = values->start; elem != NULL; elem = elem->next) {
+        struct json_string_s *s = json_value_as_string (elem->value);
+        if (s != NULL && preferred != NULL
+                && strcmp (s->string, preferred) == 0)
+            return;
+    }
+    /* Preferred value is not allowed; fall back to the first string value. */
+    for (elem = values->start; elem != NULL; elem = elem->next) {
+        struct json_string_s *s = json_value_as_string (elem->value);
+        if (s != NULL) {
+            snprintf (out, outSize, "%s", s->string);
+            return;
+        }
+    }
+}
+
+static void
+quest_upper_ident (const char *src, char *dst, size_t dstSize)
+{
+    size_t i = 0;
+
+    if (src == NULL)
+        src = "";
+    while (*src != '\0' && i + 1 < dstSize) {
+        unsigned char c = (unsigned char) *src++;
+        if (isalnum (c))
+            dst[i++] = (char) toupper (c);
+        else if (i > 0 && dst[i - 1] != '_')
+            dst[i++] = '_';
+    }
+    while (i > 0 && dst[i - 1] == '_')
+        i--;
+    dst[i] = '\0';
+}
+
+static BOOLEAN
+quest_lookup_place (const char *starId, const char *bodyId,
+        char *out, size_t outSize)
+{
+    struct json_array_s *places;
+    struct json_array_element_s *elem;
+    const char *starOnly = NULL;
+
+    if (quest_convpack == NULL)
+        return FALSE;
+    places = get_object_key_as_array (quest_convpack, "places");
+    if (places == NULL)
+        return FALSE;
+    for (elem = places->start; elem != NULL; elem = elem->next) {
+        struct json_object_s *place = json_value_as_object (elem->value);
+        struct json_string_s *id, *star, *body;
+        if (place == NULL)
+            continue;
+        id = get_object_key_as_string (place, "id");
+        star = get_object_key_as_string (place, "star");
+        body = get_object_key_as_string (place, "body");
+        if (star == NULL || strcmp (star->string, starId) != 0)
+            continue;
+        if (bodyId != NULL && body != NULL && strcmp (body->string, bodyId) == 0) {
+            snprintf (out, outSize, "%s", id != NULL ? id->string : "");
+            return TRUE;
+        }
+        if ((body == NULL || body->string[0] == '\0')
+                && (bodyId == NULL || bodyId[0] == '\0'))
+            starOnly = id != NULL ? id->string : NULL;
+        if (id != NULL && strcmp (id->string, starId) == 0 && starOnly == NULL)
+            starOnly = id->string;
+    }
+    if (starOnly != NULL) {
+        snprintf (out, outSize, "%s", starOnly);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+static void
+quest_engine_update_place_flags (TzoVM *vmPtr)
+{
+    char era[128], map[128], place[128];
+    char starName[128], starId[128], bodyId[128];
+    const char *preferredPlace = "OPEN_SPACE";
+
+    quest_engine_choose_known_value ("ERA", "PRESENT", era, sizeof (era));
+    quest_engine_choose_known_value ("MAP",
+            inQuasiSpace () ? "QUASISPACE" : "TRUESPACE",
+            map, sizeof (map));
+
+    if (LOBYTE (GLOBAL (CurrentActivity)) != IN_HYPERSPACE
+            && LOBYTE (GLOBAL (CurrentActivity)) != IN_QUASISPACE
+            && CurStarDescPtr != NULL) {
+        starName[0] = '\0';
+        GetClusterName (CurStarDescPtr, (UNICODE *) starName);
+        quest_upper_ident (starName, starId, sizeof (starId));
+        if (GLOBAL (ip_planet) > 0) {
+            snprintf (bodyId, sizeof (bodyId), "%s_P%u", starId,
+                    (unsigned) GLOBAL (ip_planet));
+            if (!quest_lookup_place (starId, bodyId, place, sizeof (place))) {
+                if (!quest_lookup_place (starId, NULL, place, sizeof (place)))
+                    snprintf (place, sizeof (place), "%s", "ELSEWHERE");
+            }
+        } else if (!quest_lookup_place (starId, NULL, place, sizeof (place)))
+            snprintf (place, sizeof (place), "%s", "ELSEWHERE");
+        preferredPlace = place;
+    } else {
+        preferredPlace = "OPEN_SPACE";
+    }
+    quest_engine_choose_known_value ("PLACE", preferredPlace,
+            place, sizeof (place));
+
+    quest_engine_set_place_flag (vmPtr, "ERA", era);
+    quest_engine_set_place_flag (vmPtr, "MAP", map);
+    quest_engine_set_place_flag (vmPtr, "PLACE", place);
+}
+
+static void
+quest_engine_sync_into_vm (TzoVM *vmPtr)
+{
+    struct json_object_s *flags;
+    struct json_object_element_s *flagElem;
+
+    if (quest_convpack == NULL || quest_pack_prefix[0] == '\0')
+        return;
+    flags = get_object_key_as_object (quest_convpack, "flags");
+    if (flags != NULL) {
+        for (flagElem = flags->start; flagElem != NULL;
+                flagElem = flagElem->next)
+            quest_engine_sync_flag (vmPtr, flagElem->name->string, TRUE);
+    }
+    forEachGameStateProp (quest_engine_memory_visitor, vmPtr);
+    hashmap_iterate_pairs (&vmPtr->context,
+            quest_engine_store_memory_defaults, vmPtr);
+    quest_engine_update_place_flags (vmPtr);
+}
+
+static int
+quest_engine_sync_back_callback (void *context,
+        struct hashmap_element_s *element)
+{
+    TzoVM *vmPtr = (TzoVM *) context;
+    const char *key = element->key;
+    Value *value = (Value *) element->data;
+    size_t prefixLen = strlen (quest_pack_prefix);
+
+    (void) vmPtr;
+    if (key == NULL || value == NULL)
+        return 0;
+    if (prefixLen > 0 && strncmp (key, quest_pack_prefix, prefixLen) == 0) {
+        if (!quest_is_scratch_memory_key (key))
+            quest_engine_write_memory_prop (key, value);
+        return 0;
+    }
+    if (quest_flag_def (key) == NULL)
+        return 0;
+
+    quest_engine_update_live_flag (key, value);
+    {
+        Value actual;
+        char buf[1024];
+        if (quest_engine_read_special_flag (key, &actual, buf, sizeof (buf)))
+            quest_engine_write_prop (key, &actual);
+        else
+            quest_engine_write_prop (key, value);
+    }
+    return 0;
+}
+
+static void
+quest_engine_sync_from_vm (TzoVM *vmPtr)
+{
+    if (vmPtr == NULL || quest_convpack == NULL
+            || quest_pack_prefix[0] == '\0')
+        return;
+    hashmap_iterate_pairs (&vmPtr->context,
+            quest_engine_sync_back_callback, vmPtr);
+}
+
+static void
+quest_engine_start_program (TzoVM *vmPtr)
+{
+    Value *meetingCount;
+    char key[300];
+
+    if (vmPtr == NULL || quest_pack_prefix[0] == '\0')
+        return;
+    quest_context_key (key, sizeof (key), "meetingCount");
+    meetingCount = quest_context_get (vmPtr, key);
+    if (meetingCount != NULL && meetingCount->type == Number
+            && meetingCount->number_value > 0) {
+        void *startPc = hashmap_get (&vmPtr->labelmap, "__start", 7);
+        if (startPc != NULL)
+            vmPtr->ppc = (int) (long) startPc;
+    }
+}
+
 static void
 ResponseHandler (RESPONSE_REF R)
 {
@@ -813,6 +1634,7 @@ ResponseHandler (RESPONSE_REF R)
 
     _push (vm, *makeNumber ((double) R));
     run (vm);
+    quest_engine_sync_from_vm (vm);
     log_add (log_Info, "QuestVM: ResponseHandler done");
 }
 
@@ -909,7 +1731,8 @@ debugLog (TzoVM *vmPtr)
 void
 exitQ (TzoVM *vmPtr)
 {
-    setSegue (Segue_peace);
+    setSegue (quest_ending_segue_override >= 0
+            ? (Segue) quest_ending_segue_override : Segue_peace);
     EndCommConversation ();
     GLOBAL (CurrentActivity) &= ~START_ENCOUNTER;
     vmPtr->running = 0;
@@ -1670,6 +2493,8 @@ replaceWithQuestMarkConversation (LOCDATA *retval, const char *bytecodeFile)
                     "$convpack.%s.", packId->string);
         log_add (log_Info, "QuestVM: convpack '%s'",
                 packId != NULL ? packId->string : "(no id)");
+        quest_ending_segue_override = -1;
+        quest_register_action_signals (vm);
     }
 
     initContextFromJSONObject (vm,
@@ -1682,6 +2507,11 @@ replaceWithQuestMarkConversation (LOCDATA *retval, const char *bytecodeFile)
         initLabelMapFromJSONObject (vm, labels);
     if (program != NULL)
         initProgramListFromJSONArray (vm, program);
+
+    if (quest_convpack != NULL) {
+        quest_engine_sync_into_vm (vm);
+        quest_engine_start_program (vm);
+    }
 
     retval->init_encounter_func = TzoIntro;
 
@@ -1711,6 +2541,7 @@ TzoIntro (void)
     p6014_log ("QuestVM: TzoIntro starting, programSize=%d.", vm->programSize);
 #endif
     run (vm);
+    quest_engine_sync_from_vm (vm);
 #ifdef P6014_CAMPAIGN
     p6014_log ("QuestVM: TzoIntro finished, ppc=%d.", vm->ppc);
 #endif

@@ -47,6 +47,17 @@ int luaUqm_checkPropValueType (lua_State *luaState, const char *funName,
 void setGameStateUint (const char *name, DWORD val);
 DWORD getGameStateUint (const char *name);
 
+/* Typed named-state access for engines/hosts that keep non-numeric state
+ * (QuestVM context sync).  Booleans read as numeric 1/0. */
+int getGameStateValueKind (const char *name); /* 0 absent, 1 number/bool, 2 string */
+BOOLEAN getGameStateNumberValue (const char *name, double *out);
+BOOLEAN getGameStateStringValue (const char *name, char *buf, size_t size);
+void setGameStateNumberValue (const char *name, double val);
+void setGameStateStringValue (const char *name, const char *val);
+typedef void (*GameStatePropVisitor) (const char *name, int kind,
+		double number, const char *string, void *user);
+void forEachGameStateProp (GameStatePropVisitor visitor, void *user);
+
 void luaUqm_getEventTable (lua_State *luaState);
 
 // A structure describing how many bits are used for each game state value.

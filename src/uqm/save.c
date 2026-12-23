@@ -17,6 +17,7 @@
  */
 
 #include <assert.h>
+#include <string.h>
 
 #include "save.h"
 
@@ -32,6 +33,7 @@
 #include "shipcont.h"
 #include "setup.h"
 #include "state.h"
+#include "lua/luastate.h"
 #include "grpintrn.h"
 #include "util.h"
 #include "hyper.h"
@@ -53,6 +55,20 @@
 // behavior.
 
 static BOOLEAN io_ok = TRUE;
+
+BOOLEAN
+isGameStateNameSaved (const char *name)
+{
+	const GameStateBitMap *bm;
+
+	if (name == NULL || gameStateBitMap == NULL)
+		return FALSE;
+	for (bm = gameStateBitMap; !(bm->name == NULL && bm->numBits == 0); bm++) {
+		if (bm->name != NULL && strcmp (bm->name, name) == 0)
+			return TRUE;
+	}
+	return FALSE;
+}
 
 // XXX: these should handle endian conversions later
 static inline void

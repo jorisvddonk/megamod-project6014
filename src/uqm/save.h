@@ -80,6 +80,9 @@ extern BOOLEAN SaveGame (COUNT which_game, SUMMARY_DESC *summary_desc, const cha
 
 extern BOOLEAN IsVanillaSave;
 extern BYTE RaceIDSwapper (BYTE race_id, BOOLEAN is_vanilla);
+extern BOOLEAN isGameStateNameSaved (const char *name);
+
+extern const char* gameStateBitMapRevTag[];
 
 #if defined(__cplusplus)
 }
