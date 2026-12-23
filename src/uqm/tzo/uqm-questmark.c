@@ -19,9 +19,13 @@
 #include "uqm/gameev.h"
 #include "uqm/gamestr.h"
 #include "uqm/save.h"
+#include "uqm/setup.h"
 #include "uqm/lua/luastate.h"
+#include "uqm/settings.h"
 #include "libs/math/random.h"
 #include "libs/unicode.h"
+#include "libs/file.h"
+#include "libs/sndlib.h"
 
 extern COUNT RoboTrack[NUM_ROBO_TRACKS];
 #ifdef P6014_CAMPAIGN
@@ -40,6 +44,8 @@ static struct json_value_s *quest_root = NULL;
 static struct json_object_s *quest_convpack = NULL;
 static char quest_pack_prefix[256] = "";
 static int quest_ending_segue_override = -1;
+static BOOLEAN quest_line_voice_owns_emit = FALSE;
+static MUSIC_REF quest_pack_music = NULL;
 
 static const char *questmarkOverrides[NUM_CONVERSATIONS];
 
@@ -59,6 +65,11 @@ uninit_questmark (void)
     quest_convpack = NULL;
     quest_pack_prefix[0] = '\0';
     quest_ending_segue_override = -1;
+    quest_line_voice_owns_emit = FALSE;
+    if (quest_pack_music != NULL) {
+        DestroyMusic (quest_pack_music);
+        quest_pack_music = NULL;
+    }
     return 0;
 }
 
@@ -1642,13 +1653,121 @@ void
 emit (TzoVM *vmPtr)
 {
     Value v = _pop (vmPtr);
-    char *text = asString (v);
+    char *text;
     const char *clip = "p6014-voice.ogg";
 
+    /* A voiced line queued by _npcPhrase/_npcPhraseTs owns the subtitles for
+     * this line; the page emits between _convpackLineStart/End are skipped. */
+    if (quest_line_voice_owns_emit)
+        return;
+
+    text = asString (v);
     if (text == NULL)
         text = "";
 
     SpliceTrack ((UNICODE *) clip, (UNICODE *) text, NULL, NULL);
+}
+
+static void
+quest_line_start (TzoVM *vmPtr)
+{
+    (void) vmPtr;
+    quest_line_voice_owns_emit = FALSE;
+}
+
+static void
+quest_line_end (TzoVM *vmPtr)
+{
+    (void) vmPtr;
+    quest_line_voice_owns_emit = FALSE;
+}
+
+static void
+quest_npc_phrase_signal (TzoVM *vmPtr, BOOLEAN withTimestamp)
+{
+    char *clip, *text, *timestamp = NULL;
+    int top = vmPtr->stackSize;
+    Value *clipVal, *textVal, *tsVal = NULL;
+
+    if (withTimestamp) {
+        if (top < 3)
+            return;
+        tsVal = &vmPtr->stack[top - 1];
+        textVal = &vmPtr->stack[top - 2];
+        clipVal = &vmPtr->stack[top - 3];
+    } else {
+        if (top < 2)
+            return;
+        textVal = &vmPtr->stack[top - 1];
+        clipVal = &vmPtr->stack[top - 2];
+    }
+
+    clip = asString (*clipVal);
+    text = asString (*textVal);
+    if (tsVal != NULL)
+        timestamp = asString (*tsVal);
+    if (clip == NULL || clip[0] == '\0' || text == NULL)
+        return;
+
+    /* Fallback A: missing/empty clip keeps the per-page emit path so text
+     * still displays with p6014-voice.ogg (silent subtitles). */
+    if (!fileExists2 (contentDir, clip)) {
+        log_add (log_Info,
+                "QuestVM: voice clip '%s' missing; using page text", clip);
+        return;
+    }
+
+    SpliceTrack ((UNICODE *) clip, (UNICODE *) text,
+            timestamp != NULL ? (UNICODE *) timestamp : NULL, NULL);
+    quest_line_voice_owns_emit = TRUE;
+}
+
+static void
+npcPhraseSignal (TzoVM *vmPtr)
+{
+    quest_npc_phrase_signal (vmPtr, FALSE);
+}
+
+static void
+npcPhraseTsSignal (TzoVM *vmPtr)
+{
+    quest_npc_phrase_signal (vmPtr, TRUE);
+}
+
+static void
+playModSignal (TzoVM *vmPtr)
+{
+    Value *arg;
+    char *path;
+    MUSIC_REF loaded;
+
+    if (vmPtr->stackSize < 1)
+        return;
+    arg = &vmPtr->stack[vmPtr->stackSize - 1];
+    path = asString (*arg);
+    if (path == NULL || path[0] == '\0')
+        return;
+
+    loaded = LoadMusicFile (path);
+    if (loaded == NULL) {
+        log_add (log_Warning,
+                "QuestVM: could not load pack music '%s'; using base comm music",
+                path);
+        if (quest_pack_music == NULL)
+            CommData.TzoOwnsMusic = FALSE;
+        return;
+    }
+    if (quest_pack_music != NULL)
+        DestroyMusic (quest_pack_music);
+    quest_pack_music = loaded;
+    CommData.TzoOwnsMusic = TRUE;
+    PlayMusic (quest_pack_music, TRUE, 1);
+    SetMusicVolume (BACKGROUND_VOL);
+#ifdef P6014_CAMPAIGN
+    p6014_log ("QuestVM: music '%s'", path);
+#else
+    log_add (log_Info, "QuestVM: music '%s'", path);
+#endif
 }
 
 void
@@ -2468,6 +2587,11 @@ replaceWithQuestMarkConversation (LOCDATA *retval, const char *bytecodeFile)
     registerForeignFunction (vm, "_convpackCompare", (void *) convpackCompare);
     registerForeignFunction (vm, "_convpackLog", (void *) convpackLog);
     registerForeignFunction (vm, "_convpackAction", (void *) convpackAction);
+    registerForeignFunction (vm, "_convpackLineStart", (void *) quest_line_start);
+    registerForeignFunction (vm, "_convpackLineEnd", (void *) quest_line_end);
+    registerForeignFunction (vm, "_npcPhrase", (void *) npcPhraseSignal);
+    registerForeignFunction (vm, "_npcPhraseTs", (void *) npcPhraseTsSignal);
+    registerForeignFunction (vm, "_playMod", (void *) playModSignal);
 
     root = loadQuestFileGetJSON (bytecodeFile);
     if (root == NULL) {
@@ -2481,6 +2605,7 @@ replaceWithQuestMarkConversation (LOCDATA *retval, const char *bytecodeFile)
 
     rootObj = json_value_as_object (root);
     quest_root = root;
+    retval->TzoOwnsMusic = FALSE;
     quest_convpack = get_object_key_as_object (rootObj, "convpack");
     quest_pack_prefix[0] = '\0';
     if (quest_convpack != NULL) {
@@ -2488,12 +2613,19 @@ replaceWithQuestMarkConversation (LOCDATA *retval, const char *bytecodeFile)
                 get_object_key_as_object (quest_convpack, "pack");
         struct json_string_s *packId = packObj != NULL
                 ? get_object_key_as_string (packObj, "id") : NULL;
+        struct json_object_s *display =
+                get_object_key_as_object (quest_convpack, "display");
+        struct json_string_s *music = display != NULL
+                ? get_object_key_as_string (display, "music") : NULL;
         if (packId != NULL)
             snprintf (quest_pack_prefix, sizeof (quest_pack_prefix),
                     "$convpack.%s.", packId->string);
+        if (music != NULL && music->string != NULL && music->string[0] != '\0')
+            retval->TzoOwnsMusic = TRUE;
         log_add (log_Info, "QuestVM: convpack '%s'",
                 packId != NULL ? packId->string : "(no id)");
         quest_ending_segue_override = -1;
+        quest_line_voice_owns_emit = FALSE;
         quest_register_action_signals (vm);
     }
 

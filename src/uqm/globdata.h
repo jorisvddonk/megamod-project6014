@@ -186,6 +186,10 @@ typedef struct
 	COLORMAP AlienColorMap;
 	MUSIC_REF AlienSong;
 	STRING ConversationPhrases;
+
+	/* QuestVM convpack owns the comm music: comm.c must not start the base
+	 * AlienSong itself; _playMod/locdata fallback handles it. */
+	BOOLEAN TzoOwnsMusic;
 } LOCDATA;
 
 enum

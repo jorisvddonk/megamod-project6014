@@ -1215,7 +1215,10 @@ AlienTalkSegue (COUNT wait_track)
 		
 		pCurInputState->Initialized = TRUE;
 
-		PlayMusicResume (AlienSong, BACKGROUND_VOL);
+		if (!CommData.TzoOwnsMusic)
+			PlayMusicResume (AlienSong, BACKGROUND_VOL);
+		else
+			SetMusicVolume (BACKGROUND_VOL);
 
 		InitCommAnimations ();
 

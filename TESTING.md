@@ -476,10 +476,26 @@ Engine integration is via Tzo foreign functions and underscore signals only;
 there is no serialized Tzo context blob in the save game.  Convpack flags and
 memory mirror into the engine's named-state table (and live SIS/engine fields
 via the special sync bindings); only names present in `gameStateBitMap` are
-persisted by the existing save system.  Known convpack gaps: voice/portrait/
-music signals (`_npcPhrase`, `_npcPhraseTs`, `_showPortrait`, `_playMod`) are
-still no-ops, and `_convpackPage`/`_convpackChoice`/`_convpackText` are
-optional presentation metadata and intentionally not required for play.
+persisted by the existing save system.
+
+Voice/music checks:
+- every line is fenced by `_convpackLineStart` / `_convpackLineEnd`;
+- a voiced line whose `line.voice` clip exists raises `_npcPhrase` (or
+  `_npcPhraseTs`), queues that clip + full line text once, and suppresses the
+  page `emit`s for that line (screenshot shows the page text once; engine log
+  has `SpliceTrack(): loading <clip>` and no `p6014-voice.ogg` fallback);
+- a missing voice clip logs a fallback and lets the page `emit`s display with
+  `p6014-voice.ogg`;
+- `display.music` raises `_playMod` at `__start` on every meeting, sets
+  `LOCDATA.TzoOwnsMusic` so the comm layer does not start the base `AlienSong`,
+  and loads/plays the content-relative music path (debug log `QuestVM: music
+  '<path>'`); a missing pack music file leaves `TzoOwnsMusic` false so the base
+  comm music starts normally.
+
+Known convpack gaps: `_showPortrait` is intentionally a no-op for the current
+`LOCDATA.AlienFrame` portrait system (a future animation system will consume
+the speaker signal), and `_convpackPage`/`_convpackChoice`/`_convpackText`
+are optional presentation metadata and intentionally not required for play.
 
 ## 4. Screen matrix (agent)
 
