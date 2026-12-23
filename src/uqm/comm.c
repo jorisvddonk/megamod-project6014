@@ -40,6 +40,7 @@
 #include "sounds.h"
 #include "nameref.h"
 #include "uqmdebug.h"
+#include "tzo/uqm-questmark.h"
 #include "lua/luacomm.h"
 #include "libs/graphics/gfx_common.h"
 #include "libs/inplib.h"
@@ -2031,6 +2032,47 @@ HailAlien (void)
 	CommData.ConversationPhrasesRes = 0;
 	CommData.ConversationPhrases = 0;
 	pCurInputState = 0;
+}
+
+BOOLEAN
+DebugPlayConversation (const char *bytecodeFile, BOOLEAN sandbox)
+{
+	LOCDATA *loc;
+	LOCDATA savedComm;
+	ACTIVITY savedLastActivity;
+	BYTE savedBattleSegue;
+	BYTE savedFlagsAndData;
+
+	if (pCurInputState != NULL || CommData.ConversationPhrasesRes != 0)
+	{
+		P6014_LOG ("Comm: DebugPlayConversation refused: comm active");
+		questmarkDebugSetError ("a conversation is already active");
+		return FALSE;
+	}
+	loc = init_questmark_debug_conversation (bytecodeFile, sandbox);
+	if (loc == NULL)
+	{
+		P6014_LOG ("Comm: DebugPlayConversation failed to load '%s'",
+				bytecodeFile != NULL ? bytecodeFile : "(null)");
+		return FALSE;
+	}
+
+	savedComm = CommData;
+	savedLastActivity = LastActivity;
+	savedBattleSegue = GET_GAME_STATE (BATTLE_SEGUE);
+	savedFlagsAndData = GET_GAME_STATE (GLOBAL_FLAGS_AND_DATA);
+
+	P6014_LOG ("Comm: DebugPlayConversation start '%s' [%s]",
+			bytecodeFile, sandbox ? "sandbox" : "LIVE");
+	CommData = *loc;
+	HailAlien ();
+	P6014_LOG ("Comm: DebugPlayConversation done");
+
+	CommData = savedComm;
+	LastActivity = savedLastActivity;
+	SET_GAME_STATE (BATTLE_SEGUE, savedBattleSegue);
+	SET_GAME_STATE (GLOBAL_FLAGS_AND_DATA, savedFlagsAndData);
+	return TRUE;
 }
 
 void

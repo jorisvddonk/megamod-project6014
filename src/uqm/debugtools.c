@@ -26,6 +26,7 @@
 
 #include "build.h"
 #include "colors.h"
+#include "comm.h"
 #include "controls.h"
 #include "globdata.h"
 #include "options.h"
@@ -279,7 +280,7 @@ dt_draw_frame (DTPage *page, const char *title, const char *hint)
 	DrawLine (&line, 1);
 	line.first = line.second;
 	line.second.x = panel.corner.x + panel.extent.width - 1;
-	line.second.y = panel.corner.y;
+	line.second.y = panel.corner.y + panel.extent.height - 1;
 	DrawLine (&line, 1);
 	line.first.x = panel.corner.x + panel.extent.width - 1;
 	line.first.y = panel.corner.y;
@@ -908,6 +909,7 @@ typedef struct
 static DTConvItem dt_conv_items[DT_MAX_ITEMS];
 static int dt_conv_count = 0;
 static BOOLEAN dt_conv_sandbox = TRUE;
+static BOOLEAN dt_conv_quick_check = FALSE;
 static char dt_conv_roots[1024] = "";
 static char dt_conv_root_note[1024] = "";
 
@@ -1672,15 +1674,39 @@ dt_conv_label_for (const char *path, char *label, size_t size)
 }
 
 static void
+dt_conv_play (const char *path, const char *label, BOOLEAN sandbox)
+{
+	if (dt_conv_quick_check) {
+		dt_conv_shell (path, label, sandbox);
+		return;
+	}
+	DebugTools_TraceLog ("real conversation start: %s [%s]", label,
+			sandbox ? "sandbox" : "LIVE");
+	if (!DebugPlayConversation (path, sandbox)) {
+		const char *err = questmarkDebugError ();
+		char msg[480];
+		if (err == NULL || err[0] == '\0')
+			err = "a conversation is already active";
+		snprintf (msg, sizeof (msg),
+				"Could not start real conversation playback: %s",
+				err);
+		DebugTools_TraceLog ("real conversation failed: %s", label);
+		dt_message_view ("CONVPACK PLAYBACK", msg);
+		return;
+	}
+	DebugTools_TraceLog ("real conversation done: %s", label);
+}
+
+static void
 dt_convpack_tool (void)
 {
 	char labels[DT_MAX_ITEMS][620];
-	const char *labelPtrs[DT_MAX_ITEMS];
 	const char *pickPtrs[DT_MAX_ITEMS];
 	int pickIndex[DT_MAX_ITEMS];
 	int pickCount;
 	int sel = 0;
 	char sandboxItem[64];
+	char playbackItem[96];
 
 	dt_conv_scan ();
 	while (TRUE) {
@@ -1688,7 +1714,7 @@ dt_convpack_tool (void)
 		int choice;
 		int packCount = 0, scriptCount = 0;
 		int i;
-		const char *nav[4];
+		const char *nav[5];
 		for (i = 0; i < dt_conv_count; i++) {
 			if (dt_conv_items[i].isPack)
 				packCount++;
@@ -1700,6 +1726,11 @@ dt_convpack_tool (void)
 				dt_conv_sandbox ? "ON (engine state untouched)"
 						: "OFF (LIVE: syncs engine state)");
 		nav[n++] = sandboxItem;
+		snprintf (playbackItem, sizeof (playbackItem),
+				"Quick check (terminal shell): %s",
+				dt_conv_quick_check ? "ON"
+						: "OFF (real conversation player)");
+		nav[n++] = playbackItem;
 		snprintf (labels[0], sizeof (labels[0]),
 				"Compile & play convpack... (%d packs)",
 				packCount);
@@ -1717,7 +1748,11 @@ dt_convpack_tool (void)
 			dt_conv_sandbox = !dt_conv_sandbox;
 			continue;
 		}
-		if (choice == 3) {
+		if (choice == 1) {
+			dt_conv_quick_check = !dt_conv_quick_check;
+			continue;
+		}
+		if (choice == 4) {
 			dt_conv_scan ();
 			sel = 0;
 			continue;
@@ -1727,8 +1762,8 @@ dt_convpack_tool (void)
 			int i;
 			for (i = 0; i < dt_conv_count
 					&& pickCount < DT_MAX_ITEMS; i++) {
-				if ((choice == 1 && dt_conv_items[i].isPack)
-						|| (choice == 2
+				if ((choice == 2 && dt_conv_items[i].isPack)
+						|| (choice == 3
 						&& !dt_conv_items[i].isPack)) {
 					snprintf (labels[pickCount],
 							sizeof (labels[pickCount]),
@@ -1748,7 +1783,7 @@ dt_convpack_tool (void)
 		{
 			int itemSel = 0;
 			int picked = dt_choose_list (
-					choice == 1 ? "COMPILE & PLAY CONVPACK"
+					choice == 2 ? "COMPILE & PLAY CONVPACK"
 						: "PLAY TZO SCRIPT",
 					dt_conv_root_note,
 					pickPtrs, NULL, pickCount, &itemSel);
@@ -1761,7 +1796,7 @@ dt_convpack_tool (void)
 					&dt_conv_items[pickIndex[picked]];
 				dt_conv_label_for (item->path, label,
 						sizeof (label));
-				if (choice == 1) {
+				if (choice == 2) {
 					DebugTools_TraceLog ("compile start: %s",
 							item->label);
 					if (!dt_conv_compile (item, outPath,
@@ -1774,16 +1809,15 @@ dt_convpack_tool (void)
 					DebugTools_TraceLog (
 						"compile ok: %s",
 						item->label);
-					dt_conv_shell (outPath, label,
+					dt_conv_play (outPath, label,
 							dt_conv_sandbox);
 				} else {
-					dt_conv_shell (item->path, label,
+					dt_conv_play (item->path, label,
 							dt_conv_sandbox);
 				}
 			}
 		}
 	}
-	(void) labelPtrs;
 }
 
 /* -------------------------------------------------------------------------

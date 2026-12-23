@@ -508,30 +508,54 @@ Edit Menu Controls (older content without that label gets it appended in code).
 
 Checks:
 - `key F12`: overlay draws over the current screen in SD, 2x and 4x (grid,
-  green text, footer not overlapping); `Esc`/`F12` restores the screen and the
-  game continues normally. Opening during comm is also safe; debug convpack
-  play refuses while a QuestVM conversation is active.
+  green text, footer not overlapping, rectangular border with no diagonal
+  stroke); `Esc`/`F12` restores the screen and the game continues normally.
+  Opening during comm is also safe; debug convpack play refuses while a
+  conversation is active.
 - **Convpack** tool:
-  - `Sandbox mode: ON` is the default. `Compile & play convpack...` scans
-    `P6014_CONVPACK_ROOTS` (colon-separated; default `P6014_CONVPACK_DIR` or
-    `.`) for `pack.json` (world sibling/parent) and runs the compiler in the
-    background via `P6014_CONVPACK_DIR` (`npm run start -- --input ... --world
-    ... --output ...`) or `P6014_CONVPACK_BIN` (`--input/--world/--output`).
-    Output goes to `P6014_CONVPACK_CACHE` or `$UQM_CONFIG_DIR/convpack-cache`
-    (or `$TMPDIR/p6014-convpack-cache`). Failure output is shown in a scrollable
+  - `Sandbox mode: ON` is the default. `Quick check (terminal shell)` is
+    **OFF** by default: playing a pack/script uses the **real in-game
+    conversation player** (`DebugPlayConversation` ->
+    `init_questmark_debug_conversation` -> `HailAlien`/`DoCommunication` with
+    subtitles and the normal response UI, base starbase comm shell). Turn it
+    **ON** to use the terminal Convpack Debug Shell (transcript +
+    `--- CHOOSE ---` menu) for a quick check. The toggle applies to both
+    `Compile & play` and `Play Tzo script`.
+  - `Compile & play convpack...` scans `P6014_CONVPACK_ROOTS`
+    (colon-separated; default `P6014_CONVPACK_DIR` or `.`) for `pack.json`
+    (world sibling/parent) and runs the compiler in the background via
+    `P6014_CONVPACK_DIR` (`npm run start -- --input ... --world ... --output
+    ...`) or `P6014_CONVPACK_BIN` (`--input/--world/--output`). Output goes to
+    `P6014_CONVPACK_CACHE` or `$UQM_CONFIG_DIR/convpack-cache` (or
+    `$TMPDIR/p6014-convpack-cache`). Failure output is shown in a scrollable
     message view; compile starts/ends appear in the Action Trace.
   - `Play Tzo script...` lists `*.tzo.json`/QuestVM JSON files (contains
-    `programList`) under the roots and plays them in the Convpack Debug Shell
-    (terminal transcript + `--- CHOOSE ---` menu).
-  - **Sandbox** (`sandbox` indicator): engine state is read into VM context but
-    never written back; engine hooks are skipped (trace logs `sandbox: skipped
-    engine hook`). Verify with the mini test pack: `RU=6500` initially,
-    `RU=9000` after `GIVE_RU` in the shell transcript, then Global State shows
-    `RU=6500` and named-state count unchanged (e.g. 476).
-  - **Live** (toggle `Sandbox mode` to OFF): same conversation; after `GIVE_RU`
-    Global State shows `RU=9000` and new `$convpack.<pack>.*` memory keys
-    (e.g. 595 named states); Action Trace shows `ACTION _GIVE_RU id=DO_GIVE`
-    and `param amount=2500`.
+    `programList`) under the roots and plays them with the selected player.
+  - **Real player check** (mini pack, Sandbox ON, Quick check OFF): selecting
+    the script sets `state` `screen=comm comm=1`; the comm screen draws the
+    starbase comm frame with the subtitle (`B=Hi Zelnick RU=6500...`) and the
+    normal `Give`/`Bye` reply panel (`C response: ref=2993 text=Give`,
+    `ref=3070 text=Bye`). After `Give` then `Bye`, comm ends back to
+    `screen=solarsys comm=0`; Action Trace shows `real conversation start`,
+    `ACTION _GIVE_RU id=DO_GIVE`/`param amount=2500`, and `real conversation
+    done`. Same flow works via `Compile & play convpack...`.
+  - **Sandbox** (`[sandbox]`): engine state is read into VM context but never
+    written back; engine action hooks and the exit segue are skipped (trace
+    logs `sandbox: skipped engine hook` / `sandbox: skipped exit segue`).
+    Verify with the mini test pack: `RU=6500` initially, `RU=9000` after
+    `GIVE_RU` (visible in the real comm next line or the quick-check transcript),
+    then after exit Global State shows `RU=6500` and named-state count unchanged
+    (e.g. 476).
+  - **Live** (toggle `Sandbox mode` to OFF, `[LIVE]`): same conversation;
+    after `GIVE_RU` Global State shows `RU=9000` and new `$convpack.<pack>.*`
+    memory keys (e.g. 600 named states for the mini pack); Action Trace shows
+    `ACTION _GIVE_RU id=DO_GIVE`, `param amount=2500` and engine hooks (e.g.
+    `engine: HANG_UP -> segue peace`). No battle/encounter is triggered:
+    `state` stays `screen=solarsys comm=0 battle=0 activity=0x0004`, because
+    debug playback restores `BATTLE_SEGUE`/location flags around the comm.
+  - **Quick check ON** still works: the terminal Convpack Debug Shell shows
+    `mini.tzo.json [SANDBOX]` with `B=Hi Zelnick RU=6500`, and choosing `Give`
+    appends `RU=9000 B=Hi Zelnick`.
 - **Global State** tool: scrollable view of runtime (activity, clock, star),
   SIS (captain/ship/crew/fuel/RU/landers), debug shell status, and all sorted
   engine named-state properties (numbers and strings). `Home`/`End`/
@@ -597,6 +621,8 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | a sprite is HD-sized in HD mode but drawn chunky (the in-system Explorer) | its HD art was rescaled from 1x source art: HD-AUDIT.md §6 lists every `-mmod` rebuild next to its 1x source size. Rescaling does not add detail, so pick a higher-resolution source or record the exception. |
 | convpack conversation crashes at uninit (`free(): invalid pointer`/SIGSEGV in `destroyTzoVM`/`freeContextValue`) | Tzo VM `makeNumber` and invoke instructions left `Value`/`value` uninitialised, and `setContext` stored pointers shared with program literals or context entries that `destroyTzoVM` then freed twice. Both initialized and strings copied in `tzo.c`. |
 | convpack shows raw `{FLAG}` in copied text, date branches always take the false side, or an action has no visible effect | `_convpackFillText`, `_convpackCompare`, `_convpackAction` and `_convpackLog` were unknown underscore no-ops. They are now registered in `uqm-questmark.c`; `_convpackAction` applies world effects and calls the optional host action handler. |
+| diagonal line across the debug-tools panel (bottom-left to top-right) | `dt_draw_frame()` reset the bottom border's `second.y` to the panel top; it now uses `corner.y + extent.height - 1`, and the frame is checked rectangular in SD/2x/4x. |
+| debug convpack play only opened a terminal shell, not the game's conversation screen | `dt_conv_shell()` used debug-only VM handlers. Real playback is now the default via `DebugPlayConversation()` through `HailAlien`/`DoCommunication`; the terminal shell remains behind `Quick check (terminal shell): ON`. |
 
 ## 7. Failure triage
 

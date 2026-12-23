@@ -40,9 +40,17 @@ int questmarkDebugPageCount (void);
 const char *questmarkDebugPage (int index);
 const char *questmarkDebugLabel (void);
 const char *questmarkDebugError (void);
+void questmarkDebugSetError (const char *message);
 void questmarkDebugEnd (void);
 BOOLEAN questmarkDebugSandbox (void);
 
 LOCDATA *init_questmark_comm (const char *bytecodeFile);
+
+/* Real conversation-player playback for the debug-tools convpack menu.
+ * Wraps a compiled script in the same starbase LOCDATA shell used by
+ * content overrides and returns it ready for the comm pipeline; sandbox
+ * mode reads engine state but skips write-back and engine action hooks. */
+LOCDATA *init_questmark_debug_conversation (const char *bytecodeFile,
+		BOOLEAN sandbox);
 
 #endif

@@ -143,6 +143,12 @@ extern void uninit_communication (void);
 extern COUNT InitCommunication (CONVERSATION which_comm);
 extern void RaceCommunication (void);
 
+/* Debug-tools helper: play a compiled QuestVM script through the real comm
+ * conversation player (HailAlien/DoCommunication) without encounter or
+ * battle setup.  Returns TRUE when the player ran. */
+extern BOOLEAN DebugPlayConversation (const char *bytecodeFile,
+		BOOLEAN sandbox);
+
 #define WAIT_TRACK_ALL  ((COUNT)~0)
 extern void AlienTalkSegue (COUNT wait_track);
 extern void EndCommConversation (void);

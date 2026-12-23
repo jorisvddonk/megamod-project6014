@@ -101,6 +101,7 @@ uninit_questmark (void)
         DestroyMusic (quest_pack_music);
         quest_pack_music = NULL;
     }
+    quest_sandbox_mode = FALSE;
     return 0;
 }
 
@@ -2103,6 +2104,13 @@ questmarkDebugError (void)
 }
 
 void
+questmarkDebugSetError (const char *message)
+{
+    snprintf (quest_debug_error, sizeof (quest_debug_error), "%s",
+            message != NULL ? message : "");
+}
+
+void
 questmarkDebugEnd (void)
 {
     if (!quest_debug_active)
@@ -2204,10 +2212,14 @@ debugLog (TzoVM *vmPtr)
 void
 exitQ (TzoVM *vmPtr)
 {
-    setSegue (quest_ending_segue_override >= 0
-            ? (Segue) quest_ending_segue_override : Segue_peace);
+    if (!quest_sandbox_mode) {
+        setSegue (quest_ending_segue_override >= 0
+                ? (Segue) quest_ending_segue_override : Segue_peace);
+        GLOBAL (CurrentActivity) &= ~START_ENCOUNTER;
+    } else {
+        quest_trace ("sandbox: skipped exit segue");
+    }
     EndCommConversation ();
-    GLOBAL (CurrentActivity) &= ~START_ENCOUNTER;
     vmPtr->running = 0;
     vmPtr->exited = 1;
 }
@@ -3077,6 +3089,56 @@ replaceWithQuestMarkConversation (LOCDATA *retval, const char *bytecodeFile)
     retval->uninit_encounter_func = uninit_questmark;
 
     return retval;
+}
+
+LOCDATA *
+init_questmark_debug_conversation (const char *bytecodeFile, BOOLEAN sandbox)
+{
+    LOCDATA *base;
+    BOOLEAN ownsMusic = FALSE;
+
+    quest_debug_error[0] = '\0';
+    if (bytecodeFile == NULL || bytecodeFile[0] == '\0') {
+        snprintf (quest_debug_error, sizeof (quest_debug_error),
+                "no conversation script selected");
+        return NULL;
+    }
+    if (quest_debug_active) {
+        snprintf (quest_debug_error, sizeof (quest_debug_error),
+                "a quick-check conversation is already active");
+        return NULL;
+    }
+    if (vm != NULL) {
+        snprintf (quest_debug_error, sizeof (quest_debug_error),
+                "a QuestVM conversation is already active");
+        return NULL;
+    }
+
+#ifdef P6014_CAMPAIGN
+    base = p6014_init_starbase_comm ();
+#else
+    base = init_starbase_comm ();
+#endif
+    if (base == NULL) {
+        snprintf (quest_debug_error, sizeof (quest_debug_error),
+                "base comm shell is unavailable");
+        return NULL;
+    }
+
+    log_add (log_Info, "QuestVM: debug conversation '%s' [%s]",
+            bytecodeFile, sandbox ? "sandbox" : "LIVE");
+    base->TzoOwnsMusic = FALSE;
+    quest_sandbox_mode = sandbox;
+    if (!quest_load_vm (bytecodeFile, FALSE, &ownsMusic)) {
+        quest_sandbox_mode = FALSE;
+        snprintf (quest_debug_error, sizeof (quest_debug_error),
+                "could not load '%s'", bytecodeFile);
+        return NULL;
+    }
+    base->TzoOwnsMusic = ownsMusic;
+    base->init_encounter_func = TzoIntro;
+    base->uninit_encounter_func = uninit_questmark;
+    return base;
 }
 
 static void
