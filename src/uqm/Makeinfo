@@ -1,7 +1,7 @@
 uqm_SUBDIRS="comm lua planets ships supermelee imgui tzo"
 uqm_CFILES="battle.c battlecontrols.c border.c build.c cleanup.c clock.c
 		cnctdlg.c collide.c comm.c commanim.c commglue.c confirm.c credits.c
-		cyborg.c demo.c displist.c dummy.c encount.c flash.c fmv.c galaxy.c
+		cyborg.c debugtools.c demo.c displist.c dummy.c encount.c flash.c fmv.c galaxy.c
 		gameev.c gameinp.c gameopt.c gendef.c getchar.c globdata.c gravity.c
 		cons_res.c grpinfo.c hyper.c init.c intel.c intro.c ipdisp.c load.c
 		load_legacy.c
@@ -12,7 +12,7 @@ uqm_CFILES="battle.c battlecontrols.c border.c build.c cleanup.c clock.c
 		velocity.c weapon.c"
 uqm_HFILES="battlecontrols.h battle.h build.h clock.h cnctdlg.h coderes.h
 		collide.h colors.h commanim.h commglue.h comm.h cons_res.h controls.h
-		corecode.h credits.h demo.h displist.h dummy.h element.h encount.h
+		corecode.h credits.h debugtools.h demo.h displist.h dummy.h element.h encount.h
 		flash.h fmv.h gameev.h gameopt.h gamestr.h gendef.h globdata.h
 		grpinfo.h hyper.h ifontres.h igfxres.h ikey_con.h imusicre.h init.h
 		intel.h ipdisp.h isndres.h istrtab.h master.h menustat.h

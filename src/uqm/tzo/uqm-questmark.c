@@ -5,6 +5,7 @@
 #include <string.h>
 #include <ctype.h>
 #include <math.h>
+#include <stdarg.h>
 
 #include "tzo.h"
 #include "json_ez.h"
@@ -20,6 +21,7 @@
 #include "uqm/gamestr.h"
 #include "uqm/save.h"
 #include "uqm/setup.h"
+#include "uqm/debugtools.h"
 #include "uqm/lua/luastate.h"
 #include "uqm/settings.h"
 #include "libs/math/random.h"
@@ -47,9 +49,38 @@ static int quest_ending_segue_override = -1;
 static BOOLEAN quest_line_voice_owns_emit = FALSE;
 static MUSIC_REF quest_pack_music = NULL;
 
+/* Debug convpack session state. */
+static BOOLEAN quest_sandbox_mode = FALSE;
+static BOOLEAN quest_debug_active = FALSE;
+static BOOLEAN quest_debug_ended = FALSE;
+static BOOLEAN quest_debug_paused = FALSE;
+static char quest_debug_label[256] = "";
+static char quest_debug_error[512] = "";
+static char **quest_debug_pages = NULL;
+static int quest_debug_page_count = 0;
+static int quest_debug_page_cap = 0;
+static char **quest_debug_response_labels = NULL;
+static int *quest_debug_response_pcs = NULL;
+static int quest_debug_response_count = 0;
+static int quest_debug_response_cap = 0;
+
+static void
+quest_trace (const char *fmt, ...)
+{
+    char buf[512];
+    va_list ap;
+
+    va_start (ap, fmt);
+    vsnprintf (buf, sizeof (buf), fmt, ap);
+    va_end (ap);
+    DebugTools_TraceLog ("%s", buf);
+}
+
 static const char *questmarkOverrides[NUM_CONVERSATIONS];
 
 static void TzoIntro (void);
+static BOOLEAN quest_load_vm (const char *bytecodeFile,
+		BOOLEAN debugHandlers, BOOLEAN *ownsMusic);
 
 static COUNT
 uninit_questmark (void)
@@ -383,6 +414,7 @@ convpackLog (TzoVM *vmPtr)
     value = quest_context_get (vmPtr, key);
     if (value == NULL || value->type != String || value->string_value == NULL)
         return;
+    quest_trace ("pack log: %s", value->string_value);
 #ifdef P6014_CAMPAIGN
     p6014_log ("QuestVM: %s", value->string_value);
 #else
@@ -510,6 +542,7 @@ quest_refuse_effect (const char *flag, const char *reason)
 {
     log_add (log_Warning, "QuestVM: effect on %s refused: %s",
             flag, reason);
+    quest_trace ("effect REFUSED %s: %s", flag, reason);
 }
 
 static void
@@ -778,17 +811,24 @@ quest_action_race (TzoVM *vmPtr)
 static BOOLEAN
 quest_engine_action_hook (TzoVM *vmPtr, const char *doName)
 {
+    if (quest_sandbox_mode) {
+        quest_trace ("sandbox: skipped engine hook for %s", doName);
+        return TRUE;
+    }
     if (strcmp (doName, "HANG_UP") == 0) {
         quest_ending_segue_override = Segue_peace;
+        quest_trace ("engine: HANG_UP -> segue peace");
         return TRUE;
     }
     if (strcmp (doName, "FIGHT") == 0) {
         quest_ending_segue_override = Segue_hostile;
+        quest_trace ("engine: FIGHT -> segue hostile");
         return TRUE;
     }
     if (strcmp (doName, "SELF_DESTRUCT") == 0
             || strcmp (doName, "EXECUTION") == 0) {
         quest_ending_segue_override = Segue_defeat;
+        quest_trace ("engine: %s -> segue defeat", doName);
         return TRUE;
     }
     if (strcmp (doName, "SCHEDULE_EVENT") == 0) {
@@ -806,6 +846,8 @@ quest_engine_action_hook (TzoVM *vmPtr, const char *doName)
                     (COUNT) quest_action_number (vmPtr, "days", 0),
                     (COUNT) quest_action_number (vmPtr, "years", 0),
                     (BYTE) eventNum);
+            quest_trace ("engine: SCHEDULE_EVENT %s -> num %d",
+                    eventName, eventNum);
         } else {
             log_add (log_Warning,
                     "QuestVM: SCHEDULE_EVENT unknown event '%s'",
@@ -817,9 +859,12 @@ quest_engine_action_hook (TzoVM *vmPtr, const char *doName)
         RACE_ID race = quest_action_race (vmPtr);
         SIZE count = (SIZE) quest_action_number (vmPtr, "count", 0);
         if (race != (RACE_ID) -1 && count > 0) {
-            AddEscortShips (race, count);
+            COUNT added = AddEscortShips (race, count);
             quest_context_set_number (vmPtr,
                     "FLEET_ROOM", (double) GetFreeEscortSlots ());
+            quest_trace ("engine: ADD_ESCORTS %s x%d -> added %d",
+                    quest_action_string (vmPtr, "race", ""),
+                    (int) count, (int) added);
         } else {
             log_add (log_Warning,
                     "QuestVM: ADD_ESCORTS unknown race '%s'",
@@ -830,15 +875,19 @@ quest_engine_action_hook (TzoVM *vmPtr, const char *doName)
     if (strcmp (doName, "REMOVE_ESCORTS") == 0) {
         RACE_ID race = quest_action_race (vmPtr);
         if (race != (RACE_ID) -1) {
-            RemoveEscortShips (race);
+            COUNT removed = RemoveEscortShips (race);
             quest_context_set_number (vmPtr,
                     "FLEET_ROOM", (double) GetFreeEscortSlots ());
+            quest_trace ("engine: REMOVE_ESCORTS %s -> removed %d",
+                    quest_action_string (vmPtr, "race", ""),
+                    (int) removed);
         }
         return TRUE;
     }
     if (strcmp (doName, "SET_COLOR") == 0) {
         const char *color = quest_action_string (vmPtr, "color", "");
         setGameStateStringValue ("MELNORME_COMM_COLOR", color);
+        quest_trace ("engine: SET_COLOR %s", color);
         return TRUE;
     }
     return FALSE;
@@ -894,6 +943,18 @@ quest_handle_action (TzoVM *vmPtr, const char *doName)
         }
     }
 
+    quest_trace ("ACTION _%s%s%s", doName,
+            actionId != NULL ? " id=" : "",
+            actionId != NULL ? actionId : "");
+    {
+        int i;
+        for (i = 0; i < paramCount; i++) {
+            char text[64];
+            quest_trace ("  param %s=%s", paramNames[i],
+                    quest_value_text (&paramValues[i], text,
+                            sizeof (text)));
+        }
+    }
     log_add (log_Info, "QuestVM: action '%s' (id '%s')",
             doName, actionId != NULL ? actionId : "");
     if (questmark_action_handler != NULL) {
@@ -1339,14 +1400,15 @@ quest_engine_sync_flag (TzoVM *vmPtr, const char *id, BOOLEAN initialLoad)
 
     if (quest_engine_read_special_flag (id, &value, buf, sizeof (buf))) {
         quest_context_set_value (vmPtr, id, &value);
-        quest_engine_write_prop (id, &value);
+        if (!quest_sandbox_mode)
+            quest_engine_write_prop (id, &value);
         return;
     }
     if (quest_engine_read_generic_flag (id, &value, buf, sizeof (buf))) {
         quest_context_set_value (vmPtr, id, &value);
         return;
     }
-    if (initialLoad && current != NULL)
+    if (initialLoad && current != NULL && !quest_sandbox_mode)
         quest_engine_write_prop (id, current);
 }
 
@@ -1429,7 +1491,8 @@ quest_engine_set_place_flag (TzoVM *vmPtr, const char *id, const char *value)
     if (value == NULL)
         value = "";
     quest_context_set_string (vmPtr, id, value);
-    setGameStateStringValue (id, value);
+    if (!quest_sandbox_mode)
+        setGameStateStringValue (id, value);
 }
 
 static void
@@ -1571,8 +1634,10 @@ quest_engine_sync_into_vm (TzoVM *vmPtr)
             quest_engine_sync_flag (vmPtr, flagElem->name->string, TRUE);
     }
     forEachGameStateProp (quest_engine_memory_visitor, vmPtr);
-    hashmap_iterate_pairs (&vmPtr->context,
-            quest_engine_store_memory_defaults, vmPtr);
+    if (!quest_sandbox_mode) {
+        hashmap_iterate_pairs (&vmPtr->context,
+                quest_engine_store_memory_defaults, vmPtr);
+    }
     quest_engine_update_place_flags (vmPtr);
 }
 
@@ -1612,7 +1677,7 @@ static void
 quest_engine_sync_from_vm (TzoVM *vmPtr)
 {
     if (vmPtr == NULL || quest_convpack == NULL
-            || quest_pack_prefix[0] == '\0')
+            || quest_pack_prefix[0] == '\0' || quest_sandbox_mode)
         return;
     hashmap_iterate_pairs (&vmPtr->context,
             quest_engine_sync_back_callback, vmPtr);
@@ -1711,9 +1776,16 @@ quest_npc_phrase_signal (TzoVM *vmPtr, BOOLEAN withTimestamp)
 
     /* Fallback A: missing/empty clip keeps the per-page emit path so text
      * still displays with p6014-voice.ogg (silent subtitles). */
+    if (quest_debug_active) {
+        quest_trace ("VOICE %s%s%s", clip,
+                timestamp != NULL ? " ts=" : "",
+                timestamp != NULL ? timestamp : "");
+        return;
+    }
     if (!fileExists2 (contentDir, clip)) {
         log_add (log_Info,
                 "QuestVM: voice clip '%s' missing; using page text", clip);
+        quest_trace ("voice clip '%s' missing; page text fallback", clip);
         return;
     }
 
@@ -1747,6 +1819,11 @@ playModSignal (TzoVM *vmPtr)
     path = asString (*arg);
     if (path == NULL || path[0] == '\0')
         return;
+    if (quest_debug_active) {
+        quest_trace ("MUSIC %s%s", path,
+                quest_sandbox_mode ? " (sandbox: ignored)" : "");
+        return;
+    }
 
     loaded = LoadMusicFile (path);
     if (loaded == NULL) {
@@ -1768,6 +1845,283 @@ playModSignal (TzoVM *vmPtr)
 #else
     log_add (log_Info, "QuestVM: music '%s'", path);
 #endif
+}
+
+/* -------------------------------------------------------------------------
+ * Debug convpack shell session
+ * ---------------------------------------------------------------------- */
+
+static void
+quest_debug_reset_lists (void)
+{
+    int i;
+
+    for (i = 0; i < quest_debug_page_count; i++)
+        free (quest_debug_pages[i]);
+    free (quest_debug_pages);
+    quest_debug_pages = NULL;
+    quest_debug_page_count = 0;
+    quest_debug_page_cap = 0;
+    for (i = 0; i < quest_debug_response_count; i++)
+        free (quest_debug_response_labels[i]);
+    free (quest_debug_response_labels);
+    free (quest_debug_response_pcs);
+    quest_debug_response_labels = NULL;
+    quest_debug_response_pcs = NULL;
+    quest_debug_response_count = 0;
+    quest_debug_response_cap = 0;
+}
+
+static void
+quest_debug_add_page (const char *text)
+{
+    char *copy;
+    size_t len;
+
+    if (text == NULL)
+        text = "";
+    if (quest_debug_page_count == quest_debug_page_cap) {
+        int newCap = quest_debug_page_cap ? quest_debug_page_cap * 2 : 64;
+        quest_debug_pages = realloc (quest_debug_pages,
+                (size_t) newCap * sizeof (*quest_debug_pages));
+        quest_debug_page_cap = newCap;
+    }
+    copy = strdup (text);
+    len = strlen (copy);
+    /* Compiler appends a newline to each page; keep the debug transcript tidy. */
+    while (len > 0 && (copy[len - 1] == '\n' || copy[len - 1] == '\r'))
+        copy[--len] = '\0';
+    quest_debug_pages[quest_debug_page_count++] = copy;
+}
+
+static void
+quest_debug_add_response (int pc, const char *label)
+{
+    if (quest_debug_response_count == quest_debug_response_cap) {
+        int newCap = quest_debug_response_cap
+                ? quest_debug_response_cap * 2 : 16;
+        quest_debug_response_labels = realloc (
+                quest_debug_response_labels,
+                (size_t) newCap * sizeof (*quest_debug_response_labels));
+        quest_debug_response_pcs = realloc (quest_debug_response_pcs,
+                (size_t) newCap * sizeof (*quest_debug_response_pcs));
+        quest_debug_response_cap = newCap;
+    }
+    quest_debug_response_labels[quest_debug_response_count] =
+            strdup (label != NULL ? label : "");
+    quest_debug_response_pcs[quest_debug_response_count] = pc;
+    quest_debug_response_count++;
+}
+
+static void
+quest_debug_clear_responses (void)
+{
+    int i;
+    for (i = 0; i < quest_debug_response_count; i++)
+        free (quest_debug_response_labels[i]);
+    quest_debug_response_count = 0;
+}
+
+static void
+debugEmit (TzoVM *vmPtr)
+{
+    Value v = _pop (vmPtr);
+    char *text = asString (v);
+
+    quest_debug_add_page (text != NULL ? text : "");
+}
+
+static void
+debugResponse (TzoVM *vmPtr)
+{
+    Value pcVal = _pop (vmPtr);
+    Value labelVal = _pop (vmPtr);
+    char *label = asString (labelVal);
+
+    quest_debug_add_response ((int) pcVal.number_value,
+            label != NULL ? label : "");
+}
+
+static void
+debugGetResponse (TzoVM *vmPtr)
+{
+    if (vmPtr != NULL)
+        vmPtr->running = 0;
+    quest_debug_paused = TRUE;
+}
+
+static void
+debugExitQ (TzoVM *vmPtr)
+{
+    if (vmPtr != NULL) {
+        vmPtr->running = 0;
+        vmPtr->exited = 1;
+    }
+    quest_debug_ended = TRUE;
+}
+
+static void debugNpcPhraseSignal (TzoVM *vmPtr)
+{
+    (void) vmPtr;
+    quest_trace ("VOICE (debug shell)");
+}
+
+static void debugNpcPhraseTsSignal (TzoVM *vmPtr)
+{
+    (void) vmPtr;
+    quest_trace ("VOICE TS (debug shell)");
+}
+
+static void
+quest_debug_finish_run (void)
+{
+    if (!quest_sandbox_mode)
+        quest_engine_sync_from_vm (vm);
+    if (quest_debug_paused)
+        return;
+    if (!quest_debug_ended)
+        quest_debug_ended = TRUE;
+}
+
+BOOLEAN
+questmarkDebugBegin (const char *bytecodeFile, const char *label,
+        BOOLEAN sandbox)
+{
+    if (quest_debug_active) {
+        snprintf (quest_debug_error, sizeof (quest_debug_error),
+                "a debug conversation is already active");
+        return FALSE;
+    }
+    if (vm != NULL) {
+        snprintf (quest_debug_error, sizeof (quest_debug_error),
+                "cannot debug-play while a QuestVM conversation is active");
+        return FALSE;
+    }
+    quest_debug_error[0] = '\0';
+    snprintf (quest_debug_label, sizeof (quest_debug_label), "%s",
+            label != NULL ? label : bytecodeFile);
+    quest_sandbox_mode = sandbox;
+    quest_debug_reset_lists ();
+    quest_debug_ended = FALSE;
+    quest_debug_paused = FALSE;
+    if (!quest_load_vm (bytecodeFile, TRUE, NULL)) {
+        snprintf (quest_debug_error, sizeof (quest_debug_error),
+                "could not load '%s'",
+                bytecodeFile != NULL ? bytecodeFile : "(null)");
+        quest_trace ("debug load FAILED: %s", bytecodeFile);
+        return FALSE;
+    }
+    quest_debug_active = TRUE;
+    quest_trace ("debug begin %s [%s]", bytecodeFile,
+            sandbox ? "sandbox" : "LIVE");
+    return TRUE;
+}
+
+void
+questmarkDebugRun (void)
+{
+    if (!quest_debug_active || vm == NULL)
+        return;
+    quest_debug_paused = FALSE;
+    if (!quest_debug_ended)
+        run (vm);
+    quest_debug_finish_run ();
+}
+
+BOOLEAN
+questmarkDebugIsActive (void)
+{
+    return quest_debug_active;
+}
+
+BOOLEAN
+questmarkDebugEnded (void)
+{
+    return quest_debug_ended;
+}
+
+BOOLEAN
+questmarkDebugPaused (void)
+{
+    return quest_debug_paused;
+}
+
+int
+questmarkDebugMenuCount (void)
+{
+    return quest_debug_response_count;
+}
+
+const char *
+questmarkDebugMenuLabel (int index)
+{
+    if (index < 0 || index >= quest_debug_response_count)
+        return "";
+    return quest_debug_response_labels[index];
+}
+
+void
+questmarkDebugSelect (int index)
+{
+    int pc;
+
+    if (!quest_debug_active || vm == NULL || !quest_debug_paused
+            || index < 0 || index >= quest_debug_response_count)
+        return;
+    pc = quest_debug_response_pcs[index];
+    quest_debug_clear_responses ();
+    quest_debug_paused = FALSE;
+    _push (vm, *makeNumber ((double) pc));
+    run (vm);
+    quest_debug_finish_run ();
+}
+
+int
+questmarkDebugPageCount (void)
+{
+    return quest_debug_page_count;
+}
+
+const char *
+questmarkDebugPage (int index)
+{
+    if (index < 0 || index >= quest_debug_page_count)
+        return "";
+    return quest_debug_pages[index];
+}
+
+const char *
+questmarkDebugLabel (void)
+{
+    return quest_debug_label;
+}
+
+const char *
+questmarkDebugError (void)
+{
+    return quest_debug_error;
+}
+
+void
+questmarkDebugEnd (void)
+{
+    if (!quest_debug_active)
+        return;
+    quest_trace ("debug end %s%s", quest_debug_label,
+            quest_sandbox_mode ? " [sandbox]" : " [LIVE]");
+    uninit_questmark ();
+    quest_debug_reset_lists ();
+    quest_debug_active = FALSE;
+    quest_debug_ended = FALSE;
+    quest_debug_paused = FALSE;
+    quest_sandbox_mode = FALSE;
+    quest_debug_label[0] = '\0';
+}
+
+BOOLEAN
+questmarkDebugSandbox (void)
+{
+    return quest_sandbox_mode;
 }
 
 void
@@ -2479,9 +2833,43 @@ loadQuestFileGetJSON (const char *fileName)
 
     in = uio_fopen (contentDir, fileName, "rt");
     if (in == NULL) {
-        log_add (log_Error, "QuestVM: unable to open bytecode file '%s'.",
-                fileName);
-        return NULL;
+        /* Debug/sandbox scripts live outside the content tree as ordinary
+         * filesystem paths; fall back to stdio for those. */
+        FILE *fp = fopen (fileName, "rb");
+        if (fp == NULL) {
+            log_add (log_Error,
+                    "QuestVM: unable to open bytecode file '%s'.",
+                    fileName);
+            return NULL;
+        }
+        if (fseek (fp, 0, SEEK_END) != 0) {
+            fclose (fp);
+            return NULL;
+        }
+        size = ftell (fp);
+        if (size < 0 || fseek (fp, 0, SEEK_SET) != 0) {
+            fclose (fp);
+            return NULL;
+        }
+        buf = malloc (size + 1);
+        if (buf == NULL) {
+            fclose (fp);
+            return NULL;
+        }
+        if (fread (buf, 1, size, fp) != (size_t) size) {
+            log_add (log_Error, "QuestVM: read error for '%s'.", fileName);
+            free (buf);
+            fclose (fp);
+            return NULL;
+        }
+        buf[size] = '\0';
+        fclose (fp);
+        root = json_parse (buf, (size_t) size);
+        free (buf);
+        if (root == NULL)
+            log_add (log_Error, "QuestVM: JSON parse failed for '%s'.",
+                    fileName);
+        return root;
     }
 
     if (uio_fseek (in, 0, SEEK_END) != 0) {
@@ -2523,29 +2911,40 @@ loadQuestFileGetJSON (const char *fileName)
     return root;
 }
 
-LOCDATA *
-replaceWithQuestMarkConversation (LOCDATA *retval, const char *bytecodeFile)
+static BOOLEAN
+quest_load_vm (const char *bytecodeFile, BOOLEAN debugHandlers,
+        BOOLEAN *ownsMusic)
 {
-    log_add (log_Info, "QuestVM: replaceWithQuestMarkConversation called with '%s'.",
-            bytecodeFile);
     struct json_value_s *root;
     struct json_object_s *rootObj;
     struct json_array_s *program;
     struct json_object_s *labels;
 
-    if (retval == NULL)
-        return NULL;
+    if (ownsMusic != NULL)
+        *ownsMusic = FALSE;
+    if (bytecodeFile == NULL)
+        return FALSE;
+    if (vm != NULL) {
+        log_add (log_Warning,
+                "QuestVM: a VM is already active; cannot load '%s'.",
+                bytecodeFile);
+        return FALSE;
+    }
 
     vm = createTzoVM ();
     initRuntime (vm);
 
-    registerForeignFunction (vm, "emit", (void *) emit);
-    registerForeignFunction (vm, "exit", (void *) exitQ);
+    registerForeignFunction (vm, "emit",
+            (void *) (debugHandlers ? debugEmit : emit));
+    registerForeignFunction (vm, "exit",
+            (void *) (debugHandlers ? debugExitQ : exitQ));
     registerForeignFunction (vm, "debugLog", (void *) debugLog);
     registerForeignFunction (vm, "npcPhrase", (void *) npcPhrase);
     registerForeignFunction (vm, "npcPhraseTs", (void *) npcPhraseTs);
-    registerForeignFunction (vm, "response", (void *) response);
-    registerForeignFunction (vm, "getResponse", (void *) getresponse);
+    registerForeignFunction (vm, "response",
+            (void *) (debugHandlers ? debugResponse : response));
+    registerForeignFunction (vm, "getResponse",
+            (void *) (debugHandlers ? debugGetResponse : getresponse));
     registerForeignFunction (vm, "getCaptainName", (void *) getCaptainName);
     registerForeignFunction (vm, "getShipName", (void *) getShipName);
     registerForeignFunction (vm, "addEscortShips", (void *) addEscortShips);
@@ -2589,25 +2988,28 @@ replaceWithQuestMarkConversation (LOCDATA *retval, const char *bytecodeFile)
     registerForeignFunction (vm, "_convpackAction", (void *) convpackAction);
     registerForeignFunction (vm, "_convpackLineStart", (void *) quest_line_start);
     registerForeignFunction (vm, "_convpackLineEnd", (void *) quest_line_end);
-    registerForeignFunction (vm, "_npcPhrase", (void *) npcPhraseSignal);
-    registerForeignFunction (vm, "_npcPhraseTs", (void *) npcPhraseTsSignal);
+    registerForeignFunction (vm, "_npcPhrase",
+            (void *) (debugHandlers ? debugNpcPhraseSignal : npcPhraseSignal));
+    registerForeignFunction (vm, "_npcPhraseTs",
+            (void *) (debugHandlers ? debugNpcPhraseTsSignal : npcPhraseTsSignal));
     registerForeignFunction (vm, "_playMod", (void *) playModSignal);
 
     root = loadQuestFileGetJSON (bytecodeFile);
     if (root == NULL) {
         log_add (log_Error, "QuestVM: could not load '%s'; conversation will "
                 "not run.", bytecodeFile);
-        return retval;
+        destroyTzoVM (vm);
+        vm = NULL;
+        return FALSE;
     }
     log_add (log_Info, "QuestVM: loaded bytecode from '%s'.", bytecodeFile);
-    log_add (log_Info, "QuestVM: init_encounter_func=%p TzoIntro=%p.",
-            (void *) retval->init_encounter_func, (void *) TzoIntro);
 
     rootObj = json_value_as_object (root);
     quest_root = root;
-    retval->TzoOwnsMusic = FALSE;
     quest_convpack = get_object_key_as_object (rootObj, "convpack");
     quest_pack_prefix[0] = '\0';
+    quest_ending_segue_override = -1;
+    quest_line_voice_owns_emit = FALSE;
     if (quest_convpack != NULL) {
         struct json_object_s *packObj =
                 get_object_key_as_object (quest_convpack, "pack");
@@ -2620,12 +3022,11 @@ replaceWithQuestMarkConversation (LOCDATA *retval, const char *bytecodeFile)
         if (packId != NULL)
             snprintf (quest_pack_prefix, sizeof (quest_pack_prefix),
                     "$convpack.%s.", packId->string);
-        if (music != NULL && music->string != NULL && music->string[0] != '\0')
-            retval->TzoOwnsMusic = TRUE;
+        if (ownsMusic != NULL && music != NULL
+                && music->string != NULL && music->string[0] != '\0')
+            *ownsMusic = TRUE;
         log_add (log_Info, "QuestVM: convpack '%s'",
                 packId != NULL ? packId->string : "(no id)");
-        quest_ending_segue_override = -1;
-        quest_line_voice_owns_emit = FALSE;
         quest_register_action_signals (vm);
     }
 
@@ -2644,6 +3045,24 @@ replaceWithQuestMarkConversation (LOCDATA *retval, const char *bytecodeFile)
         quest_engine_sync_into_vm (vm);
         quest_engine_start_program (vm);
     }
+    return TRUE;
+}
+
+LOCDATA *
+replaceWithQuestMarkConversation (LOCDATA *retval, const char *bytecodeFile)
+{
+    BOOLEAN ownsMusic = FALSE;
+
+    log_add (log_Info, "QuestVM: replaceWithQuestMarkConversation called with '%s'.",
+            bytecodeFile);
+    if (retval == NULL)
+        return NULL;
+
+    quest_sandbox_mode = FALSE;
+    retval->TzoOwnsMusic = FALSE;
+    if (!quest_load_vm (bytecodeFile, FALSE, &ownsMusic))
+        return retval;
+    retval->TzoOwnsMusic = ownsMusic;
 
     retval->init_encounter_func = TzoIntro;
 

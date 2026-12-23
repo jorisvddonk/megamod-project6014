@@ -497,6 +497,47 @@ Known convpack gaps: `_showPortrait` is intentionally a no-op for the current
 the speaker signal), and `_convpackPage`/`_convpackChoice`/`_convpackText`
 are optional presentation metadata and intentionally not required for play.
 
+### Debug tools overlay (F12)
+
+`F12` (menu action `debugtools`, fallback binding if content/override has none)
+opens the terminal-style debug tools overlay from any `DoInput` screen. It
+captures/restores the current frame, pauses the screen's input loop, and lists
+registered tools (future tools register via `DebugTools_RegisterTool()`).
+
+Checks:
+- `key F12`: overlay draws over the current screen in SD, 2x and 4x (grid,
+  green text, footer not overlapping); `Esc`/`F12` restores the screen and the
+  game continues normally. Opening during comm is also safe; debug convpack
+  play refuses while a QuestVM conversation is active.
+- **Convpack** tool:
+  - `Sandbox mode: ON` is the default. `Compile & play convpack...` scans
+    `P6014_CONVPACK_ROOTS` (colon-separated; default `P6014_CONVPACK_DIR` or
+    `.`) for `pack.json` (world sibling/parent) and runs the compiler in the
+    background via `P6014_CONVPACK_DIR` (`npm run start -- --input ... --world
+    ... --output ...`) or `P6014_CONVPACK_BIN` (`--input/--world/--output`).
+    Output goes to `P6014_CONVPACK_CACHE` or `$UQM_CONFIG_DIR/convpack-cache`
+    (or `$TMPDIR/p6014-convpack-cache`). Failure output is shown in a scrollable
+    message view; compile starts/ends appear in the Action Trace.
+  - `Play Tzo script...` lists `*.tzo.json`/QuestVM JSON files (contains
+    `programList`) under the roots and plays them in the Convpack Debug Shell
+    (terminal transcript + `--- CHOOSE ---` menu).
+  - **Sandbox** (`sandbox` indicator): engine state is read into VM context but
+    never written back; engine hooks are skipped (trace logs `sandbox: skipped
+    engine hook`). Verify with the mini test pack: `RU=6500` initially,
+    `RU=9000` after `GIVE_RU` in the shell transcript, then Global State shows
+    `RU=6500` and named-state count unchanged (e.g. 476).
+  - **Live** (toggle `Sandbox mode` to OFF): same conversation; after `GIVE_RU`
+    Global State shows `RU=9000` and new `$convpack.<pack>.*` memory keys
+    (e.g. 595 named states); Action Trace shows `ACTION _GIVE_RU id=DO_GIVE`
+    and `param amount=2500`.
+- **Global State** tool: scrollable view of runtime (activity, clock, star),
+  SIS (captain/ship/crew/fuel/RU/landers), debug shell status, and all sorted
+  engine named-state properties (numbers and strings). `Home`/`End`/
+  `PgUp`/`PgDn`/Up/Down scroll; `Esc` closes.
+- **Action Trace** tool: newest-last trace of debug session start/end,
+  `_<do>` actions + params, effect refusals, engine hooks, voice/music trace
+  and compiler status; `Del` clears.
+
 ## 4. Screen matrix (agent)
 
 Run the rows that your change touches in **every mode the build supports**:

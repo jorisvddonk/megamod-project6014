@@ -29,6 +29,7 @@
 #include "sounds.h"
 #include "tactrans.h"
 #include "uqmdebug.h"
+#include "debugtools.h"
 #include "libs/async.h"
 #include "libs/inplib.h"
 #include "libs/timelib.h"
@@ -423,6 +424,14 @@ DoInput (void *pInputState, BOOLEAN resetInput)
 		TaskSwitch ();
 
 		UpdateInputState ();
+
+		if (PulsedInputState.menu[KEY_DEBUG_TOOLS]
+				&& !DebugTools_IsActive ())
+		{
+			DebugTools_Open ();
+			FlushInput ();
+			UpdateInputState ();
+		}
 
 #if DEMO_MODE || CREATE_JOURNAL
 		if (ArrowInput != DemoInput)

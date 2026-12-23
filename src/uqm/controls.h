@@ -72,6 +72,7 @@ enum {
 	KEY_DEBUG_2,
 	KEY_DEBUG_3,
 	KEY_DEBUG_4,
+	KEY_DEBUG_TOOLS, /* global debug tools overlay (default F12) */
 	MOUSE_BTN_LEFT,
 	MOUSE_BTN_RIGHT,
 	MOUSE_BTN_MIDDLE,

@@ -23,6 +23,26 @@ typedef void (*QuestmarkActionHandler) (const char *action,
 		const char *const *paramNames, const Value *paramValues);
 void questmarkSetActionHandler (QuestmarkActionHandler handler);
 
+/* Debug conversation session used by the debug-tools convpack shell.  The
+ * script runs in the debug shell rather than the comm pipeline; sandbox mode
+ * reads engine state into the VM context but never writes back or performs
+ * live engine side effects. */
+BOOLEAN questmarkDebugBegin (const char *bytecodeFile, const char *label,
+		BOOLEAN sandbox);
+void questmarkDebugRun (void);
+BOOLEAN questmarkDebugIsActive (void);
+BOOLEAN questmarkDebugEnded (void);
+BOOLEAN questmarkDebugPaused (void);
+int questmarkDebugMenuCount (void);
+const char *questmarkDebugMenuLabel (int index);
+void questmarkDebugSelect (int index);
+int questmarkDebugPageCount (void);
+const char *questmarkDebugPage (int index);
+const char *questmarkDebugLabel (void);
+const char *questmarkDebugError (void);
+void questmarkDebugEnd (void);
+BOOLEAN questmarkDebugSandbox (void);
+
 LOCDATA *init_questmark_comm (const char *bytecodeFile);
 
 #endif

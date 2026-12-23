@@ -96,6 +96,7 @@ const char *menu_res_names[] = {
 	"debug_2",
 	"debug_3",
 	"debug_4",
+	"debugtools",
 	"mouse_left",
 	"mouse_right",
 	"mouse_middle",
@@ -323,8 +324,41 @@ initKeyConfig (void)
 	}
 	GetMenuBindings (curr_bindings);
 
+	/* debugtools is new in p6014: default it to F12 when no content or
+	 * override binding was supplied. */
+	for (i = 0; menu_res_names[i] != NULL; i++)
+	{
+		if (strcmp (menu_res_names[i], "debugtools") == 0)
+			break;
+	}
+	if (menu_res_names[i] != NULL)
+	{
+		int j;
+		BOOLEAN bound = FALSE;
+
+		for (j = 0; j < 6; j++)
+		{
+			if (curr_bindings[i].binding[j].type != VCONTROL_NONE)
+				bound = TRUE;
+		}
+		if (!bound)
+		{
+			VCONTROL_GESTURE g;
+			memset (&g, 0, sizeof (g));
+			g.type = VCONTROL_KEY;
+			g.gesture.key = SDLK_F12;
+			VControl_AddGestureBinding (&g, (int *) &menu_vec[i]);
+			curr_bindings[i].binding[0] = g;
+			def_bindings[i].binding[0] = g;
+		}
+	}
+
 	LoadResourceIndex(contentDir, "uqm.key", "keys.");
 	GetDefaultFlightBindings();
+
+	LoadResourceIndex(configDir, "flight.cfg", "keys.");
+	register_flight_controls ();
+	GetCurrentFlightBindings();
 
 	LoadResourceIndex (configDir, "flight.cfg", "keys.");
 	register_flight_controls ();
