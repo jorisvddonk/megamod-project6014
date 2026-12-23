@@ -539,6 +539,12 @@ Checks:
     `screen=solarsys comm=0`; Action Trace shows `real conversation start`,
     `ACTION _GIVE_RU id=DO_GIVE`/`param amount=2500`, and `real conversation
     done`. Same flow works via `Compile & play convpack...`.
+  - **Backdrop restore:** start a real conversation from the overlay, finish
+    it, then leave Convpack and close the debug overlay (`Esc`/`F12`). The
+    screen underneath must match the pre-overlay screen (e.g. solarsys with its
+    sidebar), **not** the last comm frame stuck behind where the overlay was.
+    The debug menu captures the screen before `DebugPlayConversation` and
+    restores it when playback returns.
   - **Sandbox** (`[sandbox]`): engine state is read into VM context but never
     written back; engine action hooks and the exit segue are skipped (trace
     logs `sandbox: skipped engine hook` / `sandbox: skipped exit segue`).
@@ -638,6 +644,7 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | conversation ends instantly with no speech (`yehatpkunk`) or crashes | `exitQ` called `EndCommConversation()` (sets `TalkingFinished`) before queued `npcPhrase` tracks played. Now `EndCommConversationAfterTracks()` lets queued subtitles play before ending (`Esc` still cancels immediately). |
 | `shofixticolony` sample prints raw Tzo source and `$` tokens | Its markdown had un-backticked legacy code lines (compiled as `emit` prose); fixed sample markdown + regenerated JSON, and added a debug LOCDATA flag so p6014 `$` computer-font tokens are honoured through the base comm shell. |
 | debug playback of `androsynth.UNPORTABLE` renders a blank comm screen | Long unbroken source tokens exceeded the comm subtitle width (p6014's `getLineWithinWidth` does not split over-long words); reworded the note into normal prose. |
+| after playing a debug conversation and closing the F12 overlay, the finished conversation is visible again/stuck | Real comm draws on the live `Screen` and normally the game loop redraws underneath; while paused in the modal debug `DoInput`, the overlay re-captured the stale comm frame as its saved screen. `dt_conv_play()` now captures the underlying screen before `DebugPlayConversation()` and stamps it back afterwards. |
 
 ## 7. Failure triage
 

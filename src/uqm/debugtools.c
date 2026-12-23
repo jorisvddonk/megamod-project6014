@@ -1667,10 +1667,19 @@ dt_conv_label_for (const char *path, char *label, size_t size)
 static void
 dt_conv_play (const char *path, const char *label, BOOLEAN sandbox)
 {
+	FRAME backdrop;
+
 	if (dt_conv_quick_check) {
 		dt_conv_shell (path, label, sandbox);
 		return;
 	}
+	/* The real comm player draws over the live Screen and does not restore
+	 * the previous screen itself (the normal game loop redraws it next
+	 * frame).  We are paused inside a modal DoInput loop, so capture the
+	 * screen underneath and put it back when playback returns; otherwise
+	 * the debug overlay's saved frame would contain the finished comm
+	 * screen and the conversation would reappear after closing the menu. */
+	backdrop = dt_getScreen ();
 	DebugTools_TraceLog ("real conversation start: %s [%s]", label,
 			sandbox ? "sandbox" : "LIVE");
 	if (!DebugPlayConversation (path, sandbox)) {
@@ -1682,8 +1691,16 @@ dt_conv_play (const char *path, const char *label, BOOLEAN sandbox)
 				"Could not start real conversation playback: %s",
 				err);
 		DebugTools_TraceLog ("real conversation failed: %s", label);
+		if (backdrop != NULL) {
+			dt_putScreen (backdrop);
+			DestroyDrawable (ReleaseDrawable (backdrop));
+		}
 		dt_message_view ("CONVPACK PLAYBACK", msg);
 		return;
+	}
+	if (backdrop != NULL) {
+		dt_putScreen (backdrop);
+		DestroyDrawable (ReleaseDrawable (backdrop));
 	}
 	DebugTools_TraceLog ("real conversation done: %s", label);
 }
