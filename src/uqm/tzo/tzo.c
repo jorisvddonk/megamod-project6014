@@ -3,6 +3,7 @@
 #include <assert.h>
 #include <time.h>
 #include <math.h>
+#include <string.h>
 #include "thirdparty/json.h"
 #include "thirdparty/hashmap.h"
 #include "tzo.h"
@@ -12,6 +13,7 @@ Value *makeString(char *str)
     Value *value = malloc(sizeof *value);
     value->type = String;
     value->string_value = str;
+    value->number_value = 0;
     return value;
 }
 
@@ -19,6 +21,7 @@ Value *makeNumber(double val)
 {
     Value *value = malloc(sizeof *value);
     value->type = Number;
+    value->string_value = NULL;
     value->number_value = val;
     return value;
 }
@@ -485,7 +488,12 @@ void i_setContext(TzoVM *vm)
     char *key = a.string_value;
     if (b.type == String)
     {
-        hashmap_put(&(vm->context), key, strlen(key), makeString(b.string_value));
+        /* Context values own their string. Program literals and other
+         * context entries share their buffers with the stack, so copying
+         * here keeps destroyTzoVM() from freeing the same pointer twice. */
+        char *copy = malloc(strlen(b.string_value) + 1);
+        strcpy(copy, b.string_value);
+        hashmap_put(&(vm->context), key, strlen(key), makeString(copy));
     }
     else if (b.type == Number)
     {
@@ -597,6 +605,7 @@ void initProgramListFromJSONArray(TzoVM *vm, struct json_array_s *array)
 
         // set defaults:
         vm->program[piPointer].type = invoke_function;
+        vm->program[piPointer].value = NULL;
         vm->program[piPointer].function_pointer = &i_nop;
 
         struct json_object_s *obj = json_value_as_object(elem->value);

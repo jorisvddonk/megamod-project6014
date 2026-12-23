@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
+#include <math.h>
 
 #include "tzo.h"
 #include "json_ez.h"
@@ -30,9 +31,14 @@ extern COUNT RoboTrack[NUM_ROBO_TRACKS];
 
 static TzoVM *vm = NULL;
 
-static const char *questmarkOverrides[NUM_CONVERSATIONS];
+/* QuestVM Conversation Pack (questmark-convpack) host state.  The parsed
+ * JSON is kept alive for the encounter so convpack signals can read the
+ * pack metadata (flag kinds, world actions, places). */
+static struct json_value_s *quest_root = NULL;
+static struct json_object_s *quest_convpack = NULL;
+static char quest_pack_prefix[256] = "";
 
-static void TzoIntro (void);
+static const char *questmarkOverrides[NUM_CONVERSATIONS];
 
 static void TzoIntro (void);
 
@@ -43,7 +49,759 @@ uninit_questmark (void)
         destroyTzoVM (vm);
         vm = NULL;
     }
+    if (quest_root != NULL) {
+        free (quest_root);
+        quest_root = NULL;
+    }
+    quest_convpack = NULL;
+    quest_pack_prefix[0] = '\0';
     return 0;
+}
+
+/* -------------------------------------------------------------------------
+ * Conversation Pack (questmark-convpack) host support
+ *
+ * Compiled packs keep flags and conversation memory in the Tzo context and
+ * report presentation/game commands through underscore signals.  The helpers
+ * below implement the signals that affect correctness; old questmark JSON
+ * (no top-level "convpack" object) simply never invokes them.
+ * ---------------------------------------------------------------------- */
+
+static QuestmarkActionHandler questmark_action_handler = NULL;
+
+void
+questmarkSetActionHandler (QuestmarkActionHandler handler)
+{
+    questmark_action_handler = handler;
+}
+
+static void
+quest_context_key (char *buf, size_t size, const char *suffix)
+{
+    snprintf (buf, size, "%s%s", quest_pack_prefix, suffix);
+}
+
+static Value *
+quest_context_get (TzoVM *vmPtr, const char *key)
+{
+    return (Value *) hashmap_get (&vmPtr->context, key, strlen (key));
+}
+
+static void
+quest_context_set_string (TzoVM *vmPtr, const char *key, const char *value)
+{
+    char *keyCopy = malloc (strlen (key) + 1);
+    char *valueCopy;
+
+    if (value == NULL)
+        value = "";
+    valueCopy = malloc (strlen (value) + 1);
+    strcpy (keyCopy, key);
+    strcpy (valueCopy, value);
+    hashmap_put (&vmPtr->context, keyCopy, strlen (keyCopy),
+            makeString (valueCopy));
+}
+
+static void
+quest_context_set_number (TzoVM *vmPtr, const char *key, double value)
+{
+    char *keyCopy = malloc (strlen (key) + 1);
+
+    strcpy (keyCopy, key);
+    hashmap_put (&vmPtr->context, keyCopy, strlen (keyCopy),
+            makeNumber (value));
+}
+
+static const char *
+quest_value_text (const Value *v, char *buf, size_t size)
+{
+    double f;
+
+    if (v == NULL)
+        return "";
+    if (v->type == String)
+        return v->string_value != NULL ? v->string_value : "";
+    f = v->number_value;
+    if (f == (double) (long) f && fabs (f) < 1.0e15)
+        snprintf (buf, size, "%ld", (long) f);
+    else
+        snprintf (buf, size, "%g", f);
+    return buf;
+}
+
+static struct json_object_s *
+quest_flag_def (const char *id)
+{
+    struct json_object_s *flags;
+
+    if (quest_convpack == NULL)
+        return NULL;
+    flags = get_object_key_as_object (quest_convpack, "flags");
+    if (flags == NULL)
+        return NULL;
+    return get_object_key_as_object (flags, (char *) id);
+}
+
+static const char *
+quest_flag_kind (const char *id)
+{
+    struct json_object_s *def = quest_flag_def (id);
+    struct json_string_s *kind;
+
+    if (def == NULL)
+        return NULL;
+    kind = get_object_key_as_string (def, "kind");
+    return kind != NULL ? kind->string : NULL;
+}
+
+static int
+quest_flag_number_field (const char *id, const char *field, double *out)
+{
+    struct json_object_s *def = quest_flag_def (id);
+    struct json_value_s *value;
+    struct json_number_s *number;
+
+    if (def == NULL)
+        return 0;
+    value = get_object_key_v (def, (char *) field);
+    if (value == NULL)
+        return 0;
+    number = json_value_as_number (value);
+    if (number == NULL)
+        return 0;
+    *out = atof (number->number);
+    return 1;
+}
+
+static int
+quest_flag_at_limit_stop (const char *id)
+{
+    struct json_object_s *def = quest_flag_def (id);
+    struct json_string_s *atLimit;
+
+    if (def == NULL)
+        return 0;
+    atLimit = get_object_key_as_string (def, "at_limit");
+    return atLimit != NULL && strcmp (atLimit->string, "stop") == 0;
+}
+
+static int
+quest_flag_value_allowed (const char *id, const Value *value)
+{
+    struct json_object_s *def = quest_flag_def (id);
+    struct json_array_s *values;
+    struct json_array_element_s *elem;
+    int any = 0;
+
+    if (def == NULL)
+        return 1;
+    values = get_object_key_as_array (def, "values");
+    if (values == NULL)
+        return 1;
+    for (elem = values->start; elem != NULL; elem = elem->next) {
+        struct json_string_s *s = json_value_as_string (elem->value);
+        struct json_number_s *n = json_value_as_number (elem->value);
+        any = 1;
+        if (value->type == String && s != NULL
+                && strcmp (s->string, value->string_value) == 0)
+            return 1;
+        if (value->type == Number && n != NULL
+                && atof (n->number) == value->number_value)
+            return 1;
+    }
+    return !any;
+}
+
+static int
+quest_place_known (const char *id)
+{
+    struct json_array_s *places;
+    struct json_array_element_s *elem;
+
+    if (quest_convpack == NULL)
+        return 0;
+    places = get_object_key_as_array (quest_convpack, "places");
+    if (places == NULL)
+        return 0;
+    for (elem = places->start; elem != NULL; elem = elem->next) {
+        struct json_object_s *place = json_value_as_object (elem->value);
+        struct json_string_s *placeId;
+        if (place == NULL)
+            continue;
+        placeId = get_object_key_as_string (place, "id");
+        if (placeId != NULL && strcmp (placeId->string, id) == 0)
+            return 1;
+    }
+    return 0;
+}
+
+static void
+quest_buf_append (char **buf, size_t *len, size_t *cap,
+        const char *text, size_t count)
+{
+    if (*len + count + 1 > *cap) {
+        size_t newCap = *cap != 0 ? *cap : 64;
+        while (newCap < *len + count + 1)
+            newCap *= 2;
+        *buf = realloc (*buf, newCap);
+        *cap = newCap;
+    }
+    memcpy (*buf + *len, text, count);
+    *len += count;
+    (*buf)[*len] = '\0';
+}
+
+/* R47: one-pass placeholder fill; unknown IDs stay as written. */
+static char *
+quest_fill_text (TzoVM *vmPtr, const char *template)
+{
+    char *result = NULL;
+    size_t len = 0, cap = 0, i = 0;
+
+    if (template == NULL)
+        template = "";
+    while (template[i] != '\0') {
+        if (template[i] == '{') {
+            size_t j = i + 1;
+            while (isalnum ((unsigned char) template[j]) || template[j] == '_')
+                j++;
+            if (j > i + 1 && template[j] == '}') {
+                char id[256];
+                size_t idLen = j - (i + 1);
+                Value *flagValue;
+                if (idLen >= sizeof (id))
+                    idLen = sizeof (id) - 1;
+                memcpy (id, template + i + 1, idLen);
+                id[idLen] = '\0';
+                flagValue = quest_context_get (vmPtr, id);
+                if (flagValue != NULL) {
+                    char numbuf[64];
+                    const char *rendered;
+                    const char *kind = quest_flag_kind (id);
+                    if (kind != NULL && strcmp (kind, "bool") == 0) {
+                        int truth = flagValue->type == Number
+                                ? flagValue->number_value != 0.0
+                                : (flagValue->string_value != NULL
+                                && flagValue->string_value[0] != '\0'
+                                && strcmp (flagValue->string_value, "0") != 0
+                                && strcmp (flagValue->string_value, "false") != 0);
+                        rendered = truth ? "true" : "false";
+                    } else {
+                        rendered = quest_value_text (flagValue,
+                                numbuf, sizeof (numbuf));
+                    }
+                    quest_buf_append (&result, &len, &cap,
+                            rendered, strlen (rendered));
+                    i = j + 1;
+                    continue;
+                }
+            }
+        }
+        quest_buf_append (&result, &len, &cap, template + i, 1);
+        i++;
+    }
+    if (result == NULL) {
+        result = malloc (1);
+        result[0] = '\0';
+    }
+    return result;
+}
+
+static void
+convpackFillText (TzoVM *vmPtr)
+{
+    char key[300];
+    Value *value;
+    char *filled;
+
+    if (quest_pack_prefix[0] == '\0')
+        return;
+    quest_context_key (key, sizeof (key), "text");
+    value = quest_context_get (vmPtr, key);
+    if (value == NULL || value->type != String)
+        return;
+    filled = quest_fill_text (vmPtr,
+            value->string_value != NULL ? value->string_value : "");
+    quest_context_set_string (vmPtr, key, filled);
+    free (filled);
+}
+
+static void
+convpackCompare (TzoVM *vmPtr)
+{
+    char leftKey[300], rightKey[300], resultKey[300];
+    Value *left, *right;
+    int result = 0;
+
+    if (quest_pack_prefix[0] == '\0')
+        return;
+    quest_context_key (leftKey, sizeof (leftKey), "cmp.left");
+    quest_context_key (rightKey, sizeof (rightKey), "cmp.right");
+    quest_context_key (resultKey, sizeof (resultKey), "cmp.result");
+    left = quest_context_get (vmPtr, leftKey);
+    right = quest_context_get (vmPtr, rightKey);
+    if (left != NULL && right != NULL
+            && left->type == Number && right->type == Number) {
+        if (left->number_value < right->number_value)
+            result = -1;
+        else if (left->number_value > right->number_value)
+            result = 1;
+    } else {
+        char leftBuf[64], rightBuf[64];
+        const char *a = quest_value_text (left, leftBuf, sizeof (leftBuf));
+        const char *b = quest_value_text (right, rightBuf, sizeof (rightBuf));
+        int cmp = strcmp (a, b);
+        result = cmp < 0 ? -1 : cmp > 0 ? 1 : 0;
+    }
+    quest_context_set_number (vmPtr, resultKey, (double) result);
+}
+
+static void
+convpackLog (TzoVM *vmPtr)
+{
+    char key[300];
+    Value *value;
+
+    if (quest_pack_prefix[0] == '\0')
+        return;
+    quest_context_key (key, sizeof (key), "log");
+    value = quest_context_get (vmPtr, key);
+    if (value == NULL || value->type != String || value->string_value == NULL)
+        return;
+#ifdef P6014_CAMPAIGN
+    p6014_log ("QuestVM: %s", value->string_value);
+#else
+    log_add (log_Info, "QuestVM: %s", value->string_value);
+#endif
+}
+
+typedef struct
+{
+    int valid;
+    int isString;
+    double number;
+    const char *string;
+} QuestOperand;
+
+static struct json_object_s *
+quest_world_action (const char *doName)
+{
+    struct json_object_s *actions;
+
+    if (quest_convpack == NULL)
+        return NULL;
+    actions = get_object_key_as_object (quest_convpack, "actions");
+    if (actions == NULL)
+        return NULL;
+    return get_object_key_as_object (actions, (char *) doName);
+}
+
+static QuestOperand
+quest_resolve_operand (TzoVM *vmPtr, struct json_value_s *value)
+{
+    QuestOperand result;
+    struct json_string_s *s;
+    struct json_number_s *n;
+    struct json_object_s *obj;
+
+    memset (&result, 0, sizeof (result));
+    if (value == NULL)
+        return result;
+    s = json_value_as_string (value);
+    if (s != NULL) {
+        result.valid = 1;
+        result.isString = 1;
+        result.string = s->string;
+        return result;
+    }
+    n = json_value_as_number (value);
+    if (n != NULL) {
+        result.valid = 1;
+        result.number = atof (n->number);
+        return result;
+    }
+    if (json_value_is_true (value)) {
+        result.valid = 1;
+        result.number = 1;
+        return result;
+    }
+    if (json_value_is_false (value)) {
+        result.valid = 1;
+        result.number = 0;
+        return result;
+    }
+    obj = json_value_as_object (value);
+    if (obj == NULL)
+        return result;
+    {
+        struct json_string_s *flagName =
+                get_object_key_as_string (obj, "flag");
+        struct json_string_s *paramName =
+                get_object_key_as_string (obj, "param");
+        struct json_value_s *timesValue = get_object_key_v (obj, "times");
+        struct json_number_s *timesNumber = timesValue != NULL
+                ? json_value_as_number (timesValue) : NULL;
+        if (flagName != NULL) {
+            Value *stored = quest_context_get (vmPtr, flagName->string);
+            if (stored == NULL) {
+                struct json_object_s *def = quest_flag_def (flagName->string);
+                struct json_value_s *start = def != NULL
+                        ? get_object_key_v (def, "start") : NULL;
+                struct json_string_s *startStr = start != NULL
+                        ? json_value_as_string (start) : NULL;
+                struct json_number_s *startNum = start != NULL
+                        ? json_value_as_number (start) : NULL;
+                result.valid = 1;
+                if (startStr != NULL) {
+                    result.isString = 1;
+                    result.string = startStr->string;
+                } else if (startNum != NULL)
+                    result.number = atof (startNum->number);
+                else
+                    result.number = 0;
+            } else if (stored->type == String) {
+                result.valid = 1;
+                result.isString = 1;
+                result.string = stored->string_value != NULL
+                        ? stored->string_value : "";
+            } else {
+                result.valid = 1;
+                result.number = stored->number_value;
+            }
+        } else if (paramName != NULL) {
+            char key[400];
+            Value *stored;
+            snprintf (key, sizeof (key), "%saction.param.%s",
+                    quest_pack_prefix, paramName->string);
+            stored = quest_context_get (vmPtr, key);
+            result.valid = 1;
+            if (stored == NULL)
+                result.number = 0;
+            else if (stored->type == String) {
+                result.isString = 1;
+                result.string = stored->string_value != NULL
+                        ? stored->string_value : "";
+            } else
+                result.number = stored->number_value;
+        }
+        if (result.valid && !result.isString && timesNumber != NULL)
+            result.number *= atof (timesNumber->number);
+    }
+    return result;
+}
+
+static void
+quest_refuse_effect (const char *flag, const char *reason)
+{
+    log_add (log_Warning, "QuestVM: effect on %s refused: %s",
+            flag, reason);
+}
+
+static void
+quest_apply_set (TzoVM *vmPtr, const char *flag, QuestOperand value)
+{
+    const char *kind = quest_flag_kind (flag);
+
+    if (kind == NULL) {
+        quest_refuse_effect (flag, "unknown flag");
+        return;
+    }
+    if (!value.valid) {
+        quest_refuse_effect (flag, "wrong kind");
+        return;
+    }
+    if (strcmp (kind, "bool") == 0) {
+        if (value.isString || (value.number != 0.0 && value.number != 1.0)) {
+            quest_refuse_effect (flag, "wrong kind");
+            return;
+        }
+        quest_context_set_number (vmPtr, flag, value.number);
+        return;
+    }
+    if (strcmp (kind, "number") == 0 || strcmp (kind, "date") == 0) {
+        double minVal, maxVal;
+        if (strcmp (kind, "number") == 0 && value.isString) {
+            quest_refuse_effect (flag, "wrong kind");
+            return;
+        }
+        if (!value.isString) {
+            if (quest_flag_number_field (flag, "min", &minVal)
+                    && value.number < minVal) {
+                quest_refuse_effect (flag, "value out of range");
+                return;
+            }
+            if (quest_flag_number_field (flag, "max", &maxVal)
+                    && value.number > maxVal) {
+                quest_refuse_effect (flag, "value out of range");
+                return;
+            }
+        }
+        if (value.isString)
+            quest_context_set_string (vmPtr, flag, value.string);
+        else
+            quest_context_set_number (vmPtr, flag, value.number);
+        return;
+    }
+    if (strcmp (kind, "ladder") == 0) {
+        double minVal, maxVal, current = 0;
+        Value *stored;
+        if (value.isString) {
+            quest_refuse_effect (flag, "wrong kind");
+            return;
+        }
+        if (!quest_flag_number_field (flag, "min", &minVal))
+            minVal = 0;
+        if (value.number < minVal
+                || (quest_flag_number_field (flag, "max", &maxVal)
+                && value.number > maxVal)) {
+            quest_refuse_effect (flag, "value out of range");
+            return;
+        }
+        stored = quest_context_get (vmPtr, flag);
+        if (stored != NULL && stored->type == Number)
+            current = stored->number_value;
+        if (value.number > current)
+            quest_context_set_number (vmPtr, flag, value.number);
+        return;
+    }
+    if (strcmp (kind, "enum") == 0) {
+        Value candidate;
+        memset (&candidate, 0, sizeof (candidate));
+        if (value.isString) {
+            candidate.type = String;
+            candidate.string_value = (char *) value.string;
+        } else {
+            candidate.type = Number;
+            candidate.number_value = value.number;
+        }
+        if (!quest_flag_value_allowed (flag, &candidate)) {
+            quest_refuse_effect (flag, "not one of its values");
+            return;
+        }
+        if (value.isString)
+            quest_context_set_string (vmPtr, flag, value.string);
+        else
+            quest_context_set_number (vmPtr, flag, value.number);
+        return;
+    }
+    if (strcmp (kind, "text") == 0) {
+        char *filled;
+        if (!value.isString) {
+            quest_refuse_effect (flag, "wrong kind");
+            return;
+        }
+        filled = quest_fill_text (vmPtr, value.string);
+        quest_context_set_string (vmPtr, flag, filled);
+        free (filled);
+        return;
+    }
+    quest_context_set_string (vmPtr, flag, value.string);
+}
+
+static void
+quest_apply_add (TzoVM *vmPtr, const char *flag, QuestOperand delta)
+{
+    const char *kind = quest_flag_kind (flag);
+    Value *stored;
+    double current = 0;
+
+    if (kind == NULL) {
+        quest_refuse_effect (flag, "unknown flag");
+        return;
+    }
+    if (!delta.valid || delta.isString)
+        return;
+    stored = quest_context_get (vmPtr, flag);
+    if (stored != NULL && stored->type == Number)
+        current = stored->number_value;
+    if (strcmp (kind, "ladder") == 0) {
+        double maxVal, next;
+        if (delta.number <= 0)
+            return;
+        next = current + delta.number;
+        if (quest_flag_number_field (flag, "max", &maxVal) && next > maxVal)
+            next = maxVal;
+        quest_context_set_number (vmPtr, flag, next);
+        return;
+    }
+    if (strcmp (kind, "number") != 0) {
+        quest_refuse_effect (flag, "not a number");
+        return;
+    }
+    {
+        double minVal, maxVal, next = current + delta.number;
+        int hasMin = quest_flag_number_field (flag, "min", &minVal);
+        int hasMax = quest_flag_number_field (flag, "max", &maxVal);
+        int outOfRange = (hasMin && next < minVal)
+                || (hasMax && next > maxVal);
+        if (outOfRange) {
+            if (quest_flag_at_limit_stop (flag)) {
+                if (hasMin && next < minVal)
+                    next = minVal;
+                if (hasMax && next > maxVal)
+                    next = maxVal;
+            } else {
+                quest_refuse_effect (flag, "value out of range");
+                return;
+            }
+        }
+        quest_context_set_number (vmPtr, flag, next);
+    }
+}
+
+static void
+quest_apply_place_move (TzoVM *vmPtr, struct json_object_s *effect,
+        QuestOperand value)
+{
+    struct json_string_s *map, *era;
+
+    if (!value.valid || !value.isString) {
+        quest_refuse_effect ("PLACE", "place must be a string");
+        return;
+    }
+    if (strcmp (value.string, "HOMEWORLD") != 0
+            && !quest_place_known (value.string)) {
+        quest_refuse_effect ("PLACE", "unknown place");
+        return;
+    }
+    map = get_object_key_as_string (effect, "map");
+    era = get_object_key_as_string (effect, "era");
+    quest_context_set_string (vmPtr, "PLACE", value.string);
+    quest_context_set_string (vmPtr, "MAP",
+            map != NULL ? map->string : "");
+    quest_context_set_string (vmPtr, "ERA",
+            era != NULL ? era->string : "");
+}
+
+static void
+quest_apply_action_effects (TzoVM *vmPtr, struct json_object_s *actionDef)
+{
+    struct json_array_s *effects;
+    struct json_array_element_s *elem;
+
+    if (actionDef == NULL)
+        return;
+    effects = get_object_key_as_array (actionDef, "effects");
+    if (effects == NULL)
+        return;
+    for (elem = effects->start; elem != NULL; elem = elem->next) {
+        struct json_object_s *effect = json_value_as_object (elem->value);
+        struct json_string_s *flag;
+        struct json_value_s *setValue;
+        struct json_value_s *addValue;
+        if (effect == NULL)
+            continue;
+        flag = get_object_key_as_string (effect, "flag");
+        if (flag == NULL)
+            continue;
+        setValue = get_object_key_v (effect, "set");
+        addValue = get_object_key_v (effect, "add");
+        if (strcmp (flag->string, "PLACE") == 0
+                && (get_object_key_v (effect, "map") != NULL
+                || get_object_key_v (effect, "era") != NULL)) {
+            quest_apply_place_move (vmPtr, effect,
+                    quest_resolve_operand (vmPtr, setValue));
+        } else if (setValue != NULL) {
+            quest_apply_set (vmPtr, flag->string,
+                    quest_resolve_operand (vmPtr, setValue));
+        } else if (addValue != NULL) {
+            quest_apply_add (vmPtr, flag->string,
+                    quest_resolve_operand (vmPtr, addValue));
+        }
+    }
+}
+
+static void
+convpackAction (TzoVM *vmPtr)
+{
+    char key[300];
+    Value *doValue, *idValue;
+    const char *doName, *actionId = NULL;
+    struct json_object_s *actionDef;
+    struct json_object_s *params;
+    /* Scratch arrays for the host callback; only a handful of params exist. */
+    const char *paramNames[32];
+    Value paramValues[32];
+    int paramCount = 0;
+    struct json_object_element_s *paramElem;
+
+    if (quest_pack_prefix[0] == '\0')
+        return;
+    quest_context_key (key, sizeof (key), "action.do");
+    doValue = quest_context_get (vmPtr, key);
+    if (doValue == NULL || doValue->type != String
+            || doValue->string_value == NULL)
+        return;
+    doName = doValue->string_value;
+    quest_context_key (key, sizeof (key), "action.id");
+    idValue = quest_context_get (vmPtr, key);
+    if (idValue != NULL && idValue->type == String
+            && idValue->string_value != NULL)
+        actionId = idValue->string_value;
+
+    actionDef = quest_world_action (doName);
+    if (actionDef == NULL) {
+        log_add (log_Warning, "QuestVM: unknown convpack action '%s'",
+                doName);
+    } else {
+        quest_apply_action_effects (vmPtr, actionDef);
+    }
+
+    params = actionDef != NULL
+            ? get_object_key_as_object (actionDef, "params") : NULL;
+    if (params != NULL) {
+        for (paramElem = params->start; paramElem != NULL
+                && paramCount < 32; paramElem = paramElem->next) {
+            char paramKey[400];
+            Value *paramValue;
+            snprintf (paramKey, sizeof (paramKey), "%saction.param.%s",
+                    quest_pack_prefix, paramElem->name->string);
+            paramValue = quest_context_get (vmPtr, paramKey);
+            if (paramValue == NULL)
+                continue;
+            paramNames[paramCount] = paramElem->name->string;
+            paramValues[paramCount] = *paramValue;
+            paramCount++;
+        }
+    }
+
+    log_add (log_Info, "QuestVM: action '%s' (id '%s')", doName,
+            actionId != NULL ? actionId : "");
+    if (questmark_action_handler != NULL) {
+        questmark_action_handler (doName, actionId, paramCount,
+                paramNames, paramValues);
+    } else if (actionDef != NULL) {
+        log_add (log_Warning, "QuestVM: no host handler for action '%s'",
+                doName);
+    }
+}
+
+static void
+initContextFromJSONObject (TzoVM *vmPtr, struct json_object_s *obj)
+{
+    struct json_object_element_s *oe;
+
+    for (oe = obj->start; oe != NULL; oe = oe->next) {
+        struct json_string_s *s = json_value_as_string (oe->value);
+        struct json_number_s *n = json_value_as_number (oe->value);
+        if (s != NULL) {
+            char *copy = malloc (s->string_size + 1);
+            memcpy (copy, s->string, s->string_size);
+            copy[s->string_size] = '\0';
+            hashmap_put (&vmPtr->context, oe->name->string,
+                    strlen (oe->name->string), makeString (copy));
+        } else if (n != NULL) {
+            hashmap_put (&vmPtr->context, oe->name->string,
+                    strlen (oe->name->string),
+                    makeNumber (atof (n->number)));
+        } else if (json_value_is_true (oe->value)) {
+            hashmap_put (&vmPtr->context, oe->name->string,
+                    strlen (oe->name->string), makeNumber (1.0));
+        } else if (json_value_is_false (oe->value)) {
+            hashmap_put (&vmPtr->context, oe->name->string,
+                    strlen (oe->name->string), makeNumber (0.0));
+        }
+    }
 }
 
 static void
@@ -882,6 +1640,12 @@ replaceWithQuestMarkConversation (LOCDATA *retval, const char *bytecodeFile)
     registerForeignFunction (vm, "eventAddAbsolute", (void *) eventAddAbsolute);
     registerForeignFunction (vm, "eventAddRelative", (void *) eventAddRelative);
 
+    /* Conversation Pack signals (questmark-convpack format 1.0). */
+    registerForeignFunction (vm, "_convpackFillText", (void *) convpackFillText);
+    registerForeignFunction (vm, "_convpackCompare", (void *) convpackCompare);
+    registerForeignFunction (vm, "_convpackLog", (void *) convpackLog);
+    registerForeignFunction (vm, "_convpackAction", (void *) convpackAction);
+
     root = loadQuestFileGetJSON (bytecodeFile);
     if (root == NULL) {
         log_add (log_Error, "QuestVM: could not load '%s'; conversation will "
@@ -893,6 +1657,24 @@ replaceWithQuestMarkConversation (LOCDATA *retval, const char *bytecodeFile)
             (void *) retval->init_encounter_func, (void *) TzoIntro);
 
     rootObj = json_value_as_object (root);
+    quest_root = root;
+    quest_convpack = get_object_key_as_object (rootObj, "convpack");
+    quest_pack_prefix[0] = '\0';
+    if (quest_convpack != NULL) {
+        struct json_object_s *packObj =
+                get_object_key_as_object (quest_convpack, "pack");
+        struct json_string_s *packId = packObj != NULL
+                ? get_object_key_as_string (packObj, "id") : NULL;
+        if (packId != NULL)
+            snprintf (quest_pack_prefix, sizeof (quest_pack_prefix),
+                    "$convpack.%s.", packId->string);
+        log_add (log_Info, "QuestVM: convpack '%s'",
+                packId != NULL ? packId->string : "(no id)");
+    }
+
+    initContextFromJSONObject (vm,
+            get_object_key_as_object (rootObj, "context"));
+
     program = get_object_key_as_array (rootObj, "programList");
     labels = get_object_key_as_object (rootObj, "labelMap");
 
@@ -905,10 +1687,11 @@ replaceWithQuestMarkConversation (LOCDATA *retval, const char *bytecodeFile)
 
     log_add (log_Info, "QuestVM: after assign init_encounter_func=%p.",
             (void *) retval->init_encounter_func);
-    log_add (log_Info, "QuestVM: program[0].type=%d ptr=%p; program[18].ptr=%p",
-            (int) vm->program[0].type,
-            (void *) vm->program[0].function_pointer,
-            (void *) vm->program[18].function_pointer);
+    if (vm->programSize > 0) {
+        log_add (log_Info, "QuestVM: programSize=%d program[0].type=%d ptr=%p",
+                vm->programSize, (int) vm->program[0].type,
+                (void *) vm->program[0].function_pointer);
+    }
 
     retval->uninit_encounter_func = uninit_questmark;
 

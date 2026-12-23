@@ -445,6 +445,32 @@ come up black (the portrait draw path expects to own the frame, which it does
 not when a dev command starts the comm mid-frame). Content loading is what the
 test asserts; use a real homeworld encounter to judge the rendering.
 
+### QuestVM Conversation Packs (`questmark-convpack`, format 1.0)
+
+A `questmark.json` with a top-level `convpack` object is compiled pack output.
+Check that a compiled pack plays in the game (do not commit sample content):
+
+1. compile a pack with `questmark-convpack` (`npx convpack --input pack.json
+   --world world.json --output pack.tzo.json`);
+2. put it in an isolated content copy (`cp -cR` the content dir to `~/.tmp/...`)
+   at `base/comm/human/questmark.json` (human has a `QM_OVERRIDE`) and run the
+   drive harness with `P6014_CONTENT=<copy> tools/test-run.sh`;
+3. `comm human`: the debug log must show `QuestVM: TzoIntro`, the `C response`
+   lines must name the pack's choices, and a screenshot must show a page and
+   its menu; selecting a choice must run the continuation and reach the next
+   node;
+4. signal checks: a text flag copied from another flag must have its
+   placeholders filled **once** (`_convpackFillText`); a date comparison must
+   take the right branch (`_convpackCompare`); an action with world effects
+   must apply them (`_convpackAction`, e.g. `GIVE_RU` raises `RU` before the
+   next line); quitting the comm must not crash in `destroyTzoVM()`.
+
+Known convpack gaps (see the conflict list in the session/handover): context
+flags and memory are encounter-local (not saved/restored yet; the current
+engine-side game commands still need a host action mapping, and voice/portrait/
+music signals are no-ops). `_convpackPage`/`_convpackChoice`/`_convpackText`
+are optional presentation metadata and intentionally not required for play.
+
 ## 4. Screen matrix (agent)
 
 Run the rows that your change touches in **every mode the build supports**:
@@ -500,6 +526,8 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | surface scan nodes (bio/energy) look like 1x specks while everything else is 4x | the lander draws nodes 1:1 (`DrawBatch` in the 4x map context), and the campaign's `graphics.life.26`..`51` (p6014's own creature types, `planets/lifeform.h`) and `graphics.circles_*` fell back to p6014's 1x frames: the assembler's HD pack keep-list only covered `comm.`/`ship.`/`slides.`, and `tools/audit-hd-content.py` hid the whole family behind a blanket `graphics.life.*` allow-list entry claiming they were "1x by design". Now the HD pack keeps the lander-surface prefixes, the blanket entries are gone, and a *hard* audit finding (not suppressible by the allow-list) fires when the campaign's own 4x pack has HD art for an id but HD mode loads its 1x frame. Check HD-AUDIT.md §7 `graphics.life.<n>`: 0 bad members. |
 | an id in the HD pack keeps its 1x art in HD (`graphics.status` 6x6 instead of 24x24) | the assembler appended to p6014's `.rmp` without a trailing newline, so the first appended id was glued onto the last line and silently dropped. `append_rmp()` guarantees the newline; the audit's *Index sanity* section reports any glued line. |
 | a sprite is HD-sized in HD mode but drawn chunky (the in-system Explorer) | its HD art was rescaled from 1x source art: HD-AUDIT.md §6 lists every `-mmod` rebuild next to its 1x source size. Rescaling does not add detail, so pick a higher-resolution source or record the exception. |
+| convpack conversation crashes at uninit (`free(): invalid pointer`/SIGSEGV in `destroyTzoVM`/`freeContextValue`) | Tzo VM `makeNumber` and invoke instructions left `Value`/`value` uninitialised, and `setContext` stored pointers shared with program literals or context entries that `destroyTzoVM` then freed twice. Both initialized and strings copied in `tzo.c`. |
+| convpack shows raw `{FLAG}` in copied text, date branches always take the false side, or an action has no visible effect | `_convpackFillText`, `_convpackCompare`, `_convpackAction` and `_convpackLog` were unknown underscore no-ops. They are now registered in `uqm-questmark.c`; `_convpackAction` applies world effects and calls the optional host action handler. |
 
 ## 7. Failure triage
 
