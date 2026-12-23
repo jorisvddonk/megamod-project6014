@@ -77,6 +77,7 @@ UNICODE shared_phrase_buf[2048];
 FONT ComputerFont;
 
 static BOOLEAN TalkingFinished;
+static BOOLEAN EndCommAfterTracks;
 static CommIntroMode curIntroMode = CIM_DEFAULT;
 static TimeCount fadeTime;
 
@@ -1249,6 +1250,13 @@ EndCommConversation (void)
 	TalkingFinished = TRUE;
 }
 
+void
+EndCommConversationAfterTracks (void)
+{
+	P6014_LOG ("Comm: EndCommConversationAfterTracks called");
+	EndCommAfterTracks = TRUE;
+}
+
 typedef struct summary_state
 {
 	// standard state required by DoInput
@@ -1730,7 +1738,11 @@ DoCommunication (ENCOUNTER_STATE *pES)
 		return TRUE;
 	}
 
-	if (GLOBAL (CurrentActivity) & CHECK_ABORT)
+	if (EndCommAfterTracks)
+	{
+		EndCommAfterTracks = FALSE;
+	}
+	else if (GLOBAL (CurrentActivity) & CHECK_ABORT)
 		UninitOscilloscope ();
 	else if (pES->num_responses == 0)
 	{
@@ -1882,6 +1894,7 @@ HailAlien (void)
 	memset (pCurInputState, 0, sizeof (*pCurInputState));
 
 	TalkingFinished = FALSE;
+	EndCommAfterTracks = FALSE;
 
 	ES.InputFunc = DoCommunication;
 

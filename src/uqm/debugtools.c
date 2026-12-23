@@ -917,12 +917,9 @@ static void
 dt_env_roots (char *buf, size_t size)
 {
 	const char *roots = getenv ("P6014_CONVPACK_ROOTS");
-	const char *dir = getenv ("P6014_CONVPACK_DIR");
 
 	if (roots != NULL && roots[0] != '\0')
 		snprintf (buf, size, "%s", roots);
-	else if (dir != NULL && dir[0] != '\0')
-		snprintf (buf, size, "%s", dir);
 	else
 		snprintf (buf, size, ".");
 }
@@ -1084,7 +1081,7 @@ dt_conv_scan (void)
 		p = sep != NULL ? sep + 1 : NULL;
 	}
 	snprintf (dt_conv_root_note, sizeof (dt_conv_root_note),
-			"roots: %s  (env P6014_CONVPACK_ROOTS / P6014_CONVPACK_DIR)",
+			"roots: %s  (env P6014_CONVPACK_ROOTS)",
 			dt_conv_roots);
 }
 
@@ -1350,7 +1347,6 @@ dt_conv_compile (const DTConvItem *item, char *outPath, size_t outSize)
 	char *argv[16];
 	int argc = 0;
 	const char *bin = getenv ("P6014_CONVPACK_BIN");
-	const char *dir = getenv ("P6014_CONVPACK_DIR");
 	const char *cwd = NULL;
 	BOOLEAN ok;
 
@@ -1362,14 +1358,9 @@ dt_conv_compile (const DTConvItem *item, char *outPath, size_t outSize)
 	st.redraw = TRUE;
 	if (bin != NULL && bin[0] != '\0') {
 		argv[argc++] = (char *) bin;
-	} else if (dir != NULL && dir[0] != '\0') {
-		argv[argc++] = (char *) "npm";
-		argv[argc++] = (char *) "run";
-		argv[argc++] = (char *) "start";
-		argv[argc++] = (char *) "--";
-		cwd = dir;
 	} else {
-		argv[argc++] = (char *) "convpack";
+		argv[argc++] = (char *) "npx";
+		argv[argc++] = (char *) "questmark-convpack";
 	}
 	argv[argc++] = (char *) "--input";
 	argv[argc++] = item->path;
@@ -1777,7 +1768,7 @@ dt_convpack_tool (void)
 		}
 		if (pickCount == 0) {
 			dt_message_view ("CONVPACK",
-					"No matching files found in the convpack roots. Set P6014_CONVPACK_ROOTS or P6014_CONVPACK_DIR.");
+					"No matching files found in the convpack roots. Set P6014_CONVPACK_ROOTS.");
 			continue;
 		}
 		{

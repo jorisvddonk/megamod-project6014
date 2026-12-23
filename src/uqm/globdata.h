@@ -190,6 +190,9 @@ typedef struct
 	/* QuestVM convpack owns the comm music: comm.c must not start the base
 	 * AlienSong itself; _playMod/locdata fallback handles it. */
 	BOOLEAN TzoOwnsMusic;
+	/* QuestVM debug playback uses p6014's '$' computer-font markers even
+	 * through a base LOCDATA whose AlienConv is not Orz/Shofixti. */
+	BOOLEAN TzoDebugComputerTokens;
 } LOCDATA;
 
 enum

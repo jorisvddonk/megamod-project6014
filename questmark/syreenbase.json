@@ -98,12 +98,15 @@
     },
     {
       "type": "push-string-instruction",
-      "value": "\"p6014-voice.ogg\" \"Sorry handsome, but your princess is in another castle.\" npcPhrase\n\n",
-      "comment": "\"p6014-voice.ogg\" \"Sorry handsome, but your princess is in another castle.\" npcPhrase"
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Sorry handsome, but your princess is in another castle."
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "emit"
+      "functionName": "npcPhrase"
     },
     {
       "type": "push-string-instruction",
@@ -291,21 +294,23 @@
     },
     {
       "type": "push-string-instruction",
-      "value": "\"p6014-voice.ogg\" \"Sugar, she was right about you. You are a cutie.\" npcPhrase\n\n",
-      "comment": "\"p6014-voice.ogg\" \"Sugar, she was right about you. You are a cutie.\" npcPhrase"
+      "value": "p6014-voice.ogg"
     },
     {
       "type": "push-string-instruction",
-      "value": "\"ask_menu\" goto\n\n",
-      "comment": "\"ask_menu\" goto"
+      "value": "Sugar, she was right about you. You are a cutie."
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "rconcat"
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ask_menu"
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "emit"
+      "functionName": "goto"
     },
     {
       "type": "invoke-function-instruction",
@@ -317,21 +322,23 @@
     },
     {
       "type": "push-string-instruction",
-      "value": "\"p6014-voice.ogg\" \"Welcome back to our home Captain! We all know about you here.\\nI'm just filling in since Talana left.\\nI suggest talking to our Syreen Commander on the planet below.\" npcPhrase\n\n",
-      "comment": "\"p6014-voice.ogg\" \"Welcome back to our home Captain! We all know about you here.\\nI'm just filling in since Talana left.\\nI suggest talking to our Syreen Commander on the planet below.\" npcPhrase"
+      "value": "p6014-voice.ogg"
     },
     {
       "type": "push-string-instruction",
-      "value": "\"ask_menu\" goto\n\n",
-      "comment": "\"ask_menu\" goto"
+      "value": "Welcome back to our home Captain! We all know about you here.\\nI'm just filling in since Talana left.\\nI suggest talking to our Syreen Commander on the planet below."
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "rconcat"
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ask_menu"
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "emit"
+      "functionName": "goto"
     },
     {
       "type": "invoke-function-instruction",
@@ -343,21 +350,23 @@
     },
     {
       "type": "push-string-instruction",
-      "value": "\"p6014-voice.ogg\" \"Sure is! I suggest you talk to the Syreen Commander\\non the planet below for any questions. \" npcPhrase\n\n",
-      "comment": "\"p6014-voice.ogg\" \"Sure is! I suggest you talk to the Syreen Commander\\non the planet below for any questions. \" npcPhrase"
+      "value": "p6014-voice.ogg"
     },
     {
       "type": "push-string-instruction",
-      "value": "\"ask_menu\" goto\n\n",
-      "comment": "\"ask_menu\" goto"
+      "value": "Sure is! I suggest you talk to the Syreen Commander\\non the planet below for any questions. "
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "rconcat"
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ask_menu"
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "emit"
+      "functionName": "goto"
     },
     {
       "type": "invoke-function-instruction",
@@ -369,12 +378,15 @@
     },
     {
       "type": "push-string-instruction",
-      "value": "\"p6014-voice.ogg\" \"Awww. Isn't she just a sweetheart? You tell her Lucielle says \"Hi\".\" npcPhrase\n\n",
-      "comment": "\"p6014-voice.ogg\" \"Awww. Isn't she just a sweetheart? You tell her Lucielle says \"Hi\".\" npcPhrase"
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Awww. Isn't she just a sweetheart? You tell her Lucielle says \\\"Hi\\\"."
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "emit"
+      "functionName": "npcPhrase"
     },
     {
       "type": "push-string-instruction",
@@ -562,21 +574,23 @@
     },
     {
       "type": "push-string-instruction",
-      "value": "\"p6014-voice.ogg\" \"Sugar, she was right about you. You are a cutie.\" npcPhrase\n\n",
-      "comment": "\"p6014-voice.ogg\" \"Sugar, she was right about you. You are a cutie.\" npcPhrase"
+      "value": "p6014-voice.ogg"
     },
     {
       "type": "push-string-instruction",
-      "value": "\"ask_menu\" goto\n\n",
-      "comment": "\"ask_menu\" goto"
+      "value": "Sugar, she was right about you. You are a cutie."
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "rconcat"
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ask_menu"
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "emit"
+      "functionName": "goto"
     },
     {
       "type": "invoke-function-instruction",
@@ -588,21 +602,23 @@
     },
     {
       "type": "push-string-instruction",
-      "value": "\"p6014-voice.ogg\" \"Why, thank you, sugar!\" npcPhrase\n\n",
-      "comment": "\"p6014-voice.ogg\" \"Why, thank you, sugar!\" npcPhrase"
+      "value": "p6014-voice.ogg"
     },
     {
       "type": "push-string-instruction",
-      "value": "\"ask_menu\" goto\n\n",
-      "comment": "\"ask_menu\" goto"
+      "value": "Why, thank you, sugar!"
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "rconcat"
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ask_menu"
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "emit"
+      "functionName": "goto"
     },
     {
       "type": "invoke-function-instruction",
@@ -902,21 +918,23 @@
     },
     {
       "type": "push-string-instruction",
-      "value": "\"p6014-voice.ogg\" \"None taken. Not everybody can handle this much woman\\nyour loss Captain. Most Syreen are skinny.\" npcPhrase\n\n",
-      "comment": "\"p6014-voice.ogg\" \"None taken. Not everybody can handle this much woman\\nyour loss Captain. Most Syreen are skinny.\" npcPhrase"
+      "value": "p6014-voice.ogg"
     },
     {
       "type": "push-string-instruction",
-      "value": "\"ask_menu\" goto\n\n",
-      "comment": "\"ask_menu\" goto"
+      "value": "None taken. Not everybody can handle this much woman\\nyour loss Captain. Most Syreen are skinny."
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "rconcat"
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ask_menu"
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "emit"
+      "functionName": "goto"
     },
     {
       "type": "invoke-function-instruction",
@@ -928,21 +946,23 @@
     },
     {
       "type": "push-string-instruction",
-      "value": "\"p6014-voice.ogg\" \"Well, the Syreen are big fans of you Captain. \\nFrankly, the story of the handsome captain\\nwho freed us from the Ur-Quan made many Syreen jealous of Talana.\" npcPhrase\n\n",
-      "comment": "\"p6014-voice.ogg\" \"Well, the Syreen are big fans of you Captain. \\nFrankly, the story of the handsome captain\\nwho freed us from the Ur-Quan made many Syreen jealous of Talana.\" npcPhrase"
+      "value": "p6014-voice.ogg"
     },
     {
       "type": "push-string-instruction",
-      "value": "\"ask_menu\" goto\n\n",
-      "comment": "\"ask_menu\" goto"
+      "value": "Well, the Syreen are big fans of you Captain. \\nFrankly, the story of the handsome captain\\nwho freed us from the Ur-Quan made many Syreen jealous of Talana."
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "rconcat"
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ask_menu"
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "emit"
+      "functionName": "goto"
     },
     {
       "type": "invoke-function-instruction",
@@ -954,8 +974,20 @@
     },
     {
       "type": "push-string-instruction",
-      "value": "\"p6014-voice.ogg\" \"We don't have many transport ships, so the minerals help. Thanks!\" npcPhrase\n",
-      "comment": "\"p6014-voice.ogg\" \"We don't have many transport ships, so the minerals help. Thanks!\" npcPhrase\n"
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "We don't have many transport ships, so the minerals help. Thanks!"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "",
+      "comment": "\n"
     },
     {
       "type": "invoke-function-instruction",
@@ -971,12 +1003,11 @@
     },
     {
       "type": "push-string-instruction",
-      "value": "\"ask_menu\" goto\n\n",
-      "comment": "\"ask_menu\" goto"
+      "value": "ask_menu"
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "emit"
+      "functionName": "goto"
     },
     {
       "type": "invoke-function-instruction",
@@ -988,8 +1019,15 @@
     },
     {
       "type": "push-string-instruction",
-      "value": "\"p6014-voice.ogg\" \"Come back anytime, sugar!\" npcPhrase\n\n",
-      "comment": "\"p6014-voice.ogg\" \"Come back anytime, sugar!\" npcPhrase"
+      "value": "p6014-voice.ogg"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Come back anytime, sugar!"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "npcPhrase"
     },
     {
       "type": "push-string-instruction",
@@ -1007,10 +1045,6 @@
       "type": "push-string-instruction",
       "value": "",
       "comment": "\n"
-    },
-    {
-      "type": "invoke-function-instruction",
-      "functionName": "rconcat"
     },
     {
       "type": "invoke-function-instruction",
@@ -1035,29 +1069,29 @@
   ],
   "labelMap": {
     "start": 8,
-    "start__options": 25,
-    "after_holy_crap": 71,
-    "after_holy_crap__options": 75,
-    "after_hello": 77,
-    "after_hello__options": 81,
-    "after_am_i_lost": 83,
-    "after_am_i_lost__options": 87,
-    "nice_complement": 89,
-    "nice_complement__options": 91,
-    "after_i_ll_tell_her": 137,
-    "after_i_ll_tell_her__options": 141,
-    "after_perfect_name": 143,
-    "after_perfect_name__options": 147,
-    "ask_menu": 149,
-    "ask_menu__options": 149,
-    "after_not_hot": 221,
-    "after_not_hot__options": 225,
-    "after_huge_fan": 227,
-    "after_huge_fan__options": 231,
-    "sell_minerals": 233,
-    "sell_minerals__options": 239,
-    "exit_conversation": 241,
-    "exit_conversation__options": 249
+    "start__options": 26,
+    "after_holy_crap": 72,
+    "after_holy_crap__options": 77,
+    "after_hello": 79,
+    "after_hello__options": 84,
+    "after_am_i_lost": 86,
+    "after_am_i_lost__options": 91,
+    "nice_complement": 93,
+    "nice_complement__options": 96,
+    "after_i_ll_tell_her": 142,
+    "after_i_ll_tell_her__options": 147,
+    "after_perfect_name": 149,
+    "after_perfect_name__options": 154,
+    "ask_menu": 156,
+    "ask_menu__options": 156,
+    "after_not_hot": 228,
+    "after_not_hot__options": 233,
+    "after_huge_fan": 235,
+    "after_huge_fan__options": 240,
+    "sell_minerals": 242,
+    "sell_minerals__options": 251,
+    "exit_conversation": 253,
+    "exit_conversation__options": 262
   },
   "programCounter": 0,
   "exit": false,

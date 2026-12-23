@@ -152,6 +152,9 @@ extern BOOLEAN DebugPlayConversation (const char *bytecodeFile,
 #define WAIT_TRACK_ALL  ((COUNT)~0)
 extern void AlienTalkSegue (COUNT wait_track);
 extern void EndCommConversation (void);
+/* Finish the conversation once the already queued speech/subtitles have
+ * played (used by QuestVM scripts that end with `exit` after npcPhrase). */
+extern void EndCommConversationAfterTracks (void);
 BOOLEAN getLineWithinWidth(TEXT *pText, const char **startNext,
 		SIZE maxWidth, COUNT maxChars);
 

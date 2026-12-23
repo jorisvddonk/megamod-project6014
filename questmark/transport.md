@@ -30,7 +30,7 @@
   `"TRANSPORT_SHIP_0_STATUS" propGet 3 eq jgz { 2 randInt "r" setContext "r" getContext 0 eq jgz { "We're making a good headway. The freight is safe and sound." emit } "r" getContext 1 eq jgz { "This hyperspace crap always makes me nauseous.\nBut dogs bark and caravan goes on." emit } }`
   `"TRANSPORT_SHIP_0_STATUS" propGet 4 eq jgz { 2 randInt "r" setContext "r" getContext 0 eq jgz { "We're getting close to our port of call." emit } "r" getContext 1 eq jgz { "Oh man, don't keep us waiting! Can't you see\nhow close we are to our destination, vacation and elation?" emit } }`
   `"transport_whats_up_disabled" 1 propSet`
-  `goto start__options`
+  `"start__options" goto`
 
 * Got something interesting in those containers? `"transport_cargo_disabled" propGet 0 eq`
   `"Among others..." emit`
@@ -48,13 +48,13 @@
   `"c" getContext 10 eq jgz { "Vacuum-packed insurance salesmen\nprepared to take over the world." emit }`
   `"c" getContext 11 eq jgz { "Weather computers, holocorders, artificial intelligences\nall that cheap, mass-produced Sino-Japanese crap." emit }`
   `"transport_cargo_disabled" 1 propSet`
-  `goto start__options`
+  `"start__options" goto`
 
 * Tell me about your schedule in general. `"transport_schedule_disabled" propGet 0 eq`
   `2 randInt "s" setContext`
   `"s" getContext 0 eq jgz { "We follow the standardized alliance freight schedule:\nFreight convoys start from Sol to Procyon on\n7th, 14th, 21st and 28th days of the month,\nunless, of course, there already is a convoy underway.\nAs the Pkunk say\nDon't put all your eggs in the same astral basket and so on. " emit }`
   `"s" getContext 1 eq jgz { "The exciting life of a freighter captain consists of\nfour important dates: The 7th, 14th, 21st and 28th.\nEvery month, year after year, millennia after millennia\nwe start from Sol and end up in Procyon.\nYessir, we're as regular as Arcturian mega-clockwork!\nThere's a catch though: We have to hear that\nthe last convoy has arrived safely before we start a new one.\nWho knows, there might be some\ngrand master planet eaters lurking just around the corner\nwaiting for some convoys to feed on." emit }`
   `"transport_schedule_disabled" 1 propSet`
-  `goto start__options`
+  `"start__options" goto`
 
 * Have a safe trip. You guys are the backbone of our fleet! `"BATTLE_SEGUE" 0 propSet` `"p6014-voice.ogg" "Yeah, right, mr. Shiny Precursor Vessel..." npcPhrase` `exit`

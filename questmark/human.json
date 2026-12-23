@@ -490,12 +490,12 @@
       "functionName": "}"
     },
     {
-      "type": "invoke-function-instruction",
-      "functionName": "goto"
+      "type": "push-string-instruction",
+      "value": "start__options"
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "start__options"
+      "functionName": "goto"
     },
     {
       "type": "push-string-instruction",
@@ -786,12 +786,12 @@
       "functionName": "}"
     },
     {
-      "type": "invoke-function-instruction",
-      "functionName": "goto"
+      "type": "push-string-instruction",
+      "value": "start__options"
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "start__options"
+      "functionName": "goto"
     },
     {
       "type": "push-string-instruction",
@@ -1247,12 +1247,12 @@
       "functionName": "emit"
     },
     {
-      "type": "invoke-function-instruction",
-      "functionName": "goto"
+      "type": "push-string-instruction",
+      "value": "start__options"
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "start__options"
+      "functionName": "goto"
     },
     {
       "type": "push-string-instruction",
@@ -1311,12 +1311,12 @@
       "functionName": "emit"
     },
     {
-      "type": "invoke-function-instruction",
-      "functionName": "goto"
+      "type": "push-string-instruction",
+      "value": "start__options"
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "start__options"
+      "functionName": "goto"
     },
     {
       "type": "push-string-instruction",

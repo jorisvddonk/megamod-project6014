@@ -98,7 +98,7 @@
 #define COMPUTER_TOKEN '$'
 
 /* Whether the current conversation uses computer tokens.  Currently only Orz and the Shofixti Colony. */
-#define isComputerTokenConv (CommData.AlienConv == ORZ_CONVERSATION || CommData.AlienConv == SHOFIXTICOLONY_CONVERSATION)
+#define isComputerTokenConv (CommData.AlienConv == ORZ_CONVERSATION || CommData.AlienConv == SHOFIXTICOLONY_CONVERSATION || CommData.TzoDebugComputerTokens)
 
 static CONTEXT AnimContext;
 
@@ -920,6 +920,15 @@ EndCommConversation (void)
 {
 	P6014_LOG ("QuestVM: EndCommConversation called");
 	TalkingFinished = TRUE;
+	EndCommImmediately = TRUE;
+}
+
+void
+EndCommConversationAfterTracks (void)
+{
+	P6014_LOG ("Comm: EndCommConversationAfterTracks called");
+	/* Leave TalkingFinished FALSE so DoCommunication runs AlienTalkSegue
+	 * over any queued tracks/subtitles before honouring EndCommImmediately. */
 	EndCommImmediately = TRUE;
 }
 

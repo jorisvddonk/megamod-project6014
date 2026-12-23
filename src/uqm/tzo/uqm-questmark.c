@@ -51,6 +51,7 @@ static MUSIC_REF quest_pack_music = NULL;
 
 /* Debug convpack session state. */
 static BOOLEAN quest_sandbox_mode = FALSE;
+static BOOLEAN quest_loaded_computer_tokens = FALSE;
 static BOOLEAN quest_debug_active = FALSE;
 static BOOLEAN quest_debug_ended = FALSE;
 static BOOLEAN quest_debug_paused = FALSE;
@@ -74,6 +75,48 @@ quest_trace (const char *fmt, ...)
     vsnprintf (buf, sizeof (buf), fmt, ap);
     va_end (ap);
     DebugTools_TraceLog ("%s", buf);
+}
+
+/* Tzo strings keep backslash escapes literally (Questmark writes line breaks
+ * as \\n inside double-quoted strings).  Decode them for UQM subtitles and
+ * markdown escapes that came through from the source documents. */
+static char *
+quest_unescape_text (const char *src)
+{
+    char *out;
+    size_t i, o, len;
+
+    if (src == NULL)
+        return NULL;
+    len = strlen (src);
+    out = malloc (len + 1);
+    if (out == NULL)
+        return NULL;
+    for (i = 0, o = 0; i < len; i++) {
+        if (src[i] == '\\' && i + 1 < len) {
+            char c = src[i + 1];
+            switch (c) {
+            case 'n': out[o++] = '\n'; i++; break;
+            case 'r': out[o++] = '\r'; i++; break;
+            case 't': out[o++] = '\t'; i++; break;
+            case '"': out[o++] = '"'; i++; break;
+            case '\\': out[o++] = '\\'; i++; break;
+            case '_': out[o++] = '_'; i++; break;
+            case '*': out[o++] = '*'; i++; break;
+            case '`': out[o++] = '`'; i++; break;
+            default: out[o++] = src[i]; break;
+            }
+        } else {
+#ifndef P6014_CAMPAIGN
+            /* The classic comm has no computer-font token handling. */
+            if (src[i] == '$')
+                continue;
+#endif
+            out[o++] = src[i];
+        }
+    }
+    out[o] = '\0';
+    return out;
 }
 
 static const char *questmarkOverrides[NUM_CONVERSATIONS];
@@ -1730,8 +1773,12 @@ emit (TzoVM *vmPtr)
     text = asString (v);
     if (text == NULL)
         text = "";
-
-    SpliceTrack ((UNICODE *) clip, (UNICODE *) text, NULL, NULL);
+    {
+        char *clean = quest_unescape_text (text);
+        SpliceTrack ((UNICODE *) clip,
+                (UNICODE *) (clean != NULL ? clean : text), NULL, NULL);
+        free (clean);
+    }
 }
 
 static void
@@ -1790,8 +1837,13 @@ quest_npc_phrase_signal (TzoVM *vmPtr, BOOLEAN withTimestamp)
         return;
     }
 
-    SpliceTrack ((UNICODE *) clip, (UNICODE *) text,
-            timestamp != NULL ? (UNICODE *) timestamp : NULL, NULL);
+    {
+        char *clean = quest_unescape_text (text);
+        SpliceTrack ((UNICODE *) clip,
+                (UNICODE *) (clean != NULL ? clean : text),
+                timestamp != NULL ? (UNICODE *) timestamp : NULL, NULL);
+        free (clean);
+    }
     quest_line_voice_owns_emit = TRUE;
 }
 
@@ -1928,8 +1980,10 @@ debugEmit (TzoVM *vmPtr)
 {
     Value v = _pop (vmPtr);
     char *text = asString (v);
+    char *clean = quest_unescape_text (text != NULL ? text : "");
 
-    quest_debug_add_page (text != NULL ? text : "");
+    quest_debug_add_page (clean != NULL ? clean : "");
+    free (clean);
 }
 
 static void
@@ -2144,8 +2198,12 @@ npcPhrase (TzoVM *vmPtr)
         text = "";
     if (clip == NULL || clip[0] == '\0')
         clip = "p6014-voice.ogg";
-
-    SpliceTrack ((UNICODE *) clip, (UNICODE *) text, NULL, NULL);
+    {
+        char *clean = quest_unescape_text (text);
+        SpliceTrack ((UNICODE *) clip,
+                (UNICODE *) (clean != NULL ? clean : text), NULL, NULL);
+        free (clean);
+    }
 }
 
 void
@@ -2164,8 +2222,13 @@ npcPhraseTs (TzoVM *vmPtr)
         clip = "p6014-voice.ogg";
     if (ts == NULL)
         ts = NULL;
-
-    SpliceTrack ((UNICODE *) clip, (UNICODE *) text, (UNICODE *) ts, NULL);
+    {
+        char *clean = quest_unescape_text (text);
+        SpliceTrack ((UNICODE *) clip,
+                (UNICODE *) (clean != NULL ? clean : text),
+                (UNICODE *) ts, NULL);
+        free (clean);
+    }
 }
 
 void
@@ -2219,7 +2282,7 @@ exitQ (TzoVM *vmPtr)
     } else {
         quest_trace ("sandbox: skipped exit segue");
     }
-    EndCommConversation ();
+    EndCommConversationAfterTracks ();
     vmPtr->running = 0;
     vmPtr->exited = 1;
 }
@@ -2243,8 +2306,14 @@ addEscortShips (TzoVM *vmPtr)
     Value raceVal = _pop (vmPtr);
     COUNT numShips = (COUNT) countVal.number_value;
     COUNT raceID = (COUNT) raceVal.number_value;
-    COUNT added = AddEscortShips (raceID, numShips);
+    COUNT added;
 
+    if (quest_sandbox_mode) {
+        quest_trace ("sandbox: skipped addEscortShips");
+        _push (vmPtr, *makeNumber (0.0));
+        return;
+    }
+    added = AddEscortShips (raceID, numShips);
     _push (vmPtr, *makeNumber ((double) added));
 }
 
@@ -2252,6 +2321,10 @@ void
 setSegueQ (TzoVM *vmPtr)
 {
     Value v = _pop (vmPtr);
+    if (quest_sandbox_mode) {
+        quest_trace ("sandbox: skipped setSegue");
+        return;
+    }
     setSegue ((Segue) (int) v.number_value);
 }
 
@@ -2282,6 +2355,10 @@ propSet (TzoVM *vmPtr)
     char *name = asString (nameVal);
 
     if (name != NULL) {
+        if (quest_sandbox_mode) {
+            quest_trace ("sandbox: skipped propSet %s", name);
+            return;
+        }
         setGameStateUint (name, (DWORD) val.number_value);
     }
 }
@@ -2293,6 +2370,11 @@ sisAddCrew (TzoVM *vmPtr)
     int delta = (int) v.number_value;
     COUNT oldCrew = GLOBAL_SIS (CrewEnlisted);
 
+    if (quest_sandbox_mode) {
+        quest_trace ("sandbox: skipped sisAddCrew");
+        _push (vmPtr, *makeNumber (0.0));
+        return;
+    }
     DeltaSISGauges (delta, 0, 0);
 
     _push (vmPtr, *makeNumber ((double) (GLOBAL_SIS (CrewEnlisted) - oldCrew)));
@@ -2305,6 +2387,11 @@ sisAddFuel (TzoVM *vmPtr)
     int delta = (int) v.number_value;
     COUNT oldFuel = GLOBAL_SIS (FuelOnBoard);
 
+    if (quest_sandbox_mode) {
+        quest_trace ("sandbox: skipped sisAddFuel");
+        _push (vmPtr, *makeNumber (0.0));
+        return;
+    }
     DeltaSISGauges (0, delta, 0);
 
     _push (vmPtr, *makeNumber ((double) (GLOBAL_SIS (FuelOnBoard) - oldFuel)));
@@ -2318,6 +2405,11 @@ sisAddLanders (TzoVM *vmPtr)
     int oldCount = GLOBAL_SIS (NumLanders);
     int newCount = oldCount + delta;
 
+    if (quest_sandbox_mode) {
+        quest_trace ("sandbox: skipped sisAddLanders");
+        _push (vmPtr, *makeNumber (0.0));
+        return;
+    }
     if (newCount < 0)
         newCount = 0;
     else if (newCount > MAX_LANDERS)
@@ -2338,6 +2430,11 @@ sisAddResUnits (TzoVM *vmPtr)
     int delta = (int) v.number_value;
     COUNT oldRes = GLOBAL_SIS (ResUnits);
 
+    if (quest_sandbox_mode) {
+        quest_trace ("sandbox: skipped sisAddResUnits");
+        _push (vmPtr, *makeNumber (0.0));
+        return;
+    }
     DeltaSISGauges (0, 0, delta);
 
     _push (vmPtr, *makeNumber ((double) (GLOBAL_SIS (ResUnits) - oldRes)));
@@ -2379,6 +2476,11 @@ syreenSellMinerals (TzoVM *vmPtr)
     COUNT i;
     COUNT total = 0;
 
+    if (quest_sandbox_mode) {
+        quest_trace ("sandbox: skipped syreenSellMinerals");
+        _push (vmPtr, *makeNumber (0.0));
+        return;
+    }
     for (i = 0; i < NUM_ELEMENT_CATEGORIES; ++i) {
         COUNT amount = GLOBAL_SIS (ElementAmounts[i]);
         if (amount != 0) {
@@ -2398,6 +2500,10 @@ raceSetAllied (TzoVM *vmPtr)
     Value flagVal = _pop (vmPtr);
     Value raceVal = _pop (vmPtr);
 
+    if (quest_sandbox_mode) {
+        quest_trace ("sandbox: skipped raceSetAllied");
+        return;
+    }
     SetRaceAllied ((RACE_ID) (int) raceVal.number_value,
             flagVal.number_value != 0.0);
 }
@@ -2407,6 +2513,10 @@ startSphereTrackingQ (TzoVM *vmPtr)
 {
     Value raceVal = _pop (vmPtr);
 
+    if (quest_sandbox_mode) {
+        quest_trace ("sandbox: skipped startSphereTracking");
+        return;
+    }
     StartSphereTracking ((RACE_ID) (int) raceVal.number_value);
 }
 
@@ -2791,6 +2901,11 @@ eventAddAbsolute (TzoVM *vmPtr)
         return;
     }
 
+    if (quest_sandbox_mode) {
+        quest_trace ("sandbox: skipped eventAddAbsolute");
+        _push (vmPtr, *makeNumber (0.0));
+        return;
+    }
     eventNum = eventIdStrToNum (eventId);
     if (eventNum < 0) {
         _push (vmPtr, *makeNumber (-1.0));
@@ -2820,6 +2935,11 @@ eventAddRelative (TzoVM *vmPtr)
         return;
     }
 
+    if (quest_sandbox_mode) {
+        quest_trace ("sandbox: skipped eventAddRelative");
+        _push (vmPtr, *makeNumber (0.0));
+        return;
+    }
     eventNum = eventIdStrToNum (eventId);
     log_add (log_Info,"QuestVM: event '%s' -> num %d", eventId, eventNum);
     if (eventNum < 0) {
@@ -3053,6 +3173,29 @@ quest_load_vm (const char *bytecodeFile, BOOLEAN debugHandlers,
     if (program != NULL)
         initProgramListFromJSONArray (vm, program);
 
+    quest_loaded_computer_tokens = FALSE;
+    {
+        int i;
+        for (i = 0; i < vm->programSize; i++) {
+            const char *s;
+            if (vm->program[i].type != push_string
+                    || vm->program[i].value == NULL)
+                continue;
+            s = vm->program[i].value->string_value;
+            if (s == NULL)
+                continue;
+            while (*s != '\0') {
+                if (*s == '$' && strncmp (s, "$convpack", 9) != 0) {
+                    quest_loaded_computer_tokens = TRUE;
+                    break;
+                }
+                s++;
+            }
+            if (quest_loaded_computer_tokens)
+                break;
+        }
+    }
+
     if (quest_convpack != NULL) {
         quest_engine_sync_into_vm (vm);
         quest_engine_start_program (vm);
@@ -3072,6 +3215,7 @@ replaceWithQuestMarkConversation (LOCDATA *retval, const char *bytecodeFile)
 
     quest_sandbox_mode = FALSE;
     retval->TzoOwnsMusic = FALSE;
+    retval->TzoDebugComputerTokens = FALSE;
     if (!quest_load_vm (bytecodeFile, FALSE, &ownsMusic))
         return retval;
     retval->TzoOwnsMusic = ownsMusic;
@@ -3128,6 +3272,7 @@ init_questmark_debug_conversation (const char *bytecodeFile, BOOLEAN sandbox)
     log_add (log_Info, "QuestVM: debug conversation '%s' [%s]",
             bytecodeFile, sandbox ? "sandbox" : "LIVE");
     base->TzoOwnsMusic = FALSE;
+    base->TzoDebugComputerTokens = FALSE;
     quest_sandbox_mode = sandbox;
     if (!quest_load_vm (bytecodeFile, FALSE, &ownsMusic)) {
         quest_sandbox_mode = FALSE;
@@ -3136,6 +3281,11 @@ init_questmark_debug_conversation (const char *bytecodeFile, BOOLEAN sandbox)
         return NULL;
     }
     base->TzoOwnsMusic = ownsMusic;
+#ifdef P6014_CAMPAIGN
+    base->TzoDebugComputerTokens = quest_loaded_computer_tokens;
+#else
+    base->TzoDebugComputerTokens = FALSE;
+#endif
     base->init_encounter_func = TzoIntro;
     base->uninit_encounter_func = uninit_questmark;
     return base;

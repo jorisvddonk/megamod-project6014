@@ -450,8 +450,8 @@ test asserts; use a real homeworld encounter to judge the rendering.
 A `questmark.json` with a top-level `convpack` object is compiled pack output.
 Check that a compiled pack plays in the game (do not commit sample content):
 
-1. compile a pack with `questmark-convpack` (`npx convpack --input pack.json
-   --world world.json --output pack.tzo.json`);
+1. compile a pack with `questmark-convpack` (`npx questmark-convpack --input
+   pack.json --world world.json --output pack.tzo.json`);
 2. put it in an isolated content copy (`cp -cR` the content dir to `~/.tmp/...`)
    at `base/comm/human/questmark.json` (human has a `QM_OVERRIDE`) and run the
    drive harness with `P6014_CONTENT=<copy> tools/test-run.sh`;
@@ -522,13 +522,13 @@ Checks:
     `--- CHOOSE ---` menu) for a quick check. The toggle applies to both
     `Compile & play` and `Play Tzo script`.
   - `Compile & play convpack...` scans `P6014_CONVPACK_ROOTS`
-    (colon-separated; default `P6014_CONVPACK_DIR` or `.`) for `pack.json`
-    (world sibling/parent) and runs the compiler in the background via
-    `P6014_CONVPACK_DIR` (`npm run start -- --input ... --world ... --output
-    ...`) or `P6014_CONVPACK_BIN` (`--input/--world/--output`). Output goes to
-    `P6014_CONVPACK_CACHE` or `$UQM_CONFIG_DIR/convpack-cache` (or
-    `$TMPDIR/p6014-convpack-cache`). Failure output is shown in a scrollable
-    message view; compile starts/ends appear in the Action Trace.
+    (colon-separated; default `.`) for `pack.json` (world sibling/parent) and
+    runs the published compiler in the background as `npx questmark-convpack
+    --input ... --world ... --output ...` (or `P6014_CONVPACK_BIN` directly
+    with the same arguments). Output goes to `P6014_CONVPACK_CACHE` or
+    `$UQM_CONFIG_DIR/convpack-cache` (or `$TMPDIR/p6014-convpack-cache`).
+    Failure output is shown in a scrollable message view; compile starts/ends
+    appear in the Action Trace.
   - `Play Tzo script...` lists `*.tzo.json`/QuestVM JSON files (contains
     `programList`) under the roots and plays them with the selected player.
   - **Real player check** (mini pack, Sandbox ON, Quick check OFF): selecting
@@ -556,6 +556,16 @@ Checks:
   - **Quick check ON** still works: the terminal Convpack Debug Shell shows
     `mini.tzo.json [SANDBOX]` with `B=Hi Zelnick RU=6500`, and choosing `Give`
     appends `RU=9000 B=Hi Zelnick`.
+  - **Questmark samples** (`P6014_CONVPACK_ROOTS=<repo>/questmark`, Play Tzo
+    script): all nine JSONs load without crashing; `human`, `lurg`,
+    `shofixticolony`, `syreenbase`, `syreenhome` and `transport` accept several
+    choices through the real comm response menu; `yehatpkunk` and `slaverace`
+    play their queued speech and then end back at the debug menu (or `Esc`
+    skips to the menu); `androsynth.UNPORTABLE` shows its short note with a
+    `Close` option. Subtitles must not contain raw Tzo identifiers
+    (`propGet`, `npcPhrase`, `goto`, braces) or literal `\n`; line breaks render
+    as separate subtitle pages. `shofixticolony` uses p6014 computer-font
+    tokens (`$...$`) rendered in the computer font with no `$` visible.
 - **Global State** tool: scrollable view of runtime (activity, clock, star),
   SIS (captain/ship/crew/fuel/RU/landers), debug shell status, and all sorted
   engine named-state properties (numbers and strings). `Home`/`End`/
@@ -623,6 +633,11 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | convpack shows raw `{FLAG}` in copied text, date branches always take the false side, or an action has no visible effect | `_convpackFillText`, `_convpackCompare`, `_convpackAction` and `_convpackLog` were unknown underscore no-ops. They are now registered in `uqm-questmark.c`; `_convpackAction` applies world effects and calls the optional host action handler. |
 | diagonal line across the debug-tools panel (bottom-left to top-right) | `dt_draw_frame()` reset the bottom border's `second.y` to the panel top; it now uses `corner.y + extent.height - 1`, and the frame is checked rectangular in SD/2x/4x. |
 | debug convpack play only opened a terminal shell, not the game's conversation screen | `dt_conv_shell()` used debug-only VM handlers. Real playback is now the default via `DebugPlayConversation()` through `HailAlien`/`DoCommunication`; the terminal shell remains behind `Quick check (terminal shell): ON`. |
+| dialogue shows literal `\n` everywhere | Tzo strings keep backslash escapes; `emit`/`npcPhrase`/debug shell now decode `\n`, `\r`, `\t`, `\"`, `\\` and markdown escapes (`\_`, `\*`) before subtitles. |
+| selecting a response crashes in `i_goto`/`i_setContext` (human/transport) | Sample markdown used unquoted `goto start__options`, which compiled to a stray unknown function plus a `goto` with an empty stack. Fixed to `"start__options" goto` and regenerated the JSON. |
+| conversation ends instantly with no speech (`yehatpkunk`) or crashes | `exitQ` called `EndCommConversation()` (sets `TalkingFinished`) before queued `npcPhrase` tracks played. Now `EndCommConversationAfterTracks()` lets queued subtitles play before ending (`Esc` still cancels immediately). |
+| `shofixticolony` sample prints raw Tzo source and `$` tokens | Its markdown had un-backticked legacy code lines (compiled as `emit` prose); fixed sample markdown + regenerated JSON, and added a debug LOCDATA flag so p6014 `$` computer-font tokens are honoured through the base comm shell. |
+| debug playback of `androsynth.UNPORTABLE` renders a blank comm screen | Long unbroken source tokens exceeded the comm subtitle width (p6014's `getLineWithinWidth` does not split over-long words); reworded the note into normal prose. |
 
 ## 7. Failure triage
 
