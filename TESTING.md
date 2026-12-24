@@ -48,6 +48,23 @@ ninja -C build-p6014   # must be 0 errors
 If a new file was added and is not picked up: `rm -f build-*/obj/release/make.depend`
 (or rerun the cmake configure) before rebuilding.
 
+### Static analysis (agent, optional, ~2 min)
+
+`clang-tidy`, `cppcheck`, `scan-build`, `infer` and `valgrind` are not installed
+on this machine; Apple clang's analyzer is. `tools/tests/clang-analyzer.py`
+reuses the real ninja compile flags for all `campaign6014/` sources plus
+`tzo.c`, `uqm-questmark.c`, `debugtools.c`, `commglue.c` and classic `comm.c`:
+
+```sh
+tools/tests/clang-analyzer.py          # local findings only
+tools/tests/clang-analyzer.py --all    # include third-party/dead-store notes
+```
+
+The current tree has no core/null/uninit findings; the remaining warnings are
+the known `tzo.c` `makeNumber`/`makeString` `Value` allocation leaks (they are
+copied by value throughout the VM and leak a small struct per instruction, not
+a crash cause). Add a check here if a new analyzer tool becomes available.
+
 ## 2. Content gate (agent, ~1 min)
 
 ```sh
@@ -428,10 +445,9 @@ captured a frame and phrases, and the report's `content:` line names the
 conversation's resources (frame/font/colortable/dialogue/music ids, logged by
 `Comm: content ...` in the debug log). That line is the authoritative evidence:
 the engine log rotates at 16 KB, so the `files:` list can be incomplete for
-races whose loads happen later in the run. `comm=` is informational: the p6014 conversation engine (only pkunk uses
-it) runs its own loop that never pumps `DoInput`, so the screen marker and the
-`state` command cannot be observed while it runs - that row is killed by the
-script instead.
+races whose loads happen later in the run. `comm=` is now `yes` for every race including pkunk: the p6014 conversation
+engine runs through `HailAlien`/`DoCommunication`, so it pumps `DoInput` and
+sets the `screen=comm` marker. See the dedicated pkunk exchange check below.
 
 `tools/tests/scene-black.py <png>` reports how much of a comm screenshot's
 scene area is black. It is a *diagnostic*, not a pass criterion: conversations
@@ -444,6 +460,31 @@ Known limitation: entered this way the conversation window's *scene* art can
 come up black (the portrait draw path expects to own the frame, which it does
 not when a dev command starts the comm mid-frame). Content loading is what the
 test asserts; use a real homeworld encounter to judge the rendering.
+
+### Pkunk conversation exchange (p6014 dialog parser)
+
+Only pkunk uses `campaign6014/conversation.c` (the p6014 dialog language).
+`tools/tests/pkunk-conversation.sh` drives a full isolated exchange:
+
+```sh
+tools/tests/pkunk-conversation.sh
+```
+
+It waits for the greeting subtitles and the ORLY node's 3 options, picks
+option 1, lets its multi-line reply play through to the main node's 7 options,
+selects the last option (`Hasta la vista!` -> `.done`), and verifies:
+
+- `conv: 'pkunk' opened` in the debug log;
+- option rows show the captain's lines (`C response: ref=1 text=Did we speak
+  back at Gamma Kreuger?`), not greeting text;
+- the main node's options are posted after the reply;
+- `Comm: HailAlien done` and no `CRASH signal`;
+- 5 screenshots under `$DIR/shots/` (greeting options, main options, exit
+  highlight, reply, after exit).
+
+Passing evidence (2026-12-24): all 7 checks PASS; shots in
+`~/.tmp/p6014-run-qmpkunk-1798074342/shots`; `tools/tests/comm-all.sh pkunk
+shofixticolony vux` all PASS with `comm=yes`.
 
 ### QuestVM Conversation Packs (`questmark-convpack`, format 1.0)
 
@@ -658,6 +699,8 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | debug playback of `androsynth.UNPORTABLE` renders a blank comm screen | Long unbroken source tokens exceeded the comm subtitle width (p6014's `getLineWithinWidth` does not split over-long words); reworded the note into normal prose. |
 | after playing a debug conversation and closing the F12 overlay, the finished conversation is visible again/stuck | Real comm draws on the live `Screen` and normally the game loop redraws underneath; while paused in the modal debug `DoInput`, the overlay re-captured the stale comm frame as its saved screen. `dt_conv_play()` now captures the underlying screen before `DebugPlayConversation()` and stamps it back afterwards. |
 | malformed/unsafe QuestVM script kills the whole game (`throw` did `exit(-1)`, stack underflow/indexed garbage in `i_goto`, infinite loop hang) | Tzo opcodes now record `vm->failed` + `vm->error` instead of exiting; `_pop`/`_push` guard underflow/overflow, `goto` validates label/pc bounds, blocks require a closing `}`, unknown functions fail at load, malformed JSON/instructions fail safely, and `run()` has a 1,000,000-instruction budget. Host ends the comm gracefully and logs/traces `QuestVM: VM error: ...`; quick shell appends a `VM error:` page. |
+| pkunk comm screen blank, wrong response labels, invisible/overlapping speech, or SIGSEGV/SIGABRT in `NPCPhrase`/`freeGreeting`/free | p6014's dialog parser/player was WIP: `RESPONSE_REF` is unsigned `COUNT` so the `-1 - greeting` sentinel wrapped and `ConversationManager` returned as if no options existed; parsed string-table entries were copied 1-based with `parent == NULL`, so every `SetAbsStringTableIndex`/`NPCPhrase` lookup returned NULL; the first line after `option` was never stored in `opt->say` (so response rows fell back to phrase `R-1`, showing greetings); multi-line blocks were joined with embedded NULs so only line 1 rendered; `transientState` keys pointed into consequence strings freed separately; and `pkunk_desc.AlienTextBaseline.y = 0` put the subtitle glyphs above the comm window clip. Fixed table layout/parent (0-based, NUL-safe empty entries, newline-delimited lines), signed sentinel decoding, `say` parsing and freeing, key ownership, and using classic pkunk's baseline (`RES_SIS_SCALE(75)`). Checked by `tools/tests/pkunk-conversation.sh`. |
+| static-analysis crashes: uninitialised response `extra_y`/`tmpseed`, `ady` using itself, NULL `dig->StrDigits` in `NPCNumberPhrase`, `getenv` NULL passed to `strcmp`, `planetRadii[planetByte + 1]` OOB, `% range_types` with 0, Tzo `loadFileGetJSON` with NULL stream/negative size | Fixed the high-confidence clang analyzer findings (`campaign6014/comm.c`, `control.c`, `orbits.c`, `p6014_gen_compat.c`, `conversation.c`, `commglue.c`, `debugtools.c`, `tzo.c`). `tools/tests/clang-analyzer.py` reports no core/null/uninit findings; remaining output is the documented Tzo `Value` allocation leak family. |
 
 ## 7. Failure triage
 

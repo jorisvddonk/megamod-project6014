@@ -537,7 +537,7 @@ RefreshResponses (ENCOUNTER_STATE *pES)
 	BYTE response;
 	SIZE leading;
 	STAMP s;
-	BYTE extra_y; // JMS_GFX
+	BYTE extra_y = 0; // JMS_GFX
 
 	SetContext (SpaceContext);
 	GetContextFontLeading (&leading);
@@ -1390,7 +1390,7 @@ HailAlien (void)
 	P6014_SCREEN (P6014_SCREEN_COMM);
 	FONT PlayerFont, OldFont;
 	MUSIC_REF SongRef = 0;
-	DWORD tmpseed;
+	DWORD tmpseed = (DWORD) GetTimeCounter ();
 	
 	pCurInputState = &ES;
 	memset (pCurInputState, 0, sizeof (*pCurInputState));

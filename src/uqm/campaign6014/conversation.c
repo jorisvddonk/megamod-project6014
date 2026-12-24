@@ -151,12 +151,14 @@ struct ConversationModel_s {
 	GSList *greetings;
 	GSList *nodes;
 	GSList *texts;
-	const char *name;
+	char *name;
 	STRING_TABLE table;
 };
 typedef struct ConversationModel_s ConversationModel;
 
 static void freeModel(ConversationModel *cm) {
+	if (cm == NULL)
+		return;
 	g_slist_free_full(cm->initializers, freeCC);
 	g_slist_free_full(cm->greetings, freeGreeting);
 	g_slist_free_full(cm->nodes, freeNode);
@@ -202,7 +204,7 @@ static int add_string (StringTableBuilder *stb, char *line);
 static char *get_line (uio_Stream *hook);
 static int checkForCase (const char* str);
 static int plusesAndMinuses (const char *expression);
-static char *nextPlusOrBinaryMinus (const char *string);
+static char *nextPlusOrBinaryMinus (char *expression);
 static void applyConsequences (ConditionsConsequences *cc, ConversationModel *cm);
 static void setVal (char *name, int newval, ConversationModel *cm);
 // static guint hash_djb2i(gconstpointer *p);
@@ -224,7 +226,6 @@ static ConversationModel *currentModel;
 static GHashTable *transientState;
 static char *source;
 static int percent;
-static ConversationModel *allModels;
 // END GLOBALS
 
 
@@ -267,7 +268,7 @@ static ConversationModel
 	StringTableBuilder stb;
 	GSList *readout, *head;
 	int i;
-	ConversationModel *out;
+	ConversationModel *out = NULL;
 	ConversationNode *currentNode;
 	DeclarationGoodies dg;
 	
@@ -309,11 +310,10 @@ static ConversationModel
 	}
 	
 	currentNode = NULL;
-	out = g_new(ConversationModel, 1);
-	out->name = who;
+	out = g_new0(ConversationModel, 1);
+	out->name = g_strdup (who);
 	
 	{
-	int nline = 0;
 	while (GET_LINE)
 	{
 		switch (line[0])
@@ -326,18 +326,22 @@ static ConversationModel
 					break; /* switch, not while. Basically, go to the error handler. */
 				out->texts = g_slist_append (out->texts,
 							parseTextItem ( line,  hook, &stb ));
+				g_free (line);
 				continue; /* the while, not the switch. */
 			case 'i':
 				if (strncmp(line, "init", 4) != 0)
 					break;
 				dg = initCode(line);
 				out->initializers = g_slist_append(out->initializers, dg.cc);
+				g_free (dg.name);
+				g_free (line);
 				continue; /* else it falls into the greeting case below */
 			case 'g':
 				if (strncmp(line, "greeting", 8) != 0)
 					break;
 				out->greetings = g_slist_append (out->greetings,
 							parseGreeting( line, hook, &stb ));
+				g_free (line);
 				continue;
 			case 'n':
 				if (strncmp(line, "node", 4) != 0)
@@ -346,6 +350,7 @@ static ConversationModel
 					validateNode (currentNode);
 				currentNode = parseNode ( line);
 				out->nodes = g_slist_append (out->nodes, currentNode);
+				g_free (line);
         continue;
 			case 'o':
 				if (strncmp (line, "option", 6) != 0)
@@ -358,22 +363,36 @@ static ConversationModel
 				} else
 					currentNode->options = g_slist_append (currentNode->options,
 								parseOption ( line, hook, &stb));
+				g_free (line);
 				continue;
 		}
 		// Getting here means an error!
 		printf ("%s%s\n%s\n%s\n%s\n", ERR1, source, ERR2, line, ERR3);
+		g_free (line);
 	} /* end while over file contents */
 	}
 
-	out->table = g_new (STRING_TABLE_DESC, 1);
-	out->table->strings = g_new(STRING_TABLE_ENTRY_DESC, stb.length+1);
+	out->table = g_new0 (STRING_TABLE_DESC, 1);
 	out->table->size = stb.length;
+	out->table->strings = stb.length > 0
+			? g_new0(STRING_TABLE_ENTRY_DESC, stb.length) : NULL;
 	
 	readout = head = g_slist_reverse(stb.list);
-	for (i = 1; i <= stb.length; i++, readout = g_slist_next(readout))
+	for (i = 0; i < stb.length && readout;
+			i++, readout = g_slist_next(readout))
 	{
-		out->table->strings[i] = *((STRING_TABLE_ENTRY_DESC*)(readout->data));
-		g_free(readout->data);
+		STRING_TABLE_ENTRY_DESC *entry =
+				(STRING_TABLE_ENTRY_DESC *) readout->data;
+
+		/* UQM string tables are 0-based and every entry points back at its
+		 * table; SetAbsStringTableIndex needs entry->parent. p6014 stored
+		 * the entries 1-based with a NULL parent, so every NPCPhrase
+		 * lookup came back NULL. Phrase indices in the script stay 1-based
+		 * (import_string returns 1..N) and callers subtract one. */
+		out->table->strings[i] = *entry;
+		out->table->strings[i].parent = out->table;
+		out->table->strings[i].index = i;
+		g_free (entry);
 	}
 	/* g_slist_reverse() relinks the same nodes, so stb.list and head point at
 	 * one list: freeing both frees every node twice (heap corruption, SIGABRT
@@ -399,11 +418,12 @@ static ConversationGreeting
 *parseGreeting (char *line, uio_Stream *hook, StringTableBuilder *stb)
 {
 	DeclarationGoodies dg;
-	ConversationGreeting *out = g_new(ConversationGreeting, 1);
+	ConversationGreeting *out = g_new0(ConversationGreeting, 1);
 
 	
 	dg = initCode(line);
 	out->cc = dg.cc;
+	g_free (dg.name);
 /*	if (dg->name != NULL)
 		log_add (g_strdup_printf ("%s%s\nGreeting had a name. They don't get names.",
 					ERR1, source));
@@ -416,7 +436,8 @@ static ConversationGreeting
 		log_add (g_strdup_printf ("%s%s\n%s", ERR1, source, ERR4));
  */
   // not exceptional case - we're looking at a '.' line
-	out->proceed = g_strdup (line+1);
+	out->proceed = g_strdup (line != NULL ? line + 1 : "");
+	g_free (line);
 
 	return out;
 } /* end parseGreeting(...) */
@@ -443,13 +464,17 @@ static GSList
 	memset (&currentText, 0, sizeof currentText);
 
 	{
-		int nlines = 0;
 	while (GET_LINE)
 	{
 		ket = line;   /* scan this line; ket was used uninitialised before */
 		if ( line[0] == '.') { // all done!
 			index = import_string(&currentText, stb);
 			build = g_slist_prepend(build, GINT_TO_POINTER(index));
+			if (lastLine == NULL)
+			{
+				g_free (line);
+				line = NULL;
+			}
 			break;
 		}
 		
@@ -501,6 +526,8 @@ static GSList
 		{
 			add_string(&currentText, line);
 		}
+		g_free (line);
+		line = NULL;
 	}
 	} // end for all lines
 	
@@ -509,7 +536,8 @@ static GSList
 
 	
 	flip = g_slist_reverse(build);
-	g_slist_free(build);
+	/* g_slist_reverse() relinks the same nodes; freeing `build` here frees
+	 * the head node (now tail) and leaves `flip` dangling. */
 	return flip;
 }
 
@@ -525,7 +553,7 @@ parseNode(char* line)
   DeclarationGoodies dg;
 	ConversationNode *out;
 	
-	out = g_new(ConversationNode, 1);
+	out = g_new0 (ConversationNode, 1);
 	
 	dg = initCode(line);
 	out->cc = dg.cc;
@@ -549,7 +577,8 @@ parseNode(char* line)
 static void
 validateNode (ConversationNode* node)
 {
-
+	if (node == NULL)
+		return;
  if (g_slist_length(node->options) == 0)
 	{
 		printf ("%s%s\nNode provided with no options!",
@@ -575,7 +604,7 @@ static ConversationOption*
 parseOption (char* line, uio_Stream *hook, StringTableBuilder *stb)
 {
 	DeclarationGoodies dg; // not DeclarationGoodies*
-	ConversationOption *out = g_new (ConversationOption, 1);
+	ConversationOption *out = g_new0 (ConversationOption, 1);
 	StringTableBuilder lines;
 	
 	lines.list = NULL;
@@ -585,9 +614,33 @@ parseOption (char* line, uio_Stream *hook, StringTableBuilder *stb)
 	out->cc = dg.cc;
 	out->name = dg.name;
 	
+	/* In p6014's dialog format the first line of an option is what the
+	 * captain says (shown as the selectable response); the following lines
+	 * are the alien's reply. Leaving `say` NULL made DoResponsePhrase fall
+	 * back to the global phrase table at index R-1, showing unrelated
+	 * entries (the greetings). */
+	if (GET_LINE)
+	{
+		if (line[0] == '.')
+		{
+			out->say = g_strdup ("");
+			out->lines = NULL;
+			out->proceed = g_strdup (line + 1);
+			g_free (line);
+			return out;
+		}
+		out->say = g_strdup (line);
+		g_free (line);
+		line = NULL;
+	}
+
+	if (out->say == NULL)
+		out->say = g_strdup ("");
+
 	out->lines = extractSubstitutions(stb, hook, &line);
-	
-	out->proceed = g_strdup (line+1);
+
+	out->proceed = g_strdup (line != NULL ? line + 1 : "");
+	g_free (line);
 	
 	return out;
 } /* end parseOption(...) */
@@ -638,8 +691,10 @@ initCode (char* line )
 	token = strpbrk (line, " \t");
 	if (!token) return out;
 	
-	line = g_strdup (line);
-	token = strtok (line, " \t"); // looking at the keyword. Move past that…
+	{
+	char *work = g_strdup (line);
+	line = work;
+	strtok (line, " \t"); // skip the keyword
 	token = strtok (NULL, " \t");
 	
 	if (token != NULL && isalnum ((unsigned char) token[0]))
@@ -680,6 +735,8 @@ initCode (char* line )
 		
 		token = strtok(NULL, " \t");
 	} // end while more tokens
+	g_free (work);
+	} // end initCode token scope
 	return out;
 }
 
@@ -808,8 +865,10 @@ static int import_string (StringTableBuilder *baby, StringTableBuilder *mommy) {
 	int linelength;
 	
 	
-	nova = g_new (STRING_TABLE_ENTRY_DESC, 1);
-	nova->data = g_new (char, baby->length);
+	nova = g_new0 (STRING_TABLE_ENTRY_DESC, 1);
+	/* +1 and zeroed: an empty import (e.g. a line that is only [name])
+	 * leaves baby->length at 0 and used to return uninitialised bytes. */
+	nova->data = g_new0 (char, baby->length + 1);
 	nova->length = baby->length;
 	nova->parent = mommy->parent;
 	nova->index = ++(mommy->length);
@@ -821,8 +880,11 @@ static int import_string (StringTableBuilder *baby, StringTableBuilder *mommy) {
 		build -= linelength+1;
 		strncpy (build, walk->data, linelength);
 		g_free (walk->data);
-		build[linelength] = '\0';
+		/* UQM string tables delimit dialogue lines with newlines, not
+		 * embedded NULs (a NUL stops font wrapping/display after line one). */
+		build[linelength] = '\n';
 	}
+	nova->data[nova->length] = '\0';
 	g_slist_free (baby->list);
 	mommy->list = g_slist_prepend (mommy->list, nova);
 	
@@ -839,6 +901,7 @@ static int import_string (StringTableBuilder *baby, StringTableBuilder *mommy) {
 static COUNT
 uninit () {
 	freeModel(currentModel);
+	currentModel = NULL;
 	return 0;
 }
 
@@ -862,9 +925,17 @@ void prep_conversation_module (char* who, LOCDATA *fill ) {
 	}
 	
 	currentModel = parseConversationModel (who);
-	if (currentModel == NULL || currentModel->table == NULL)
+	if (currentModel == NULL || currentModel->table == NULL
+			|| currentModel->table->size == 0)
 	{	/* A missing or unparsable conversation file used to crash here. */
 		P6014_LOG ("conv: FAILED to parse comm/%s/%s.txt", who, who);
+		if (currentModel != NULL)
+		{
+			g_free (currentModel->table);
+			currentModel->table = NULL;
+			freeModel (currentModel);
+			currentModel = NULL;
+		}
 		fill->init_encounter_func = cm_intro;
 		fill->uninit_encounter_func = uninit;
 		fill->post_encounter_func = post;
@@ -900,6 +971,8 @@ checkConditions(ConditionsConsequences* cc, ConversationModel* cm)
 {
   GSList *conds;
   int bit;
+	if (cc == NULL || cm == NULL)
+		return TRUE;
 	/* p6014 appends to an uninitialised GSList here ("tmp"), which walks
 	 * garbage and hangs/crashes as soon as a race has initialisers with
 	 * conditions (Pkunk does). The list was never used afterwards. */
@@ -921,18 +994,22 @@ checkConditions(ConditionsConsequences* cc, ConversationModel* cm)
 static int
 getGreeting(ConversationModel* cm)
 {
-	GSList *greetings = cm->greetings;
+	GSList *greetings;
 	ConversationGreeting *cg;
 	int index = 0;
+
+	if (cm == NULL || cm->greetings == NULL)
+		return -1;
+	greetings = cm->greetings;
 	do
 	{
 		cg = (ConversationGreeting*)greetings->data;
-		if (checkConditions (cg->cc, cm) == TRUE)
+		if (cg != NULL && checkConditions (cg->cc, cm) == TRUE)
 			return index;
 		index++;
 	}
 	while ((greetings = g_slist_next (greetings)) != NULL);
-	return 0;
+	return -1;
 }
 
 /**
@@ -941,7 +1018,15 @@ getGreeting(ConversationModel* cm)
 void
 cm_intro ()
 {
-	ConversationManager ( -1 - getGreeting (currentModel));
+	int greeting = getGreeting (currentModel);
+
+	if (greeting < 0)
+	{
+		SET_GAME_STATE (BATTLE_SEGUE, 0);
+		EndCommConversation ();
+		return;
+	}
+	ConversationManager ( -1 - greeting);
 }
 
 /**
@@ -957,18 +1042,51 @@ ConversationManager (RESPONSE_REF R)
 	char *nextNode;
 	RESPONSE_REF i = 1;
     ConversationNode *currentNode;
+	/* RESPONSE_REF is unsigned (COUNT / uint16_t), so the negative
+	 * greeting sentinel (-1 - greeting) arrives here wrapped around.
+	 * Recover the signed value so greetings and options are told apart. */
+	int ref = (int)(int16_t) R;
 	
-	if (R > 0)
+	if (currentModel == NULL)
+	{
+		SET_GAME_STATE (BATTLE_SEGUE, 0);
+		EndCommConversation ();
+		return;
+	}
+	if (ref > 0)
 	{ 
-		ConversationOption *taken = g_slist_nth (currentOptions, R-1)->data;
+		GSList *pick;
+		ConversationOption *taken;
+
+		if (currentOptions == NULL)
+			return;
+		pick = g_slist_nth (currentOptions, (unsigned) (ref - 1));
+		if (pick == NULL)
+		{
+			g_slist_free (currentOptions);
+			currentOptions = NULL;
+			return;
+		}
+		taken = pick->data;
 		applyConsequences (taken->cc, currentModel);
 		nextNode = taken->proceed;
 		walk = taken->lines;
 		g_slist_free (currentOptions); // not free_full, since these are held elsewhere
+		currentOptions = NULL;
 	}
 	else
 	{
-		ConversationGreeting *cg = (g_slist_nth (currentModel->greetings, -1 - R ))->data;
+		GSList *pick = g_slist_nth (currentModel->greetings,
+				(unsigned) (-1 - ref));
+		ConversationGreeting *cg;
+
+		if (pick == NULL)
+		{
+			SET_GAME_STATE (BATTLE_SEGUE, 0);
+			EndCommConversation ();
+			return;
+		}
+		cg = pick->data;
 		applyConsequences (cg->cc, currentModel);
 		nextNode = cg->proceed;
 		walk = cg->lines;
@@ -976,6 +1094,8 @@ ConversationManager (RESPONSE_REF R)
 	
   displaySubstituted(walk);
 
+	if (nextNode == NULL)
+		nextNode = "done";
 	if (0 == strncmp(nextNode, "done", 5))
 	{
 		SET_GAME_STATE (BATTLE_SEGUE, 0);
@@ -990,6 +1110,12 @@ ConversationManager (RESPONSE_REF R)
 	currentNode = getNode (nextNode, currentModel);
 	
 	currentOptions = getOptionList (currentNode, currentModel);
+	if (currentNode == NULL || currentOptions == NULL)
+	{
+		SET_GAME_STATE (BATTLE_SEGUE, 0);
+		EndCommConversation ();
+		return;
+	}
 	
 	for (walk = currentOptions; walk; walk = walk->next)
 	{
@@ -1030,6 +1156,8 @@ getOptionList(ConversationNode* cn, ConversationModel *cm)
 	GSList *out, *walk, *acceptedNames;
 	ConversationOption *step;
 	out = acceptedNames = NULL;
+	if (cn == NULL)
+		return NULL;
 	
 	for (walk = cn->options; walk; walk = g_slist_next (walk))
 	{
@@ -1106,7 +1234,10 @@ applyConsequences (ConditionsConsequences* cc, ConversationModel *cm)
 	char *con, *LHS, *RHS, *cmp, *assemble;
 	int newval, statement;
 	int offset;
+	int lhsAllocated = 0;
 	
+	if (cc == NULL || cm == NULL)
+		return;
 	for (walk = cc->consequences; walk; walk = g_slist_next(walk))
 	{
 		con = walk->data;
@@ -1118,16 +1249,19 @@ applyConsequences (ConditionsConsequences* cc, ConversationModel *cm)
 			LHS = strncpy( g_new (char, offset+1), con, offset);
 			LHS[offset] = '\0';
 			RHS = cmp + 1;
+			lhsAllocated = 1;
 		}
 		else
 		{ // case of implicit assignment - typically boolean flags
 			LHS = con;
 			cmp = "=";
 			RHS = "1";
+			lhsAllocated = 0;
 		}
 		newval = 0;
 		assemble = g_strdup_printf ("%s%s%s", con, cmp, RHS);
 		statement = arithmetic (assemble, cm);
+		g_free (assemble);
 
 		switch (*con)
 		{
@@ -1136,7 +1270,12 @@ applyConsequences (ConditionsConsequences* cc, ConversationModel *cm)
 					// else fall through and set the new value
 			case '+':
 				if (statement)
-					return; // setting an already satisfied condition? Do nothing.
+				{
+					// setting an already satisfied condition? Do nothing.
+					if (lhsAllocated)
+						g_free (LHS);
+					continue;
+				}
 				// otherwise...
 				newval = arithmetic (RHS, cm);
 
@@ -1150,6 +1289,8 @@ applyConsequences (ConditionsConsequences* cc, ConversationModel *cm)
 //			default:
 		} // end switch on style of consequence
 		setVal (LHS, newval, cm);
+		if (lhsAllocated)
+			g_free (LHS);
 	} // end for each consequence
 }	// end applyConsequences(...)
 
@@ -1164,11 +1305,18 @@ setVal (char *name, int newval, ConversationModel *cm)
 	switch (checkForCase (name))
 	{
 		case 2: // only lower-case
-			g_hash_table_insert (transientState, name, GINT_TO_POINTER(newval));
+			/* The table owns its keys (g_free); name may point into the
+			 * consequence list, which is freed separately. */
+			g_hash_table_insert (transientState, g_strdup (name),
+					GINT_TO_POINTER(newval));
 			return;
 		case 3: // mixed case
-			SetGameStateByName (g_strdup_printf ("%s[%s]", cm->name, name), (BYTE)newval);
+		{
+			char *key = g_strdup_printf ("%s[%s]", cm->name, name);
+			SetGameStateByName (key, (BYTE)newval);
+			g_free (key);
 			return;
+		}
 	}
 	SetGameStateByName (name, (BYTE)newval);
 } // end setVal(...)
@@ -1207,14 +1355,14 @@ setVal (char *name, int newval, ConversationModel *cm)
  * status: OKAY
  */
 static int arithmetic(char* expression, ConversationModel* cm) {
-	char *divider, *out, *next;
-	char operator, nextop;
+	char *divider, *next;
+	char operator, nextop = 0;
 	int left, right;
 	
 	if (*expression == '\0')
 		return 0;
 	
-	divider = strpbrk (out, "=<>");
+	divider = strpbrk (expression, "=<>");
 	if (divider)
 	{
 		operator = *divider;
@@ -1224,11 +1372,11 @@ static int arithmetic(char* expression, ConversationModel* cm) {
 		
 		while (divider != NULL)
 		{
-			next = strpbrk (out, "=<>");
+			next = strpbrk (divider+1, "=<>");
 			if (next)
 			{
 				nextop = *next;
-			  *next = '\0';
+				*next = '\0';
 			}
 			right = arithmetic (divider+1, cm);
 			
@@ -1239,9 +1387,12 @@ static int arithmetic(char* expression, ConversationModel* cm) {
 				case '>': left = (left >  right)? 1: 0; break;
 				default:  left = 0;
 			}
+			if (next == NULL)
+				break;
 			operator = nextop;
 			divider = next;
 		}
+		return left;
 	}
 
 	// lowest priority, so split on this and evaluate each side before going.
@@ -1261,11 +1412,12 @@ static int arithmetic(char* expression, ConversationModel* cm) {
 				nextop = *next;
 			  *next = '\0';
 			}
-			
 			right = innerArithmetic (divider+1, cm);
 			
 			left = (operator == '+') ? left+right : left-right;
 			
+			if (next == NULL)
+				break;
 			operator = nextop;
 			divider = next;
 		}
@@ -1283,14 +1435,14 @@ static int arithmetic(char* expression, ConversationModel* cm) {
  * status: OK
  */
 static char *
-nextPlusOrBinaryMinus (const char *expression)
+nextPlusOrBinaryMinus (char *expression)
 {
-	char* out;
+	char *out;
 	
-	out = strpbrk(out, "-+");
+	out = strpbrk (expression, "-+");
 	if (out == expression)
 		out = strpbrk (out+1, "-+"); // manually make sure we don't back out of the string
-	while (out && strchr ("+-*/√^", *(out - 1)) )
+	while (out && out > expression && strchr ("+-*/√^", *(out - 1)) )
 	{ // while the character before this - sign is another operator...
 		out = strpbrk (out+1, "-+");
 	}
@@ -1312,7 +1464,8 @@ innerArithmetic (char* expression, ConversationModel *cm)
 		
 		left = innerArithmetic (expression, cm);
 		right = innerArithmetic (divider + 1, cm);
-		
+		if (right == 0)
+			return 0;
 		return left/right;
 	}
 	
@@ -1335,9 +1488,11 @@ innerArithmetic (char* expression, ConversationModel *cm)
 		left = innerArithmetic (expression, cm);
 		right = innerArithmetic (divider + 1, cm);
 		
-		return (operator == '^')?
-					(int)(pow (left, right)) :
-					(int)(pow (right, 1.0 / left));
+		if (operator == '^')
+			return (int)(pow (left, right));
+		if (left == 0)
+			return 0;
+		return (int)(pow (right, 1.0 / left));
 	}
 	return evaluatePrimitive (expression, cm);
 }
@@ -1379,9 +1534,14 @@ evaluatePrimitive (char* expression, ConversationModel *cm)
 	switch (checkForCase (expression))
 	{
 		case 2: // only lower-case
-			return (int)(g_hash_table_lookup (transientState, expression));
+			return (int)(long)(g_hash_table_lookup (transientState, expression));
 		case 3: // mixed case
-			return (int)(GetGameStateByName (g_strdup_printf ("%s[%s]", cm->name, expression)));
+		{
+			char *key = g_strdup_printf ("%s[%s]", cm->name, expression);
+			int value = (int) GetGameStateByName (key);
+			g_free (key);
+			return value;
+		}
 	}
 	return ((int)(GetGameStateByName (expression)));
 }
@@ -1397,7 +1557,7 @@ plusesAndMinuses (const char* expression)
 {
   int out, odd;
 	out = odd = 0;
-	for ( ; expression; expression++, out++)
+	for ( ; expression && *expression; expression++, out++)
 	{
 		if (*expression == '-')
 			odd++;
@@ -1418,9 +1578,10 @@ plusesAndMinuses (const char* expression)
 static int
 checkForCase (const char* str)
 {
-  int out;
+  int out = 0;
 	const char *walk;
-	walk = str;
+	if (str == NULL)
+		return 0;
 	for (walk = str; *walk != '\0'; walk++)
 	{
 		if (*walk >= 'A' && *walk <='Z')

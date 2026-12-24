@@ -638,17 +638,45 @@ void i_delContext(TzoVM *vm)
 
 struct json_value_s *loadFileGetJSON(TzoVM *vm, char *filename)
 {
+    (void) vm;
     FILE *f = fopen(filename, "rb");
-    fseek(f, 0, SEEK_END);
-    long fsize = ftell(f);
-    fseek(f, 0, SEEK_SET);
+    long fsize;
+    char *inputjson;
+    size_t got;
+    struct json_value_s *root;
 
-    char *inputjson = malloc(fsize + 1);
-    fread(inputjson, 1, fsize, f);
+    if (f == NULL)
+        return NULL;
+    if (fseek(f, 0, SEEK_END) != 0)
+    {
+        fclose(f);
+        return NULL;
+    }
+    fsize = ftell(f);
+    if (fsize < 0 || fseek(f, 0, SEEK_SET) != 0)
+    {
+        fclose(f);
+        return NULL;
+    }
+
+    inputjson = malloc((size_t) fsize + 1);
+    if (inputjson == NULL)
+    {
+        fclose(f);
+        return NULL;
+    }
+    got = fread(inputjson, 1, (size_t) fsize, f);
     fclose(f);
+    if (got != (size_t) fsize)
+    {
+        free(inputjson);
+        return NULL;
+    }
 
     inputjson[fsize] = 0;
-    struct json_value_s *root = json_parse(inputjson, strlen(inputjson));
+    /* json.h parses in place: strings in the returned tree point into
+     * inputjson, so the buffer must stay alive with the root. */
+    root = json_parse(inputjson, strlen(inputjson));
     return root;
 }
 

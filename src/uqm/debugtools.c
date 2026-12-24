@@ -594,7 +594,7 @@ static void
 dt_list_draw (DTListState *st)
 {
 	int i;
-	int rows = st->rows - st->descRows;
+	int rows;
 	int maxWidth = st->page.content.extent.width;
 	RECT highlight;
 	Color oldColor;

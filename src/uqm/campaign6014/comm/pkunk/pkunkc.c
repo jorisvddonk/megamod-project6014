@@ -422,7 +422,11 @@ p6014_init_pkunk_comm (void)
 	pkunk_desc.uninit_encounter_func = uninit_pkunk;
 
 	pkunk_desc.AlienTextBaseline.x = TEXT_X_OFFS + (SIS_TEXT_WIDTH >> 1);
-	pkunk_desc.AlienTextBaseline.y = 0;
+	/* p6014 left this at 0 (a placeholder): the subtitle is drawn in the
+	 * portrait area and y=0 made the font baseline sit at the top clip edge,
+	 * hiding the speech. Use the same lower-portrait position as MegaMod's
+	 * classic Pkunk comm. */
+	pkunk_desc.AlienTextBaseline.y = RES_SIS_SCALE (75);
 	pkunk_desc.AlienTextWidth = SIS_TEXT_WIDTH - 16;
 
 	SET_GAME_STATE (BATTLE_SEGUE, 0);

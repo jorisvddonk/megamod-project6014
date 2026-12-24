@@ -242,6 +242,8 @@ p6014_calc_life_forms (SYSTEM_INFO *SysInfoPtr, COUNT which_life)
 				if (zoneC)
 					range_types += NUM_C_CREATURE_TYPES;
 
+				if (range_types == 0)
+					range_types = 1;
 				index = LOBYTE ((UWORD)rand_val) % range_types;
 
 				if (!zoneA)

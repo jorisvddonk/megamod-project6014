@@ -89,9 +89,8 @@ for race in $RACES; do
 
 	# Pass criterion is "the conversation started and its content loaded":
 	# HailAlien captured a frame AND phrases, and the engine opened at least
-	# one of its content files. `comm=` is informational - the p6014
-	# conversation engine (pkunk) runs its own loop that never pumps DoInput,
-	# so the screen marker / state command cannot be observed while it runs.
+	# one of its content files. Every race, including pkunk's p6014 dialog
+	# engine, now runs through HailAlien/DoCommunication and sets screen=comm.
 	status=PASS
 	[ "$frame" -ge 1 ] && [ "$phrases" -ge 1 ] || status=FAIL
 	{ [ "$nfiles" -ge 1 ] || [ "$music" -ge 1 ]; } || status=FAIL

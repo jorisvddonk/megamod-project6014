@@ -2136,8 +2136,11 @@ p6014_control_init (void)
 	 * (the per-frame ctl_audio_tick() keeps it applied across new games and
 	 * loads, and "audio on" overrides it for the rest of the run). This works
 	 * with or without P6014_CONTROL: the switch alone silences the run. */
-	ctl_audio_mute = (getenv ("P6014_NO_AUDIO") != NULL
-			&& strcmp (getenv ("P6014_NO_AUDIO"), "0") != 0);
+	{
+		const char *no_audio = getenv ("P6014_NO_AUDIO");
+
+		ctl_audio_mute = (no_audio != NULL && strcmp (no_audio, "0") != 0);
+	}
 	if (ctl_audio_mute)
 	{
 		GLOBAL (glob_flags) |= MUSIC_DISABLED | SOUND_DISABLED;

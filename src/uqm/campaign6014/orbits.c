@@ -697,6 +697,8 @@ CheckForHabitable (SOLARSYS_STATE *solarSys)
 		starColor = ORANGE_BODY;
 
 	pPD = solarSys->PlanetDesc;
+	if (numPlanets == 0 || planetByte >= numPlanets)
+		return FALSE;
 	oldRadius = pPD[planetByte].radius;
 
 	habitableRangeMin = HabitableRanges[starColor][0];
@@ -727,7 +729,8 @@ CheckForHabitable (SOLARSYS_STATE *solarSys)
 	planetRadii[planetByte] = newRadius;
 
 	if ((StarSeed && numPlanets == 1) ||
-			planetRadii[planetByte] < planetRadii[planetByte + 1])
+			((planetByte + 1) < numPlanets
+			&& planetRadii[planetByte] < planetRadii[planetByte + 1]))
 	{
 		pPD[planetByte].radius = planetRadii[planetByte];
 		pPD[planetByte].angle = NORMALIZE_ANGLE (LOWORD (rand_val));

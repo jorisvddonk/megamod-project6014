@@ -216,7 +216,7 @@ NPCPhrase_cb (int index, CallbackFunction cb)
 				dx = LOGX_TO_UNIVERSE (GLOBAL_SIS (log_x)) - 333;
 				adx = dx >= 0 ? dx : -dx;
 				dy = 9812 - LOGY_TO_UNIVERSE (GLOBAL_SIS (log_y));
-				ady = dy >= 0 ? dy : -ady;
+				ady = dy >= 0 ? dy : -dy;
 				snprintf (numbuf, sizeof numbuf, "%+04d.%01u,%+04d.%01u",
 						(SIZE)(dy / 10), (COUNT)(ady % 10),
 						(SIZE)(dx / 10), (COUNT)(adx % 10));
@@ -530,7 +530,7 @@ NPCNumberPhrase (int number, const char *fmt, UNICODE **ptrack)
 
 	if (toplevel)
 	{
-		if (queued == 0)
+		if (queued == 0 && dig != NULL && dig->StrDigits != NULL)
 		{	// nothing queued, say "zero"
 			assert (number == 0);
 			*ptrack++ = GetStringSoundClip (SetAbsStringTableIndex (
@@ -641,11 +641,17 @@ getSegue (void)
 	}
 }
 
+static BOOLEAN
+questmark_override_disabled (void)
+{
+	const char *value = getenv ("P6014_DISABLE_QUESTMARK");
+
+	return value != NULL && strcmp (value, "0") != 0
+			&& strcmp (value, "false") != 0;
+}
 #define QM_OVERRIDE(base, file) \
-	(getenv ("P6014_DISABLE_QUESTMARK") && \
-	 strcmp (getenv ("P6014_DISABLE_QUESTMARK"), "0") != 0 && \
-	 strcmp (getenv ("P6014_DISABLE_QUESTMARK"), "false") != 0) ? (base) : \
-	 replaceWithQuestMarkConversation ((base), (file))
+	(questmark_override_disabled () ? (base) : \
+	 replaceWithQuestMarkConversation ((base), (file)))
 
 LOCDATA*
 init_race (CONVERSATION comm_id)
