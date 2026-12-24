@@ -85,7 +85,7 @@ free_image (FRAME *pixarray)
 {
 	BOOLEAN retval;
 	COUNT i, j;
-	void *already_freed[NUM_VIEWS];
+	void *already_freed[NUM_VIEWS] = { NULL };
 
 	retval = TRUE;
 	for (i = 0; i < NUM_VIEWS; ++i)

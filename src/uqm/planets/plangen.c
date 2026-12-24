@@ -2260,6 +2260,7 @@ planet_orbit_init (COUNT width, COUNT height, BOOLEAN forOrbit, COUNT radius)
 	COUNT diameter = height + 1;
 	COUNT ring_diam = (RING_MAX_OUTER_WIDTH (radius) << 1) + 1;
 	COUNT i;
+	BOOLEAN use3d = use3DOSpheres;
 
 	{	// always needed
 		Orbit->lpTopoData = HCalloc(width * height);
@@ -2306,7 +2307,7 @@ planet_orbit_init (COUNT width, COUNT height, BOOLEAN forOrbit, COUNT radius)
 				* (height * (width + spherespanx)));
 
 		if (forOrbit && isPC (optScanStyle) && isPC (optTintPlanSphere)
-				&& !use3DOSpheres)
+				&& !use3d)
 		{	// generate only on that conditions and then use if not NULL
 			Orbit->ScanColors =
 				HMalloc (sizeof (Color*) * NUM_SCAN_TYPES);
@@ -2318,20 +2319,20 @@ planet_orbit_init (COUNT width, COUNT height, BOOLEAN forOrbit, COUNT radius)
 			}
 		}
 
-		if (!use3DOSpheres)
+		if (!use3d)
 			Orbit->light_diff = HMalloc (sizeof (DWORD *) * diameter);
 
 		Orbit->map_rotate = HMalloc (sizeof (MAP3D_POINT *) * diameter);
 
 		for (i = 0; i < diameter; i++)
 		{
-			if (!use3DOSpheres)
+			if (!use3d)
 				Orbit->light_diff[i] = HMalloc (sizeof (DWORD) * diameter);
 			Orbit->map_rotate[i] =
 					HMalloc (sizeof (MAP3D_POINT) * diameter);
 		}
 
-		if (use3DOSpheres)
+		if (use3d)
 		{
 			Orbit->Shade =
 					CaptureDrawable (LoadGraphic (PLANET_MASK_SHADE));
@@ -2613,6 +2614,13 @@ get_vblock_avg (elev_block_t *pblk, SBYTE *pTopo, int x, int y,
 	int min = 127, max = -127;
 	int avg = 0, total_weight = 0;
 
+	if (width == 0 || height == 0)
+	{
+		pblk->min = 0;
+		pblk->max = 0;
+		pblk->avg = 0;
+		return;
+	}
 	// surface wraps around along x
 	x = (x + width) % width;
 	
@@ -2622,6 +2630,13 @@ get_vblock_avg (elev_block_t *pblk, SBYTE *pTopo, int x, int y,
 		y0 = 0;
 	if (y1 > height)
 		y1 = height;
+	if (y1 <= y0)
+	{
+		pblk->min = 0;
+		pblk->max = 0;
+		pblk->avg = 0;
+		return;
+	}
 
 	elev = pTopo + y0 * height + x;
 	for (i = y0; i < y1; ++i, elev += height)
@@ -2640,14 +2655,15 @@ get_vblock_avg (elev_block_t *pblk, SBYTE *pTopo, int x, int y,
 			max = v;
 		if (v < min)
 			min = v;
-		avg += pblk->avg * weight;
+		avg += v * weight;
 		total_weight += weight;
 	}
-	avg /= total_weight;
+	if (total_weight > 0)
+		avg /= total_weight;
 
 	pblk->min = min;
 	pblk->max = max;
-	pblk->avg = avg / (y1 - y0);
+	pblk->avg = avg;
 }
 
 // See description above

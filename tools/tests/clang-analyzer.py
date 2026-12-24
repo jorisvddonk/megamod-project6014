@@ -62,6 +62,22 @@ def collect_targets(camp, mm):
         path = os.path.abspath(os.path.join(ROOT, rel))
         if path in camp and path not in targets:
             targets.append(path)
+    # Root engine files with p6014 campaign patches (#ifdef P6014_CAMPAIGN).
+    for dirpath, _, files in os.walk(os.path.join(ROOT, 'src/uqm')):
+        if '/campaign6014' in dirpath or '/tzo' in dirpath:
+            continue
+        for name in files:
+            if not name.endswith('.c'):
+                continue
+            path = os.path.abspath(os.path.join(dirpath, name))
+            if path not in camp or path in targets:
+                continue
+            try:
+                with open(path, errors='replace') as f:
+                    if 'P6014_CAMPAIGN' in f.read():
+                        targets.append(path)
+            except OSError:
+                pass
     comm = os.path.abspath(os.path.join(ROOT, 'src/uqm/comm.c'))
     if comm in mm:
         targets.append(comm)

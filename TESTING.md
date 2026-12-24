@@ -52,8 +52,9 @@ If a new file was added and is not picked up: `rm -f build-*/obj/release/make.de
 
 `clang-tidy`, `cppcheck`, `scan-build`, `infer` and `valgrind` are not installed
 on this machine; Apple clang's analyzer is. `tools/tests/clang-analyzer.py`
-reuses the real ninja compile flags for all `campaign6014/` sources plus
-`tzo.c`, `uqm-questmark.c`, `debugtools.c`, `commglue.c` and classic `comm.c`:
+reuses the real ninja compile flags for all `campaign6014/` sources, the
+`tzo/` bridge, `debugtools.c`, `commglue.c`, classic `comm.c`, and every root
+`src/uqm/**/*.c` carrying a `P6014_CAMPAIGN` patch:
 
 ```sh
 tools/tests/clang-analyzer.py          # local findings only
@@ -61,7 +62,7 @@ tools/tests/clang-analyzer.py --all    # include third-party/dead-store notes
 ```
 
 The current tree reports **0 findings** (`clang-analyzer.py` output: `analyzed
-102 files, 0 finding(s)`). `valgrind` cannot be installed on this Mac: Homebrew
+125 files, 0 finding(s)`). `valgrind` cannot be installed on this Mac: Homebrew
 refuses it (`valgrind: Linux is required for this software`) and Valgrind does
 not support arm64 macOS; `/usr/bin/leaks` and clang's address sanitizer are the
 local alternatives. Add a check here if a new analyzer tool becomes available.
@@ -746,6 +747,7 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | static-analysis crashes: uninitialised response `extra_y`/`tmpseed`, `ady` using itself, NULL `dig->StrDigits` in `NPCNumberPhrase`, `getenv` NULL passed to `strcmp`, `planetRadii[planetByte + 1]` OOB, `% range_types` with 0, Tzo `loadFileGetJSON` with NULL stream/negative size | Fixed the high-confidence clang analyzer findings (`campaign6014/comm.c`, `control.c`, `orbits.c`, `p6014_gen_compat.c`, `conversation.c`, `commglue.c`, `debugtools.c`, `tzo.c`). `tools/tests/clang-analyzer.py` reports 0 findings. |
 | debug convpack/Tzo run ends with no way to see what changed, or overlay stays over the game | Added `DEBUG RUN DIFF` after every real/Quick check debug run: Tzo context snapshot diff (`questmarkDebugContextDiff*`) + global settings diff (runtime/clock/SIS/named state); Enter closes the overlay to the current screen (`dt_leave_overlay`), Esc/F12 returns to Convpack. Third-party/own code check: `tools/tests/convpack-yehat.sh`. |
 | convpack always draws the Starbase shell instead of the pack's alien race art | Debug conversation loader now maps `convpack.defaultSpeaker` / `display.speakers[0].name` (`race:`/`alien:` prefix allowed) to the p6014 race comm LOCDATA (copying it into a debug shell and normalising baseline y=0); `_showPortrait` is registered. Sample: `src/uqm/convpack_samples/yehat_contact/` (`Comm: content frame=comm.yehat.graphics`). |
+| crash pass: garbage pointer compared in `free_image` (`already_freed` uninitialised), corrupt/unknown ship or fleet index in a save read into `CloneShipFragment`/`LockFleetInfo`, NULL `world`/`CurStarDescPtr`/`pSolarSysState` or `fopen` failure in `fprintfWorld`, uninitialised off-screen landing offsets in `LandingTakeoffSequence`, uninitialised `pblk->avg` (and zero width/height) in `get_vblock_avg`, zero-planet gas-giant ranged generator, stale `use3DOSpheres` in `planet_orbit_init` | Fixed the remaining clang analyzer findings across the root `P6014_CAMPAIGN` files: `init.c` initialises `already_freed`, `load.c` validates `read_16` and skips NULL handles/records, `uqmdebug.c` guards pointers and `fopen`, `lander.c` uses one local `hd`, `plangen.c` averages `v * weight` (previously read uninitialised `pblk->avg`) and guards zero dimensions, `gendefault.c` returns on `NumPlanets == 0`. `tools/tests/clang-analyzer.py` now covers 125 files, 0 findings; both builds green. |
 | QuestVM/Tzo conversation leaks memory every instruction (`makeNumber`/`makeString` `Value` wrapper, `strdup` stack strings, `asString` number temp, context replacements/deletes) | `Value` is now returned by value from `makeNumber`/`makeString`; VM-created strings (concat, charCode, host string pushes, context keys/values, program literals) live in a VM-owned `ownedStrings` arena freed by `destroyTzoVM`; `asString` formats numbers into a static ring buffer; `tzo_context_put` frees replaced/deleted value slots; foreign-function/context keys are copied/owned. Checked with `clang-analyzer.py` (0 findings) and the human QuestMark pack: goodbye exit reached `Comm: HailAlien done`, then a second `comm human` recreated the VM and ran `TzoIntro` again without crashing (runs `~/.tmp/p6014-run-qmtzo-1798075208` / `~/.tmp/p6014-run-qmtzo-1798075365`). |
 
 ## 7. Failure triage

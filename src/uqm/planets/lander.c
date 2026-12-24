@@ -3216,9 +3216,10 @@ LandingTakeoffSequence (LanderInputState *inputState, BOOLEAN landing)
 			++index)
 	{
 		delta += index + 1;
-		landingOfs[index] = -RES_SCALE (delta);
-	}
+		landingOfs[index] = -RES_SCALE (delta);	}
 	assert (delta >= DISTANCE_COVERED && "Increase MAX_OFFSETS!");
+	if (index <= 0)
+		return;
 
 	if (landing)
 	{
@@ -3239,8 +3240,7 @@ LandingTakeoffSequence (LanderInputState *inputState, BOOLEAN landing)
 	// Draw the landing/takeoff lander positions
 	for (index = start; index != end; index += delta)
 	{		
-		ScrollPlanetSide (0, 0, landingOfs[index]);
-		SleepThreadUntil (inputState->NextTime);
+		ScrollPlanetSide (0, 0, landingOfs[index]);		SleepThreadUntil (inputState->NextTime);
 		inputState->NextTime += PLANET_SIDE_RATE;
 	}
 

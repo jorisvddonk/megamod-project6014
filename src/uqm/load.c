@@ -184,15 +184,25 @@ LoadShipQueue (void *fh, QUEUE *pQueue, DWORD size, BOOLEAN try_core)
 	{
 		HSHIPFRAG hStarShip;
 		SHIP_FRAGMENT *FragPtr;
-		COUNT Index;
+		COUNT Index = 0;
 		BYTE tmpb;
+		COUNT skip;
 
-		read_16 (fh, &Index);
+		if (read_16 (fh, &Index) != 1)
+			return;
 
 		Index = RaceIDSwapper ((BYTE)Index, try_core);
 
 		hStarShip = CloneShipFragment (Index, pQueue, 0);
+		if (!hStarShip)
+		{	/* Corrupt/unknown ship index: skip the rest of the record. */
+			for (skip = 0; skip < 9; ++skip)
+				read_8 (fh, NULL);
+			continue;
+		}
 		FragPtr = LockShipFrag (pQueue, hStarShip);
+		if (!FragPtr)
+			continue;
 
 		// Read SHIP_FRAGMENT elements
 		read_8  (fh, &FragPtr->captains_name_index);
@@ -219,12 +229,22 @@ LoadRaceQueue (void *fh, QUEUE *pQueue, DWORD size)
 	{
 		HFLEETINFO hStarShip;
 		FLEET_INFO *FleetPtr;
-		COUNT Index;
+		COUNT Index = 0;
+		COUNT skip;
 
-		read_16 (fh, &Index);
+		if (read_16 (fh, &Index) != 1)
+			return;
 
 		hStarShip = GetStarShipFromIndex (pQueue, Index);
+		if (!hStarShip)
+		{	/* Corrupt/unknown fleet index: skip the rest of the record. */
+			for (skip = 0; skip < 28; ++skip)
+				read_8 (fh, NULL);
+			continue;
+		}
 		FleetPtr = LockFleetInfo (pQueue, hStarShip);
+		if (!FleetPtr)
+			continue;
 
 		// Read FLEET_INFO elements
 		read_16 (fh, &FleetPtr->allied_state);

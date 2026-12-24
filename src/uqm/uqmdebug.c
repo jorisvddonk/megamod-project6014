@@ -1377,9 +1377,11 @@ fprintfWorld (const PLANET_DESC *world)
 {
 	PLANET_INFO *info;
 	UNICODE buf[200];
-	FILE *fp = fopen ("planetLog.txt", "a");
-	POINT universe = CurStarDescPtr->star_pt;
+	FILE *fp;
+	POINT universe;
 
+	if (world == NULL || CurStarDescPtr == NULL || pSolarSysState == NULL)
+		return;
 	if (world->data_index == HIERARCHY_STARBASE
 		|| world->data_index == SA_MATRA
 		|| world->data_index == DESTROYED_STARBASE
@@ -1387,6 +1389,10 @@ fprintfWorld (const PLANET_DESC *world)
 	{
 		return;
 	}
+	fp = fopen ("planetLog.txt", "a");
+	if (fp == NULL)
+		return;
+	universe = CurStarDescPtr->star_pt;
 
 	fprintf (fp, "Coords:     %03u.%01u : %03u.%01u\n",
 			universe.x / 10, universe.x % 10,

@@ -459,6 +459,8 @@ GenerateGasGiantRanged (SOLARSYS_STATE *solarSys)
 #define DWARF_GASG_DIST SCALE_RADIUS (12)
 	DWORD rand = RandomContext_GetSeed (SysGenRNG);
 
+	if (pSunDesc->NumPlanets == 0)
+		return;
 	for (i = 0; i < pSunDesc->NumPlanets; i++)
 	{
 		if (solarSys->PlanetDesc[i].radius >= DWARF_GASG_DIST)
