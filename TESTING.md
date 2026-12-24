@@ -536,10 +536,9 @@ Check that a compiled pack plays in the game (do not commit sample content):
    engine's current `ResUnits` (not the world start value), an action effect
    such as `GIVE_RU` must raise it, and a second conversation in the same run
    must still see the raised value; the SIS/live field and the engine named
-   state prop must agree.  `PLACE`/`MAP`/`ERA` must be derived engine-side and
-   staged into named state at conversation load (writes during the
-   conversation go through the same state functions, with R75 setting
-   conversation-local overrides).  Quitting the comm must
+   state prop must agree.  `PLACE`/`MAP`/`ERA` must be derived live
+   engine-side on each `flagGet` (writes during the conversation keep a
+   conversation-local override, e.g. R75).  Quitting the comm must
    not crash in `destroyTzoVM()`.
 
 Engine integration is via Tzo foreign functions and underscore signals only;
@@ -548,7 +547,7 @@ is VM-local scratch (page metadata, `.tmp.*`, `.action.*`) and is never copied
 to or from game state.  World flags and persistent pack memory go through the
 host foreign functions `flagGet`, `flagSet`, `flagHas`, `flagDel`; special
 flags read/write live engine fields (`RU` ↔ `ResUnits`, etc.) on each call,
-and `PLACE`/`MAP`/`ERA` are staged into named state at conversation load.
+and `PLACE`/`MAP`/`ERA` are derived live on each `flagGet` (R75 writes keep a conversation-local override).
 Old compiled bytecode that used `getContext`/`setContext` for flags must be
 recompiled with the updated compiler.  Saves keep the legacy
 `gameStateBitMap` chunk unchanged and add an optional `StKV` named key/value
