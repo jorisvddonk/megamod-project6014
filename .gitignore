@@ -298,6 +298,8 @@ cmake-debug
 cmake-release
 cmake-build
 thirdparty
+!src/uqm/tzo/thirdparty/
+!src/uqm/tzo/thirdparty/**
 
 build/msvs2008/UrQuanMasters\.vcproj\.DESKTOP-TCJIFU9\.seros\.user
 
