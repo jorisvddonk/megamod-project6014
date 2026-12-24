@@ -521,6 +521,18 @@ memory mirror into the engine's named-state table (and live SIS/engine fields
 via the special sync bindings); only names present in `gameStateBitMap` are
 persisted by the existing save system.
 
+Homeworlds: `PLACE` falls back to the pack's compiled `home` entry for the
+current `ERA` (with `"*"` as wildcard) when no named place matches: the
+declared star + `body` sets `HOMEWORLD`, any other body or the star alone sets
+`HOME_SYSTEM`. The current body comes from `GLOBAL(ip_planet)` or, when in
+orbit from the outer system where `ip_planet` is 0, from
+`pSolarSysState->pOrbitalDesc` (`planetIndex + 1`, excluding moons for now).
+Check: a probe pack with `home.PRESENT = {map:TRUESPACE, star:PROCYON,
+body:PROCYON_P1}` logs `QuestVM: place ... place=HOME_SYSTEM` while in the
+Procyon system and `place=HOMEWORLD` after `goto planet 1`/`await orbitmenu`.
+Passing evidence (2026-12-24): `~/.tmp/p6014-run-6782221` (screenshots
+`1-home-system-diff`, `2-homeworld-diff` show the matching starters/pages).
+
 Voice/music checks:
 - every line is fenced by `_convpackLineStart` / `_convpackLineEnd`;
 - a voiced line whose `line.voice` clip exists raises `_npcPhrase` (or

@@ -1870,6 +1870,41 @@ quest_lookup_place (const char *starId, const char *bodyId,
     return FALSE;
 }
 
+/* Fall back to this pack's declared home (convpack.home, per era with
+ * "*" as the wildcard) when no named place matched: on its body is
+ * HOMEWORLD, anywhere else around its star is HOME_SYSTEM. */
+static BOOLEAN
+quest_lookup_home (const char *era, const char *starId, const char *bodyId,
+        char *out, size_t outSize)
+{
+    struct json_object_s *home, *entry;
+    struct json_string_s *star, *body;
+
+    if (quest_convpack == NULL)
+        return FALSE;
+    home = get_object_key_as_object (quest_convpack, "home");
+    if (home == NULL)
+        return FALSE;
+    entry = get_object_key_as_object (home, (char *) era);
+    if (entry == NULL)
+        entry = get_object_key_as_object (home, (char *) "*");
+    if (entry == NULL)
+        return FALSE;
+    star = get_object_key_as_string (entry, "star");
+    if (star == NULL || strcmp (star->string, starId) != 0)
+        return FALSE;
+    body = get_object_key_as_string (entry, "body");
+    if (body != NULL && body->string[0] != '\0') {
+        if (bodyId != NULL && strcmp (body->string, bodyId) == 0)
+            snprintf (out, outSize, "%s", "HOMEWORLD");
+        else
+            snprintf (out, outSize, "%s", "HOME_SYSTEM");
+    } else {
+        snprintf (out, outSize, "%s", "HOMEWORLD");
+    }
+    return TRUE;
+}
+
 static void
 quest_engine_update_place_flags (TzoVM *vmPtr)
 {
@@ -1888,15 +1923,33 @@ quest_engine_update_place_flags (TzoVM *vmPtr)
         starName[0] = '\0';
         GetClusterName (CurStarDescPtr, (UNICODE *) starName);
         quest_upper_ident (starName, starId, sizeof (starId));
-        if (GLOBAL (ip_planet) > 0) {
-            snprintf (bodyId, sizeof (bodyId), "%s_P%u", starId,
-                    (unsigned) GLOBAL (ip_planet));
-            if (!quest_lookup_place (starId, bodyId, place, sizeof (place))) {
-                if (!quest_lookup_place (starId, NULL, place, sizeof (place)))
-                    snprintf (place, sizeof (place), "%s", "ELSEWHERE");
-            }
-        } else if (!quest_lookup_place (starId, NULL, place, sizeof (place)))
-            snprintf (place, sizeof (place), "%s", "ELSEWHERE");
+        {
+            unsigned bodyIndex = 0;
+            if (GLOBAL (ip_planet) > 0)
+                bodyIndex = (unsigned) GLOBAL (ip_planet);
+            else if (pSolarSysState != NULL && pSolarSysState->InOrbit
+                    && pSolarSysState->pOrbitalDesc != NULL
+                    && !worldIsMoon (pSolarSysState,
+                            pSolarSysState->pOrbitalDesc))
+                bodyIndex = (unsigned) (planetIndex (pSolarSysState,
+                        pSolarSysState->pOrbitalDesc) + 1);
+            if (bodyIndex > 0) {
+                snprintf (bodyId, sizeof (bodyId), "%s_P%u", starId,
+                        bodyIndex);
+                if (!quest_lookup_place (starId, bodyId, place,
+                        sizeof (place))) {
+                    if (!quest_lookup_place (starId, NULL, place,
+                            sizeof (place))
+                            && !quest_lookup_home (era, starId, bodyId,
+                                    place, sizeof (place)))
+                        snprintf (place, sizeof (place), "%s", "ELSEWHERE");
+                }
+            } else if (!quest_lookup_place (starId, NULL, place,
+                    sizeof (place))
+                    && !quest_lookup_home (era, starId, NULL, place,
+                            sizeof (place)))
+                snprintf (place, sizeof (place), "%s", "ELSEWHERE");
+        }
         preferredPlace = place;
     } else {
         preferredPlace = "OPEN_SPACE";
@@ -1907,6 +1960,12 @@ quest_engine_update_place_flags (TzoVM *vmPtr)
     quest_engine_set_place_flag (vmPtr, "ERA", era);
     quest_engine_set_place_flag (vmPtr, "MAP", map);
     quest_engine_set_place_flag (vmPtr, "PLACE", place);
+#ifdef P6014_CAMPAIGN
+    p6014_log ("QuestVM: place era=%s map=%s place=%s", era, map, place);
+#else
+    log_add (log_Info, "QuestVM: place era=%s map=%s place=%s",
+            era, map, place);
+#endif
 }
 
 static void
