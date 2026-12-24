@@ -488,6 +488,31 @@ Passing evidence (2026-12-24): all 7 checks PASS; shots in
 `~/.tmp/p6014-run-qmpkunk-1798074342/shots`; `tools/tests/comm-all.sh pkunk
 shofixticolony vux` all PASS with `comm=yes`.
 
+### Comm playback track placement (SD/2x/4x)
+
+`campaign6014/comm.c` measures the loaded conversation frame and the
+playback-track frame from `graphics.activity` (frame 5): the track starts
+directly below the conversation picture and is as high as the track frame
+(15px in SD/2x, 30px in 4x). `DrawSISComWindow()` starts the blue response
+panel at `SLIDER_Y + SLIDER_HEIGHT`, so the track uses a strip of the blue
+area and replies start below it. In the campaign build `DrawSlider()` draws
+the track even when `usingSpeech` is false / PC smooth scroll is selected (the
+p6014 voice track is driven by the track player independently of MegaMod's
+voice-pack flag). Button travel is clamped to the track frame width so the
+smaller SD/2x art cannot leave a trail of stale buttons when the panel is
+wider.
+
+Check with `tools/tests/convpack-yehat.sh` under isolated config dirs for
+`resolutionfactor` 0, 1 and 2 (copy `uqm.cfg` and change only the factor): on
+the subtitle and options screenshots the track strip must be visible directly
+below the picture (not over the portrait), the blue panel must start below the
+track, and replies must remain inside the blue panel. Evidence (2026-12-24):
+4x `~/.tmp/p6014-run-convyehat-4x-track2/shots`, SD
+`~/.tmp/p6014-run-convyehat-sd-track2/shots`, 2x
+`~/.tmp/p6014-run-convyehat-2x-track2/shots` (the script's "Enter left debug
+tools" check fails in 2x because the menu boot sequence does not start a new
+game in this mode, but the conversation screenshots verify the track strip).
+
 ### QuestVM Conversation Packs (`questmark-convpack`, format 1.0)
 
 A `questmark.json` with a top-level `convpack` object is compiled pack output.
@@ -753,7 +778,7 @@ Pass criteria are visual facts that can be asserted from a screenshot.
 | New game + intro | Return ×2 | intro slides advance, skip works, no band behind slide text |
 | Solar system (Procyon) | after intro → NAVIGATE | systems/planets match p6014 (`compare-solsys.py` for data; art check by eye) |
 | SIS panel | any flight screen | no black boxes behind text; `FUEL`/`CREW` labels and values sit in the panel's **black** columns; `CAPTAIN`/ship name in the header; RU bar in the green strip; Explorer ship is smooth HD, not chunky (and the run log has no `SD art in HD mode: graphics.flagship`) |
-| Comm screen | dock → talk | speech drawn over the scene with a **thin outline**, no black band; replies indented inside the blue panel and wrapped inside it; oscilloscope/scroll slider sane |
+| Comm screen | dock → talk | speech drawn over the scene with a **thin outline**, no black band; playback track strip directly below the portrait (not over it) with the blue response panel starting below it; replies indented inside the blue panel and wrapped inside it; oscilloscope sane |
 | Starbase menu | dock | blue Procyon backdrop; buttons wide enough for MegaMod's labels; no overflow off the art |
 | Outfit | starbase → Outfit Starship | p6014 layout + HD art, fuel bar/lander icons aligned; adding fuel/modules updates the SIS **and does not hang or crash**; Escape returns to the starbase |
 | Shipyard | starbase → Shipyard | ship list/blueprint aligned, captain names legible, Escape returns |
@@ -783,6 +808,7 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | black boxes behind `FUEL`/`CREW`/values in the SIS | p6014 erase fills that assume a black panel; values now restore the panel art |
 | `FUEL`/`CREW` a third of a panel too low | Explorer panel art is 190x548 with its layout in the top 411 rows; crop then scale to 252x548 |
 | reply options run past the comm panel | MegaMod's glyphs are wider; `COMM_TEXT_INDENT` |
+| playback track over the bottom of the comm portrait, missing with no speech pack, or leaving a trail of stale buttons at 2x | campaign comm used MegaMod's `SLIDER_Y = RES_SCALE(107)` and conditional `SLIDER_HEIGHT`, while p6014's 4x frame is 474px high; `DrawSlider()` also skipped when `!usingSpeech && optSmoothScroll == OPT_PC`. Campaign now derives Y/height from the loaded picture and `graphics.activity` frame 5, starts the blue panel below the track, draws the track in campaign builds, and clamps button travel to the track frame width. |
 | starbase menu buttons overflow the art | buttons are art-baked; widened with `tools/compose-rects.swift` |
 | Explorer drawn chunky in the SIS | panel art has a nearest-neighbour upscale baked in; composite p6014's smooth `ships/explorer` art |
 | in-system Explorer stamp looks soft/SD (a blurred blob) | `graphics.flagship` was p6014's 1x nav art (33x36) enlarged to 52x52; the 16 headings are now rotated out of the HD `explorer-big-000.png` at 4x supersample + Lanczos |

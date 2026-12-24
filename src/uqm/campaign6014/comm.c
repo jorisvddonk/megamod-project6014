@@ -66,6 +66,53 @@
 
 #include <ctype.h>
 
+/* Project 6014 places the playback track directly below the conversation
+ * picture, using a strip of the blue response area. MegaMod's comm.h puts
+ * SLIDER_Y at RES_SCALE(107), which is inside p6014's HD frames (474px high
+ * at 4x); derive the strip from the loaded picture and track frames so it
+ * stays below the picture in SD, 2x and 4x. */
+static COORD
+comm_slider_y (void)
+{
+	RECT r;
+
+	if (CommData.AlienFrame != NULL
+			&& GetFrameRect (CommData.AlienFrame, &r))
+		return r.extent.height;
+
+	return (107 << RESOLUTION_FACTOR) + RES_CASE (0, 23, 46);
+}
+
+static SIZE
+comm_slider_height (void)
+{
+	RECT r;
+
+	if (ActivityFrame != NULL
+			&& GetFrameRect (SetAbsFrameIndex (ActivityFrame, 5), &r))
+		return r.extent.height;
+
+	return RES_CASE (15, 15, 30);
+}
+
+static SIZE
+comm_slider_width (void)
+{
+	RECT r;
+
+	if (ActivityFrame != NULL
+			&& GetFrameRect (SetAbsFrameIndex (ActivityFrame, 5), &r)
+			&& r.extent.width < SIS_SCREEN_WIDTH)
+		return r.extent.width;
+
+	return SIS_SCREEN_WIDTH;
+}
+
+#undef SLIDER_Y
+#undef SLIDER_HEIGHT
+#define SLIDER_Y (comm_slider_y ())
+#define SLIDER_HEIGHT (comm_slider_height ())
+
 #define MAX_RESPONSES 10 // JMS: Increased this from default 8 to house starbase communications
 #define BACKGROUND_VOL \
 		(speechVolumeScale == 0.0f ? NORMAL_VOLUME : (NORMAL_VOLUME >> 1))
@@ -618,9 +665,12 @@ InitSpeechGraphics (void)
 {
 	InitOscilloscope (SetAbsFrameIndex (ActivityFrame, 9));
 
-	InitSlider (0, SLIDER_Y, SIS_SCREEN_WIDTH,
+	InitSlider (0, SLIDER_Y, comm_slider_width (),
 			SetAbsFrameIndex (ActivityFrame, 5),
 			SetAbsFrameIndex (ActivityFrame, 2));
+	/* Force the first DrawSlider() of this conversation even if the track
+	 * offset happens to match the previous one. */
+	SetSliderImage (SetAbsFrameIndex (ActivityFrame, 2));
 }
 
 static void

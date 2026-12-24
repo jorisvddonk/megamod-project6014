@@ -252,7 +252,11 @@ DrawSlider (void)
 	int offs;
 	static int last_offs = -1;
 
-	if (sliderDisabled || (!usingSpeech && optSmoothScroll == OPT_PC))
+	if (sliderDisabled
+#ifndef P6014_CAMPAIGN
+			|| (!usingSpeech && optSmoothScroll == OPT_PC)
+#endif
+			)
 		return;
 	
 	offs = GetTrackPosition (sliderSpace);
