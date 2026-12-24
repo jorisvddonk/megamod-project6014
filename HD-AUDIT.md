@@ -7,11 +7,11 @@ A row is *SD-in-HD* when the art the campaign supplies in HD mode (resolution fa
 ## Summary
 
 - resource ids the campaign supplies art for: 481
-- HD (or MegaMod art kept): 357
+- HD (or MegaMod art kept): 377
 - overridden in SD only (HD keeps MegaMod art): 10
 - campaign-only art with no HD counterpart to compare: 0
 - **SD-in-HD, needs fixing: 0**
-- SD-in-HD, allow-listed deliberate exceptions: 114
+- SD-in-HD, allow-listed deliberate exceptions: 94
 
 ## 1. SD-in-HD (needs fixing or an allow-list entry)
 
@@ -38,8 +38,8 @@ These are reported by the tool but never fail the audit and never warn at runtim
 | `graphics.shipyard` | 1 | `graphics.shipyard` (980x622) | HD shipyard art is a 4x rebuild of p6014's 1x frames for the same reason as graphics.outfit: p6014's hires layout is 4.4x and the campaign draws the shipyard at MegaMod's 980x622 frame. |
 | `planet.*` | 1 | `planet.samatra.large` (148x74) | Planet surface stamps: rendered scaled by the planet renderer, so the source art is 1x for both modes; MegaMod has no HD art for the p6014 planet types. |
 | `ship.*.graphics.captain` | 31 | `ship.androsynth.graphics.captain` (165x90) | Captain portraits: p6014's HD captain art is 165x90 where MegaMod's HD frame is 232x128 (and the player's captain is rebuilt from p6014's 58x32 1x portrait); the shipyard draws them 1:1, so they are HD for the campaign even though they are below MegaMod's frame budget. |
-| `ship.*.graphics.*` | 62 | `ship.arilou.graphics.skiff.large` (56x58) | p6014's ships are authored at its own ~3.1-4.4x scale instead of MegaMod's frame size; the battle/melee engine draws ship sprites at 1:1, so these are HD for the campaign even when they differ from MegaMod's frame budget for that ship. |
-| `ship.*.icons` | 6 | `ship.flagship.icons` (62x61) | Ship picker icons: p6014's icons are HD-sized for its own melee layout. |
+| `ship.*.graphics.*` | 42 | `ship.baul.graphics.baulspray.large` (32x36) | p6014's ships are authored at its own ~3.1-4.4x scale instead of MegaMod's frame size; the battle/melee engine draws ship sprites at 1:1, so these are HD for the campaign even when they differ from MegaMod's frame budget for that ship. |
+| `ship.*.icons` | 6 | `ship.chmmr.icons` (46x55) | Ship picker icons: p6014's icons are HD-sized for its own melee layout. |
 | `ship.*.meleeicons` | 1 | `ship.supox.meleeicons` (44x100) | Melee picker icons: HD-sized for p6014's own melee layout. |
 
 ## 3. OK (HD)
@@ -145,16 +145,19 @@ These are reported by the tool but never fail the audit and never warn at runtim
 | `ship.androsynth.graphics.bubble.large` | 41x42 | `addons/p6014-hd/ships/androsynth/bubble-big.ani` | HD | 6.9x of campaign 1x 6x6 |
 | `ship.androsynth.graphics.bubble.medium` | 20x21 | `addons/p6014-hd/ships/androsynth/bubble-med.ani` | HD | 6.8x of campaign 1x 3x3 |
 | `ship.androsynth.graphics.bubble.small` | 10x10 | `addons/p6014-hd/ships/androsynth/bubble-sml.ani` | HD | 5.0x of campaign 1x 2x2 |
-| `ship.androsynth.graphics.guardian.large` | 66x86 | `addons/p6014-hd/ships/androsynth/guardian-big.ani` | HD | 66x86 = MegaMod HD 66x86 |
-| `ship.androsynth.graphics.guardian.medium` | 33x43 | `addons/p6014-hd/ships/androsynth/guardian-med.ani` | HD | 33x43 = MegaMod HD 33x43 |
+| `ship.androsynth.graphics.guardian.large` | 66x86 | `addons/p6014-hd/ships/androsynth/guardian-big.ani` | HD | 66x86 = MegaMod HD 63x84 |
+| `ship.androsynth.graphics.guardian.medium` | 33x43 | `addons/p6014-hd/ships/androsynth/guardian-med.ani` | HD | 33x43 = MegaMod HD 32x42 |
 | `ship.androsynth.graphics.guardian.small` | 16x21 | `addons/p6014-hd/ships/androsynth/guardian-sml.ani` | HD | 16x21 = MegaMod HD 16x21 |
-| `ship.androsynth.icons` | 31x40 | `addons/p6014-hd/ships/androsynth/guardian-icons.ani` | HD | 31x40 = MegaMod HD 31x40 |
-| `ship.androsynth.meleeicons` | 66x84 | `addons/p6014-hd/ships/androsynth/guardian-meleeicons.ani` | HD | 66x84 = MegaMod HD 65x84 |
+| `ship.androsynth.icons` | 31x40 | `addons/p6014-hd/ships/androsynth/guardian-icons.ani` | HD | 31x40 = MegaMod HD 30x40 |
+| `ship.androsynth.meleeicons` | 66x84 | `addons/p6014-hd/ships/androsynth/guardian-meleeicons.ani` | HD | 66x84 = MegaMod HD 63x84 |
+| `ship.arilou.graphics.skiff.large` | 56x58 | `addons/p6014-hd/ships/arilou/skiff-big.ani` | HD | 56x58 = MegaMod HD 57x57 |
+| `ship.arilou.graphics.skiff.medium` | 28x29 | `addons/p6014-hd/ships/arilou/skiff-med.ani` | HD | 28x29 = MegaMod HD 28x28 |
+| `ship.arilou.graphics.skiff.small` | 14x15 | `addons/p6014-hd/ships/arilou/skiff-sml.ani` | HD | 14x15 = MegaMod HD 14x14 |
 | `ship.arilou.graphics.warp.large` | 62x62 | `addons/p6014-hd/ships/arilou/warp-big.ani` | HD | 62x62 = MegaMod HD 65x66 |
 | `ship.arilou.graphics.warp.medium` | 31x31 | `addons/p6014-hd/ships/arilou/warp-med.ani` | HD | 31x31 = MegaMod HD 33x33 |
 | `ship.arilou.graphics.warp.small` | 15x15 | `addons/p6014-hd/ships/arilou/warp-sml.ani` | HD | 15x15 = MegaMod HD 16x16 |
-| `ship.arilou.icons` | 31x32 | `addons/p6014-hd/ships/arilou/skiff-icons.ani` | HD | 31x32 = MegaMod HD 31x32 |
-| `ship.arilou.meleeicons` | 68x70 | `addons/p6014-hd/ships/arilou/skiff-meleeicons.ani` | HD | 68x70 = MegaMod HD 66x68 |
+| `ship.arilou.icons` | 31x32 | `addons/p6014-hd/ships/arilou/skiff-icons.ani` | HD | 4.2x of campaign 1x 8x7 |
+| `ship.arilou.meleeicons` | 68x70 | `addons/p6014-hd/ships/arilou/skiff-meleeicons.ani` | HD | 4.5x of campaign 1x 17x14 |
 | `ship.baul.graphics.baulgas.large` | 143x138 | `addons/p6014-hd/ships/baul/gas-big.ani` | HD | 5.0x of campaign 1x 28x28 |
 | `ship.baul.graphics.baulgas.medium` | 72x69 | `addons/p6014-hd/ships/baul/gas-med.ani` | HD | 5.0x of campaign 1x 14x14 |
 | `ship.baul.graphics.baulgas.small` | 36x35 | `addons/p6014-hd/ships/baul/gas-sml.ani` | HD | 5.1x of campaign 1x 7x7 |
@@ -163,37 +166,31 @@ These are reported by the tool but never fail the audit and never warn at runtim
 | `ship.baul.graphics.punisher.small` | 40x45 | `addons/p6014-hd/ships/baul/baul-sml.ani` | HD | 5.0x of campaign 1x 8x9 |
 | `ship.baul.icons` | 64x62 | `addons/p6014-hd/ships/baul/baul-icons.ani` | HD | 3.9x of campaign 1x 16x16 |
 | `ship.baul.meleeicons` | 124x121 | `addons/p6014-hd/ships/baul/baul-meleeicons.ani` | HD | 3.9x of campaign 1x 31x32 |
-| `ship.chenjesu.graphics.broodhome.large` | 138x136 | `addons/p6014-hd/ships/chenjesu/broodhome-big.ani` | HD | 138x136 = MegaMod HD 148x148 |
-| `ship.chenjesu.graphics.broodhome.medium` | 69x68 | `addons/p6014-hd/ships/chenjesu/broodhome-med.ani` | HD | 69x68 = MegaMod HD 74x74 |
-| `ship.chenjesu.graphics.broodhome.small` | 35x34 | `addons/p6014-hd/ships/chenjesu/broodhome-sml.ani` | HD | 35x34 = MegaMod HD 37x37 |
+| `ship.chenjesu.graphics.broodhome.large` | 138x136 | `addons/p6014-hd/ships/chenjesu/broodhome-big.ani` | HD | 138x136 = MegaMod HD 134x136 |
+| `ship.chenjesu.graphics.broodhome.medium` | 69x68 | `addons/p6014-hd/ships/chenjesu/broodhome-med.ani` | HD | 69x68 = MegaMod HD 67x68 |
+| `ship.chenjesu.graphics.broodhome.small` | 35x34 | `addons/p6014-hd/ships/chenjesu/broodhome-sml.ani` | HD | 35x34 = MegaMod HD 33x34 |
 | `ship.chenjesu.graphics.spark.large` | 40x40 | `addons/p6014-hd/ships/chenjesu/spark-big.ani` | HD | 5.0x of campaign 1x 8x8 |
-| `ship.chenjesu.icons` | 62x61 | `addons/p6014-hd/ships/chenjesu/broodhome-icons.ani` | HD | 62x61 = MegaMod HD 69x69 |
-| `ship.chenjesu.meleeicons` | 128x126 | `addons/p6014-hd/ships/chenjesu/broodhome-meleeicons.ani` | HD | 128x126 = MegaMod HD 136x136 |
-| `ship.chmmr.graphics.avatar.large` | 125x152 | `addons/p6014-hd/ships/chmmr/avatar-big.ani` | HD | 125x152 = MegaMod HD 125x152 |
-| `ship.chmmr.graphics.avatar.medium` | 63x76 | `addons/p6014-hd/ships/chmmr/avatar-med.ani` | HD | 63x76 = MegaMod HD 63x76 |
-| `ship.chmmr.graphics.avatar.small` | 32x38 | `addons/p6014-hd/ships/chmmr/avatar-sml.ani` | HD | 32x38 = MegaMod HD 32x38 |
+| `ship.chenjesu.icons` | 62x61 | `addons/p6014-hd/ships/chenjesu/broodhome-icons.ani` | HD | 62x61 = MegaMod HD 64x64 |
+| `ship.chenjesu.meleeicons` | 128x126 | `addons/p6014-hd/ships/chenjesu/broodhome-meleeicons.ani` | HD | 128x126 = MegaMod HD 126x128 |
+| `ship.chmmr.graphics.avatar.large` | 125x152 | `addons/p6014-hd/ships/chmmr/avatar-big.ani` | HD | 3.7x of campaign 1x 37x38 |
+| `ship.chmmr.graphics.avatar.medium` | 63x76 | `addons/p6014-hd/ships/chmmr/avatar-med.ani` | HD | 63x76 = MegaMod HD 74x73 |
+| `ship.chmmr.graphics.avatar.small` | 32x38 | `addons/p6014-hd/ships/chmmr/avatar-sml.ani` | HD | 32x38 = MegaMod HD 37x37 |
 | `ship.chmmr.graphics.muzzle.large` | 4x4 | `addons/p6014-hd/ships/chmmr/muzzle-big.ani` | HD | 4x4 = MegaMod HD 4x4 |
 | `ship.chmmr.graphics.muzzle.medium` | 4x4 | `addons/p6014-hd/ships/chmmr/muzzle-med.ani` | HD | 4x4 = MegaMod HD 4x4 |
 | `ship.chmmr.graphics.muzzle.small` | 4x4 | `addons/p6014-hd/ships/chmmr/muzzle-sml.ani` | HD | 4x4 = MegaMod HD 4x4 |
-| `ship.chmmr.graphics.satellite.large` | 56x56 | `addons/p6014-hd/ships/chmmr/satellite-big.ani` | HD | 56x56 = MegaMod HD 56x56 |
-| `ship.chmmr.graphics.satellite.medium` | 28x28 | `addons/p6014-hd/ships/chmmr/satellite-med.ani` | HD | 28x28 = MegaMod HD 28x28 |
-| `ship.chmmr.graphics.satellite.small` | 14x14 | `addons/p6014-hd/ships/chmmr/satellite-sml.ani` | HD | 14x14 = MegaMod HD 14x14 |
-| `ship.chmmr.icons` | 46x55 | `addons/p6014-hd/ships/chmmr/avatar-icons.ani` | HD | 46x55 = MegaMod HD 53x64 |
-| `ship.chmmr.meleeicons` | 112x135 | `addons/p6014-hd/ships/chmmr/avatar-meleeicons.ani` | HD | 112x135 = MegaMod HD 102x124 |
+| `ship.chmmr.graphics.satellite.medium` | 28x28 | `addons/p6014-hd/ships/chmmr/satellite-med.ani` | HD | 3.5x of campaign 1x 9x7 |
+| `ship.chmmr.meleeicons` | 112x135 | `addons/p6014-hd/ships/chmmr/avatar-meleeicons.ani` | HD | 112x135 = MegaMod HD 128x128 |
 | `ship.drone.meleeicons` | 28x28 | `addons/p6014-hd/ships/drone/drone-meleeicons.ani` | HD | 28x28 = MegaMod HD 28x28 |
 | `ship.druuge.graphics.cannon.large` | 18x34 | `addons/p6014-hd/ships/druuge/cannon-big.ani` | HD | 18x34 = MegaMod HD 16x36 |
 | `ship.druuge.graphics.cannon.medium` | 9x17 | `addons/p6014-hd/ships/druuge/cannon-med.ani` | HD | 9x17 = MegaMod HD 8x18 |
 | `ship.druuge.graphics.cannon.small` | 5x9 | `addons/p6014-hd/ships/druuge/cannon-sml.ani` | HD | 3.9x of campaign 1x 1x3 |
-| `ship.druuge.graphics.mauler.large` | 39x136 | `addons/p6014-hd/ships/druuge/mauler-big.ani` | HD | 39x136 = MegaMod HD 39x136 |
-| `ship.druuge.graphics.mauler.medium` | 20x68 | `addons/p6014-hd/ships/druuge/mauler-med.ani` | HD | 20x68 = MegaMod HD 20x68 |
-| `ship.druuge.graphics.mauler.small` | 10x34 | `addons/p6014-hd/ships/druuge/mauler-sml.ani` | HD | 10x34 = MegaMod HD 10x34 |
 | `ship.druuge.icons` | 56x56 | `addons/p6014-hd/ships/druuge/mauler-icons.ani` | HD | 56x56 = MegaMod HD 56x56 |
 | `ship.druuge.meleeicons` | 112x113 | `addons/p6014-hd/ships/druuge/mauler-meleeicons.ani` | HD | 112x113 = MegaMod HD 112x112 |
 | `ship.earthling.graphics.saturn.large` | 16x107 | `addons/p6014-hd/ships/human/saturn-big.ani` | HD | 5.1x of campaign 1x 3x22 |
 | `ship.earthling.graphics.saturn.medium` | 8x53 | `addons/p6014-hd/ships/human/saturn-med.ani` | HD | 4.0x of campaign 1x 2x13 |
 | `ship.earthling.graphics.saturn.small` | 4x26 | `addons/p6014-hd/ships/human/saturn-sml.ani` | HD | 4.2x of campaign 1x 1x6 |
 | `ship.earthling.icons` | 60x60 | `addons/p6014-hd/ships/human/cruiser-icons.ani` | HD | 60x60 = MegaMod HD 64x64 |
-| `ship.earthling.meleeicons` | 39x128 | `addons/p6014-hd/ships/human/cruiser-meleeicons.ani` | HD | 39x128 = MegaMod HD 36x128 |
+| `ship.earthling.meleeicons` | 39x128 | `addons/p6014-hd/ships/human/cruiser-meleeicons.ani` | HD | 3.5x of campaign 1x 13x32 |
 | `ship.explorer.graphics.con.large` | 50x50 | `addons/p6014-hd/ships/explorer/pulse-big.ani` | HD | 8.3x of campaign 1x 6x6 |
 | `ship.explorer.graphics.con.medium` | 25x25 | `addons/p6014-hd/ships/explorer/pulse-med.ani` | HD | 8.3x of campaign 1x 3x3 |
 | `ship.explorer.graphics.con.small` | 13x13 | `addons/p6014-hd/ships/explorer/pulse-sml.ani` | HD | 13.0x of campaign 1x 1x1 |
@@ -221,12 +218,10 @@ These are reported by the tool but never fail the audit and never warn at runtim
 | `ship.foonfoon.graphics.typhoon.small` | 32x32 | `addons/p6014-hd/ships/foonfoon/typhoon-sml.ani` | HD | 5.1x of campaign 1x 8x5 |
 | `ship.foonfoon.icons` | 60x50 | `addons/p6014-hd/ships/foonfoon/typhoon-icons.ani` | HD | 4.1x of campaign 1x 15x12 |
 | `ship.foonfoon.meleeicons` | 112x95 | `addons/p6014-hd/ships/foonfoon/typhoon-meleeicons.ani` | HD | 4.2x of campaign 1x 28x22 |
-| `ship.ilwrath.graphics.avenger.large` | 126x124 | `addons/p6014-hd/ships/ilwrath/avenger-big.ani` | HD | 3.6x of campaign 1x 38x31 |
-| `ship.ilwrath.graphics.avenger.medium` | 63x62 | `addons/p6014-hd/ships/ilwrath/avenger-med.ani` | HD | 3.7x of campaign 1x 18x16 |
 | `ship.ilwrath.graphics.fire.large` | 35x35 | `addons/p6014-hd/ships/ilwrath/fire-big.ani` | HD | 4.7x of campaign 1x 8x7 |
 | `ship.ilwrath.graphics.fire.medium` | 17x17 | `addons/p6014-hd/ships/ilwrath/fire-med.ani` | HD | 4.2x of campaign 1x 4x4 |
 | `ship.ilwrath.graphics.fire.small` | 8x8 | `addons/p6014-hd/ships/ilwrath/fire-sml.ani` | HD | 8x8 = MegaMod HD 8x7 |
-| `ship.ilwrath.meleeicons` | 128x126 | `addons/p6014-hd/ships/ilwrath/avenger-meleeicons.ani` | HD | 4.2x of campaign 1x 32x29 |
+| `ship.ilwrath.meleeicons` | 128x126 | `addons/p6014-hd/ships/ilwrath/avenger-meleeicons.ani` | HD | 128x126 = MegaMod HD 128x122 |
 | `ship.isd.graphics.fighter.large` | 34x34 | `addons/p6014-hd/ships/isd/fight-big.ani` | HD | 6.8x of campaign 1x 5x5 |
 | `ship.isd.graphics.fighter.medium` | 17x17 | `addons/p6014-hd/ships/isd/fight-med.ani` | HD | 4.2x of campaign 1x 4x4 |
 | `ship.isd.graphics.isd.large` | 347x347 | `addons/p6014-hd/ships/isd/isd-big.ani` | HD | 6.7x of campaign 1x 53x51 |
@@ -242,6 +237,9 @@ These are reported by the tool but never fail the audit and never warn at runtim
 | `ship.kohrah.graphics.gas.large` | 48x48 | `addons/p6014-hd/ships/kohrah/gas-big.ani` | HD | 6.4x of campaign 1x 8x7 |
 | `ship.kohrah.graphics.gas.medium` | 24x24 | `addons/p6014-hd/ships/kohrah/gas-med.ani` | HD | 6.0x of campaign 1x 4x4 |
 | `ship.kohrah.graphics.gas.small` | 12x12 | `addons/p6014-hd/ships/kohrah/gas-sml.ani` | HD | 6.0x of campaign 1x 2x2 |
+| `ship.kohrah.graphics.marauder.large` | 93x181 | `addons/p6014-hd/ships/kohrah/marauder-big.ani` | HD | 93x181 = MegaMod HD 89x154 |
+| `ship.kohrah.graphics.marauder.medium` | 47x91 | `addons/p6014-hd/ships/kohrah/marauder-med.ani` | HD | 4.5x of campaign 1x 11x19 |
+| `ship.kohrah.graphics.marauder.small` | 24x46 | `addons/p6014-hd/ships/kohrah/marauder-sml.ani` | HD | 24x46 = MegaMod HD 24x40 |
 | `ship.kohrah.icons` | 55x55 | `addons/p6014-hd/ships/kohrah/marauder-icons.ani` | HD | 55x55 = MegaMod HD 64x64 |
 | `ship.kohrah.meleeicons` | 138x127 | `addons/p6014-hd/ships/kohrah/marauder-meleeicons.ani` | HD | 138x127 = MegaMod HD 128x128 |
 | `ship.lurg.graphics.gob.large` | 35x60 | `addons/p6014-hd/ships/lurg/spit-big.ani` | HD | 4.2x of campaign 1x 8x15 |
@@ -259,39 +257,42 @@ These are reported by the tool but never fail the audit and never warn at runtim
 | `ship.melnorme.graphics.pumpup.large` | 57x57 | `addons/p6014-hd/ships/melnorme/pumpup-big.ani` | HD | 5.2x of campaign 1x 11x11 |
 | `ship.melnorme.graphics.pumpup.medium` | 28x28 | `addons/p6014-hd/ships/melnorme/pumpup-med.ani` | HD | 5.6x of campaign 1x 5x5 |
 | `ship.melnorme.graphics.pumpup.small` | 14x14 | `addons/p6014-hd/ships/melnorme/pumpup-sml.ani` | HD | 14.0x of campaign 1x 1x1 |
-| `ship.melnorme.graphics.trader.large` | 135x135 | `addons/p6014-hd/ships/melnorme/trader-big.ani` | HD | 135x135 = MegaMod HD 135x135 |
-| `ship.melnorme.graphics.trader.medium` | 68x68 | `addons/p6014-hd/ships/melnorme/trader-med.ani` | HD | 68x68 = MegaMod HD 68x68 |
-| `ship.melnorme.graphics.trader.small` | 34x34 | `addons/p6014-hd/ships/melnorme/trader-sml.ani` | HD | 34x34 = MegaMod HD 34x34 |
-| `ship.melnorme.meleeicons` | 105x115 | `addons/p6014-hd/ships/melnorme/trader-meleeicons.ani` | HD | 105x115 = MegaMod HD 110x120 |
+| `ship.melnorme.graphics.trader.large` | 135x135 | `addons/p6014-hd/ships/melnorme/trader-big.ani` | HD | 135x135 = MegaMod HD 119x124 |
+| `ship.melnorme.graphics.trader.medium` | 68x68 | `addons/p6014-hd/ships/melnorme/trader-med.ani` | HD | 68x68 = MegaMod HD 59x62 |
+| `ship.melnorme.graphics.trader.small` | 34x34 | `addons/p6014-hd/ships/melnorme/trader-sml.ani` | HD | 34x34 = MegaMod HD 30x31 |
+| `ship.melnorme.meleeicons` | 105x115 | `addons/p6014-hd/ships/melnorme/trader-meleeicons.ani` | HD | 105x115 = MegaMod HD 115x120 |
 | `ship.mmrnmhrm.graphics.torpedo.large` | 19x35 | `addons/p6014-hd/ships/mmrnmhrm/torpedo-big.ani` | HD | 5.3x of campaign 1x 3x8 |
 | `ship.mmrnmhrm.graphics.xform.large` | 127x74 | `addons/p6014-hd/ships/mmrnmhrm/xform-big.ani` | HD | 4.5x of campaign 1x 26x18 |
 | `ship.mmrnmhrm.graphics.xform.medium` | 63x36 | `addons/p6014-hd/ships/mmrnmhrm/xform-med.ani` | HD | 4.4x of campaign 1x 13x9 |
 | `ship.mmrnmhrm.graphics.xform.small` | 31x17 | `addons/p6014-hd/ships/mmrnmhrm/xform-sml.ani` | HD | 4.2x of campaign 1x 6x5 |
-| `ship.mmrnmhrm.graphics.ywing.large` | 92x94 | `addons/p6014-hd/ships/mmrnmhrm/ywing-big.ani` | HD | 92x94 = MegaMod HD 96x96 |
-| `ship.mmrnmhrm.graphics.ywing.medium` | 45x46 | `addons/p6014-hd/ships/mmrnmhrm/ywing-med.ani` | HD | 45x46 = MegaMod HD 48x48 |
-| `ship.mmrnmhrm.graphics.ywing.small` | 22x22 | `addons/p6014-hd/ships/mmrnmhrm/ywing-sml.ani` | HD | 22x22 = MegaMod HD 24x24 |
+| `ship.mmrnmhrm.graphics.ywing.large` | 92x94 | `addons/p6014-hd/ships/mmrnmhrm/ywing-big.ani` | HD | 4.6x of campaign 1x 17x24 |
+| `ship.mmrnmhrm.graphics.ywing.medium` | 45x46 | `addons/p6014-hd/ships/mmrnmhrm/ywing-med.ani` | HD | 4.6x of campaign 1x 9x11 |
+| `ship.mmrnmhrm.graphics.ywing.small` | 22x22 | `addons/p6014-hd/ships/mmrnmhrm/ywing-sml.ani` | HD | 4.0x of campaign 1x 5x6 |
 | `ship.mmrnmhrm.meleeicons` | 128x128 | `addons/p6014-hd/ships/mmrnmhrm/xform-meleeicons.ani` | HD | 128x128 = MegaMod HD 128x128 |
 | `ship.mycon.graphics.plasma.large` | 60x60 | `addons/p6014-hd/ships/mycon/plasma-big.ani` | HD | 60x60 = MegaMod HD 56x52 |
 | `ship.mycon.graphics.plasma.medium` | 30x30 | `addons/p6014-hd/ships/mycon/plasma-med.ani` | HD | 30x30 = MegaMod HD 28x26 |
 | `ship.mycon.graphics.plasma.small` | 15x15 | `addons/p6014-hd/ships/mycon/plasma-sml.ani` | HD | 15x15 = MegaMod HD 14x13 |
-| `ship.mycon.graphics.podship.large` | 97x117 | `addons/p6014-hd/ships/mycon/podship-big.ani` | HD | 97x117 = MegaMod HD 113x113 |
-| `ship.mycon.graphics.podship.medium` | 48x58 | `addons/p6014-hd/ships/mycon/podship-med.ani` | HD | 3.9x of campaign 1x 14x13 |
-| `ship.mycon.graphics.podship.small` | 24x29 | `addons/p6014-hd/ships/mycon/podship-sml.ani` | HD | 3.5x of campaign 1x 7x8 |
-| `ship.mycon.meleeicons` | 97x117 | `addons/p6014-hd/ships/mycon/podship-meleeicons.ani` | HD | 97x117 = MegaMod HD 96x100 |
+| `ship.mycon.graphics.podship.large` | 97x117 | `addons/p6014-hd/ships/mycon/podship-big.ani` | HD | 97x117 = MegaMod HD 103x103 |
+| `ship.mycon.graphics.podship.medium` | 48x58 | `addons/p6014-hd/ships/mycon/podship-med.ani` | HD | 48x58 = MegaMod HD 55x55 |
+| `ship.mycon.meleeicons` | 97x117 | `addons/p6014-hd/ships/mycon/podship-meleeicons.ani` | HD | 97x117 = MegaMod HD 102x102 |
 | `ship.orz.graphics.howitzer.large` | 19x52 | `addons/p6014-hd/ships/orz/howitzer-big.ani` | HD | 6.9x of campaign 1x 3x7 |
 | `ship.orz.graphics.howitzer.medium` | 9x26 | `addons/p6014-hd/ships/orz/howitzer-med.ani` | HD | 5.4x of campaign 1x 2x4 |
 | `ship.orz.graphics.howitzer.small` | 4x13 | `addons/p6014-hd/ships/orz/howitzer-sml.ani` | HD | 5.1x of campaign 1x 1x2 |
 | `ship.orz.graphics.nemesis.large` | 138x110 | `addons/p6014-hd/ships/orz/nemesis-big.ani` | HD | 4.8x of campaign 1x 29x23 |
 | `ship.orz.graphics.nemesis.medium` | 71x56 | `addons/p6014-hd/ships/orz/nemesis-med.ani` | HD | 4.9x of campaign 1x 15x11 |
 | `ship.orz.graphics.nemesis.small` | 36x29 | `addons/p6014-hd/ships/orz/nemesis-sml.ani` | HD | 5.0x of campaign 1x 7x6 |
-| `ship.orz.meleeicons` | 123x98 | `addons/p6014-hd/ships/orz/nemesis-meleeicons.ani` | HD | 123x98 = MegaMod HD 116x99 |
+| `ship.orz.graphics.turret.large` | 54x77 | `addons/p6014-hd/ships/orz/turret-big.ani` | HD | 4.3x of campaign 1x 13x17 |
+| `ship.orz.graphics.turret.medium` | 28x40 | `addons/p6014-hd/ships/orz/turret-med.ani` | HD | 4.2x of campaign 1x 7x9 |
+| `ship.orz.graphics.turret.small` | 15x21 | `addons/p6014-hd/ships/orz/turret-sml.ani` | HD | 4.6x of campaign 1x 3x5 |
+| `ship.orz.icons` | 47x47 | `addons/p6014-hd/ships/orz/nemesis-icons.ani` | HD | 3.5x of campaign 1x 15x12 |
+| `ship.orz.meleeicons` | 123x98 | `addons/p6014-hd/ships/orz/nemesis-meleeicons.ani` | HD | 123x98 = MegaMod HD 116x91 |
 | `ship.pkunk.graphics.bug.large` | 26x26 | `addons/p6014-hd/ships/pkunk/bug-big.ani` | HD | 5.2x of campaign 1x 5x5 |
 | `ship.pkunk.graphics.bug.medium` | 13x13 | `addons/p6014-hd/ships/pkunk/bug-med.ani` | HD | 4.3x of campaign 1x 3x3 |
 | `ship.pkunk.graphics.bug.small` | 6x6 | `addons/p6014-hd/ships/pkunk/bug-sml.ani` | HD | 6.0x of campaign 1x 1x1 |
-| `ship.pkunk.graphics.fury.large` | 120x85 | `addons/p6014-hd/ships/pkunk/fury-big.ani` | HD | 4.3x of campaign 1x 27x20 |
-| `ship.pkunk.graphics.fury.medium` | 60x43 | `addons/p6014-hd/ships/pkunk/fury-med.ani` | HD | 4.3x of campaign 1x 14x10 |
-| `ship.pkunk.graphics.fury.small` | 30x22 | `addons/p6014-hd/ships/pkunk/fury-sml.ani` | HD | 4.0x of campaign 1x 7x6 |
-| `ship.pkunk.icons` | 62x44 | `addons/p6014-hd/ships/pkunk/fury-icons.ani` | HD | 62x44 = MegaMod HD 56x40 |
+| `ship.pkunk.graphics.fury.large` | 120x85 | `addons/p6014-hd/ships/pkunk/fury-big.ani` | HD | 120x85 = MegaMod HD 110x80 |
+| `ship.pkunk.graphics.fury.medium` | 60x43 | `addons/p6014-hd/ships/pkunk/fury-med.ani` | HD | 60x43 = MegaMod HD 56x40 |
+| `ship.pkunk.graphics.fury.small` | 30x22 | `addons/p6014-hd/ships/pkunk/fury-sml.ani` | HD | 30x22 = MegaMod HD 28x21 |
+| `ship.pkunk.icons` | 62x44 | `addons/p6014-hd/ships/pkunk/fury-icons.ani` | HD | 62x44 = MegaMod HD 56x41 |
 | `ship.pkunk.meleeicons` | 130x94 | `addons/p6014-hd/ships/pkunk/fury-meleeicons.ani` | HD | 4.8x of campaign 1x 27x20 |
 | `ship.samatra.graphics.captain` | 256x480 | `addons/p6014-hd/ships/samatra/samatra-cap.ani` | HD | 256x480 = MegaMod HD 256x480 |
 | `ship.samatra.graphics.samatra.large` | 978x601 | `addons/p6014-hd/ships/samatra/samatra-big.ani` | HD | 3.7x of campaign 1x 296x148 |
@@ -306,11 +307,14 @@ These are reported by the tool but never fail the audit and never warn at runtim
 | `ship.shofixti.graphics.missile.large` | 12x21 | `addons/p6014-hd/ships/shofixti/missile-big.ani` | HD | 4.6x of campaign 1x 3x4 |
 | `ship.shofixti.graphics.missile.medium` | 6x10 | `addons/p6014-hd/ships/shofixti/missile-med.ani` | HD | 5.5x of campaign 1x 1x2 |
 | `ship.shofixti.graphics.missile.small` | 4x5 | `addons/p6014-hd/ships/shofixti/missile-sml.ani` | HD | 4.5x of campaign 1x 1x1 |
-| `ship.shofixti.graphics.scout.large` | 72x72 | `addons/p6014-hd/ships/shofixti/scout-big.ani` | HD | 72x72 = MegaMod HD 66x66 |
-| `ship.shofixti.graphics.scout.medium` | 36x36 | `addons/p6014-hd/ships/shofixti/scout-med.ani` | HD | 36x36 = MegaMod HD 33x33 |
-| `ship.shofixti.graphics.scout.small` | 18x18 | `addons/p6014-hd/ships/shofixti/scout-sml.ani` | HD | 18x18 = MegaMod HD 17x17 |
-| `ship.shofixti.icons` | 16x32 | `addons/p6014-hd/ships/shofixti/scout-icons.ani` | HD | 3.6x of campaign 1x 5x8 |
-| `ship.shofixti.meleeicons` | 38x60 | `addons/p6014-hd/ships/shofixti/scout-meleeicons.ani` | HD | 38x60 = MegaMod HD 38x60 |
+| `ship.shofixti.graphics.oldscout.large` | 41x55 | `addons/p6014-hd/ships/shofixti/oldscout-big.ani` | HD | 41x55 = MegaMod HD 36x60 |
+| `ship.shofixti.graphics.oldscout.medium` | 20x27 | `addons/p6014-hd/ships/shofixti/oldscout-med.ani` | HD | 20x27 = MegaMod HD 19x30 |
+| `ship.shofixti.graphics.oldscout.small` | 10x13 | `addons/p6014-hd/ships/shofixti/oldscout-sml.ani` | HD | 10x13 = MegaMod HD 10x15 |
+| `ship.shofixti.graphics.scout.large` | 72x72 | `addons/p6014-hd/ships/shofixti/scout-big.ani` | HD | 6.2x of campaign 1x 9x15 |
+| `ship.shofixti.graphics.scout.medium` | 36x36 | `addons/p6014-hd/ships/shofixti/scout-med.ani` | HD | 5.7x of campaign 1x 5x8 |
+| `ship.shofixti.graphics.scout.small` | 18x18 | `addons/p6014-hd/ships/shofixti/scout-sml.ani` | HD | 4.2x of campaign 1x 3x6 |
+| `ship.shofixti.icons` | 16x32 | `addons/p6014-hd/ships/shofixti/scout-icons.ani` | HD | 16x32 = MegaMod HD 18x32 |
+| `ship.shofixti.meleeicons` | 38x60 | `addons/p6014-hd/ships/shofixti/scout-meleeicons.ani` | HD | 38x60 = MegaMod HD 33x60 |
 | `ship.slykohr.graphics.blackurq.large` | 164x164 | `addons/p6014-hd/ships/slykohr/slykohr-big.ani` | HD | 5.7x of campaign 1x 22x38 |
 | `ship.slykohr.graphics.blackurq.medium` | 82x82 | `addons/p6014-hd/ships/slykohr/slykohr-med.ani` | HD | 5.7x of campaign 1x 11x19 |
 | `ship.slykohr.graphics.blackurq.small` | 41x41 | `addons/p6014-hd/ships/slykohr/slykohr-sml.ani` | HD | 5.8x of campaign 1x 5x10 |
@@ -321,44 +325,55 @@ These are reported by the tool but never fail the audit and never warn at runtim
 | `ship.slykohr.graphics.gas.small` | 12x12 | `addons/p6014-hd/ships/slykohr/gas-sml.ani` | HD | 6.0x of campaign 1x 2x2 |
 | `ship.slykohr.icons` | 55x55 | `addons/p6014-hd/ships/slykohr/slykohr-icons.ani` | HD | 3.6x of campaign 1x 16x15 |
 | `ship.slykohr.meleeicons` | 127x127 | `addons/p6014-hd/ships/slykohr/slykohr-meleeicons.ani` | HD | 4.0x of campaign 1x 32x31 |
-| `ship.slylandro.icons` | 60x64 | `addons/p6014-hd/ships/slylandro/probe-icons.ani` | HD | 60x64 = MegaMod HD 53x64 |
-| `ship.slylandro.meleeicons` | 115x130 | `addons/p6014-hd/ships/slylandro/probe-meleeicons.ani` | HD | 115x130 = MegaMod HD 128x128 |
+| `ship.slylandro.graphics.probe.large` | 103x180 | `addons/p6014-hd/ships/slylandro/probe-big.ani` | HD | 3.8x of campaign 1x 28x45 |
+| `ship.slylandro.graphics.probe.medium` | 52x90 | `addons/p6014-hd/ships/slylandro/probe-med.ani` | HD | 3.9x of campaign 1x 14x22 |
+| `ship.slylandro.graphics.probe.small` | 26x45 | `addons/p6014-hd/ships/slylandro/probe-sml.ani` | HD | 3.6x of campaign 1x 8x11 |
+| `ship.slylandro.icons` | 60x64 | `addons/p6014-hd/ships/slylandro/probe-icons.ani` | HD | 3.9x of campaign 1x 16x16 |
+| `ship.slylandro.meleeicons` | 115x130 | `addons/p6014-hd/ships/slylandro/probe-meleeicons.ani` | HD | 3.8x of campaign 1x 32x32 |
 | `ship.spathi.graphics.butt.large` | 18x37 | `addons/p6014-hd/ships/spathi/butt-big.ani` | HD | 5.3x of campaign 1x 3x8 |
 | `ship.spathi.graphics.butt.medium` | 9x18 | `addons/p6014-hd/ships/spathi/butt-med.ani` | HD | 4.0x of campaign 1x 2x5 |
 | `ship.spathi.graphics.butt.small` | 7x9 | `addons/p6014-hd/ships/spathi/butt-sml.ani` | HD | 5.6x of campaign 1x 1x2 |
+| `ship.spathi.graphics.eluder.large` | 112x93 | `addons/p6014-hd/ships/spathi/eluder-big.ani` | HD | 112x93 = MegaMod HD 113x96 |
+| `ship.spathi.graphics.eluder.medium` | 56x47 | `addons/p6014-hd/ships/spathi/eluder-med.ani` | HD | 56x47 = MegaMod HD 58x49 |
+| `ship.spathi.graphics.eluder.small` | 28x24 | `addons/p6014-hd/ships/spathi/eluder-sml.ani` | HD | 28x24 = MegaMod HD 29x25 |
 | `ship.spathi.graphics.missile.large` | 16x20 | `addons/p6014-hd/ships/spathi/missile-big.ani` | HD | 5.2x of campaign 1x 3x4 |
 | `ship.spathi.graphics.missile.medium` | 8x10 | `addons/p6014-hd/ships/spathi/missile-med.ani` | HD | 6.3x of campaign 1x 1x2 |
 | `ship.spathi.graphics.missile.small` | 4x5 | `addons/p6014-hd/ships/spathi/missile-sml.ani` | HD | 4.5x of campaign 1x 1x1 |
-| `ship.spathi.icons` | 60x50 | `addons/p6014-hd/ships/spathi/eluder-icons.ani` | HD | 60x50 = MegaMod HD 59x48 |
-| `ship.spathi.meleeicons` | 112x95 | `addons/p6014-hd/ships/spathi/eluder-meleeicons.ani` | HD | 112x95 = MegaMod HD 107x88 |
-| `ship.supox.graphics.blade.large` | 53x120 | `addons/p6014-hd/ships/supox/blade-big.ani` | HD | 53x120 = MegaMod HD 53x120 |
-| `ship.supox.graphics.blade.medium` | 27x60 | `addons/p6014-hd/ships/supox/blade-med.ani` | HD | 27x60 = MegaMod HD 27x60 |
+| `ship.spathi.icons` | 60x50 | `addons/p6014-hd/ships/spathi/eluder-icons.ani` | HD | 60x50 = MegaMod HD 60x50 |
+| `ship.spathi.meleeicons` | 112x95 | `addons/p6014-hd/ships/spathi/eluder-meleeicons.ani` | HD | 112x95 = MegaMod HD 112x94 |
+| `ship.supox.graphics.blade.large` | 53x120 | `addons/p6014-hd/ships/supox/blade-big.ani` | HD | 53x120 = MegaMod HD 54x120 |
+| `ship.supox.graphics.blade.medium` | 27x60 | `addons/p6014-hd/ships/supox/blade-med.ani` | HD | 27x60 = MegaMod HD 28x60 |
 | `ship.supox.graphics.blade.small` | 14x30 | `addons/p6014-hd/ships/supox/blade-sml.ani` | HD | 14x30 = MegaMod HD 14x30 |
 | `ship.supox.graphics.glob.large` | 16x43 | `addons/p6014-hd/ships/supox/glob-big.ani` | HD | 4.6x of campaign 1x 3x11 |
 | `ship.supox.graphics.glob.medium` | 8x21 | `addons/p6014-hd/ships/supox/glob-med.ani` | HD | 5.8x of campaign 1x 1x5 |
 | `ship.supox.graphics.glob.small` | 7x10 | `addons/p6014-hd/ships/supox/glob-sml.ani` | HD | 5.9x of campaign 1x 1x2 |
-| `ship.supox.icons` | 27x60 | `addons/p6014-hd/ships/supox/blade-icons.ani` | HD | 27x60 = MegaMod HD 27x60 |
+| `ship.supox.icons` | 27x60 | `addons/p6014-hd/ships/supox/blade-icons.ani` | HD | 27x60 = MegaMod HD 26x60 |
 | `ship.syreen.graphics.dagger.large` | 10x34 | `addons/p6014-hd/ships/syreen/dagger-big.ani` | HD | 7.0x of campaign 1x 1x7 |
 | `ship.syreen.graphics.dagger.medium` | 5x17 | `addons/p6014-hd/ships/syreen/dagger-med.ani` | HD | 4.6x of campaign 1x 1x4 |
+| `ship.syreen.graphics.penetrator.large` | 58x119 | `addons/p6014-hd/ships/syreen/penetrator-big.ani` | HD | 58x119 = MegaMod HD 67x121 |
+| `ship.syreen.graphics.penetrator.medium` | 30x63 | `addons/p6014-hd/ships/syreen/penetrator-med.ani` | HD | 30x63 = MegaMod HD 34x61 |
 | `ship.syreen.icons` | 57x57 | `addons/p6014-hd/ships/syreen/penetrator-icons.ani` | HD | 4.9x of campaign 1x 9x15 |
-| `ship.syreen.meleeicons` | 62x128 | `addons/p6014-hd/ships/syreen/penetrator-meleeicons.ani` | HD | 62x128 = MegaMod HD 58x120 |
+| `ship.syreen.meleeicons` | 62x128 | `addons/p6014-hd/ships/syreen/penetrator-meleeicons.ani` | HD | 62x128 = MegaMod HD 65x120 |
 | `ship.thraddash.graphics.horn.large` | 19x41 | `addons/p6014-hd/ships/thraddash/horn-big.ani` | HD | 19x41 = MegaMod HD 20x44 |
 | `ship.thraddash.graphics.horn.medium` | 9x20 | `addons/p6014-hd/ships/thraddash/horn-med.ani` | HD | 9x20 = MegaMod HD 10x22 |
 | `ship.thraddash.graphics.napalm.large` | 49x49 | `addons/p6014-hd/ships/thraddash/napalm-big.ani` | HD | 6.5x of campaign 1x 8x7 |
 | `ship.thraddash.graphics.napalm.medium` | 24x24 | `addons/p6014-hd/ships/thraddash/napalm-med.ani` | HD | 6.0x of campaign 1x 4x4 |
 | `ship.thraddash.graphics.napalm.small` | 12x12 | `addons/p6014-hd/ships/thraddash/napalm-sml.ani` | HD | 6.0x of campaign 1x 2x2 |
-| `ship.thraddash.graphics.torch.large` | 113x113 | `addons/p6014-hd/ships/thraddash/torch-big.ani` | HD | 113x113 = MegaMod HD 113x113 |
-| `ship.thraddash.graphics.torch.medium` | 57x57 | `addons/p6014-hd/ships/thraddash/torch-med.ani` | HD | 57x57 = MegaMod HD 57x57 |
-| `ship.thraddash.graphics.torch.small` | 29x29 | `addons/p6014-hd/ships/thraddash/torch-sml.ani` | HD | 29x29 = MegaMod HD 29x29 |
+| `ship.thraddash.graphics.torch.large` | 113x113 | `addons/p6014-hd/ships/thraddash/torch-big.ani` | HD | 5.1x of campaign 1x 22x22 |
+| `ship.thraddash.graphics.torch.medium` | 57x57 | `addons/p6014-hd/ships/thraddash/torch-med.ani` | HD | 4.8x of campaign 1x 12x12 |
+| `ship.thraddash.graphics.torch.small` | 29x29 | `addons/p6014-hd/ships/thraddash/torch-sml.ani` | HD | 4.8x of campaign 1x 6x6 |
 | `ship.thraddash.icons` | 44x43 | `addons/p6014-hd/ships/thraddash/torch-icons.ani` | HD | 44x43 = MegaMod HD 44x44 |
-| `ship.thraddash.meleeicons` | 89x88 | `addons/p6014-hd/ships/thraddash/torch-meleeicons.ani` | HD | 89x88 = MegaMod HD 88x88 |
+| `ship.thraddash.meleeicons` | 89x88 | `addons/p6014-hd/ships/thraddash/torch-meleeicons.ani` | HD | 89x88 = MegaMod HD 88x87 |
 | `ship.transport.meleeicons` | 50x50 | `addons/p6014-hd/ships/transport/transport-meleeicons.ani` | HD | 5.3x of campaign 1x 8x11 |
 | `ship.umgah.graphics.cone.large` | 162x185 | `addons/p6014-hd/ships/umgah/cone-big.ani` | HD | 162x185 = MegaMod HD 162x185 |
 | `ship.umgah.graphics.cone.medium` | 81x92 | `addons/p6014-hd/ships/umgah/cone-med.ani` | HD | 81x92 = MegaMod HD 81x92 |
 | `ship.umgah.graphics.cone.small` | 40x46 | `addons/p6014-hd/ships/umgah/cone-sml.ani` | HD | 40x46 = MegaMod HD 40x46 |
+| `ship.umgah.graphics.drone.large` | 57x57 | `addons/p6014-hd/ships/umgah/drone-big.ani` | HD | 57x57 = MegaMod HD 49x58 |
+| `ship.umgah.graphics.drone.medium` | 28x28 | `addons/p6014-hd/ships/umgah/drone-med.ani` | HD | 28x28 = MegaMod HD 26x30 |
+| `ship.umgah.graphics.drone.small` | 13x13 | `addons/p6014-hd/ships/umgah/drone-sml.ani` | HD | 13x13 = MegaMod HD 13x15 |
 | `ship.umgah.graphics.spritz` | 176x176 | `addons/p6014-hd/ships/umgah/spritz.ani` | HD | 176x176 = MegaMod HD 176x176 |
-| `ship.umgah.icons` | 23x28 | `addons/p6014-hd/ships/umgah/drone-icons.ani` | HD | 23x28 = MegaMod HD 23x28 |
-| `ship.umgah.meleeicons` | 46x56 | `addons/p6014-hd/ships/umgah/drone-meleeicons.ani` | HD | 46x56 = MegaMod HD 46x56 |
+| `ship.umgah.icons` | 23x28 | `addons/p6014-hd/ships/umgah/drone-icons.ani` | HD | 23x28 = MegaMod HD 24x28 |
+| `ship.umgah.meleeicons` | 46x56 | `addons/p6014-hd/ships/umgah/drone-meleeicons.ani` | HD | 46x56 = MegaMod HD 48x56 |
 | `ship.urquan.graphics.dreadnought.large` | 132x208 | `addons/p6014-hd/ships/urquan/dreadnought-big.ani` | HD | 5.4x of campaign 1x 29x33 |
 | `ship.urquan.graphics.dreadnought.medium` | 66x104 | `addons/p6014-hd/ships/urquan/dreadnought-med.ani` | HD | 5.4x of campaign 1x 14x17 |
 | `ship.urquan.graphics.dreadnought.small` | 33x52 | `addons/p6014-hd/ships/urquan/dreadnought-sml.ani` | HD | 5.2x of campaign 1x 7x9 |
@@ -368,16 +383,16 @@ These are reported by the tool but never fail the audit and never warn at runtim
 | `ship.urquan.graphics.fusion.large` | 22x63 | `addons/p6014-hd/ships/urquan/fusion-big.ani` | HD | 22x63 = MegaMod HD 20x64 |
 | `ship.urquan.graphics.fusion.medium` | 11x31 | `addons/p6014-hd/ships/urquan/fusion-med.ani` | HD | 11x31 = MegaMod HD 10x32 |
 | `ship.urquan.graphics.fusion.small` | 5x15 | `addons/p6014-hd/ships/urquan/fusion-sml.ani` | HD | 5x15 = MegaMod HD 5x16 |
-| `ship.urquan.icons` | 62x62 | `addons/p6014-hd/ships/urquan/dreadnought-icons.ani` | HD | 4.1x of campaign 1x 14x16 |
-| `ship.urquan.meleeicons` | 134x134 | `addons/p6014-hd/ships/urquan/dreadnought-meleeicons.ani` | HD | 4.4x of campaign 1x 29x32 |
-| `ship.utwig.graphics.jugger.large` | 135x124 | `addons/p6014-hd/ships/utwig/jugger-big.ani` | HD | 135x124 = MegaMod HD 135x124 |
-| `ship.utwig.graphics.jugger.medium` | 70x62 | `addons/p6014-hd/ships/utwig/jugger-med.ani` | HD | 70x62 = MegaMod HD 70x62 |
-| `ship.utwig.graphics.jugger.small` | 35x31 | `addons/p6014-hd/ships/utwig/jugger-sml.ani` | HD | 35x31 = MegaMod HD 35x31 |
+| `ship.urquan.icons` | 62x62 | `addons/p6014-hd/ships/urquan/dreadnought-icons.ani` | HD | 62x62 = MegaMod HD 57x64 |
+| `ship.urquan.meleeicons` | 134x134 | `addons/p6014-hd/ships/urquan/dreadnought-meleeicons.ani` | HD | 134x134 = MegaMod HD 115x128 |
+| `ship.utwig.graphics.jugger.large` | 135x124 | `addons/p6014-hd/ships/utwig/jugger-big.ani` | HD | 135x124 = MegaMod HD 133x127 |
+| `ship.utwig.graphics.jugger.medium` | 70x62 | `addons/p6014-hd/ships/utwig/jugger-med.ani` | HD | 70x62 = MegaMod HD 67x64 |
+| `ship.utwig.graphics.jugger.small` | 35x31 | `addons/p6014-hd/ships/utwig/jugger-sml.ani` | HD | 35x31 = MegaMod HD 34x33 |
 | `ship.utwig.graphics.lance.large` | 13x33 | `addons/p6014-hd/ships/utwig/lance-big.ani` | HD | 8.5x of campaign 1x 1x6 |
 | `ship.utwig.graphics.lance.medium` | 6x16 | `addons/p6014-hd/ships/utwig/lance-med.ani` | HD | 5.7x of campaign 1x 1x3 |
 | `ship.utwig.graphics.lance.small` | 4x8 | `addons/p6014-hd/ships/utwig/lance-sml.ani` | HD | 4.0x of campaign 1x 1x2 |
-| `ship.utwig.icons` | 55x49 | `addons/p6014-hd/ships/utwig/jugger-icons.ani` | HD | 55x49 = MegaMod HD 60x53 |
-| `ship.utwig.meleeicons` | 124x110 | `addons/p6014-hd/ships/utwig/jugger-meleeicons.ani` | HD | 124x110 = MegaMod HD 124x110 |
+| `ship.utwig.icons` | 55x49 | `addons/p6014-hd/ships/utwig/jugger-icons.ani` | HD | 55x49 = MegaMod HD 60x57 |
+| `ship.utwig.meleeicons` | 124x110 | `addons/p6014-hd/ships/utwig/jugger-meleeicons.ani` | HD | 124x110 = MegaMod HD 124x119 |
 | `ship.vux.graphics.intruder.large` | 147x147 | `addons/p6014-hd/ships/vux/intruder-big.ani` | HD | 8.9x of campaign 1x 15x18 |
 | `ship.vux.graphics.intruder.medium` | 74x74 | `addons/p6014-hd/ships/vux/intruder-med.ani` | HD | 9.3x of campaign 1x 7x9 |
 | `ship.vux.graphics.intruder.small` | 37x37 | `addons/p6014-hd/ships/vux/intruder-sml.ani` | HD | 6.8x of campaign 1x 5x6 |
@@ -390,7 +405,12 @@ These are reported by the tool but never fail the audit and never warn at runtim
 | `ship.yehat.graphics.missile.large` | 12x25 | `addons/p6014-hd/ships/yehat/missile-big.ani` | HD | 5.0x of campaign 1x 3x4 |
 | `ship.yehat.graphics.missile.medium` | 6x12 | `addons/p6014-hd/ships/yehat/missile-med.ani` | HD | 6.0x of campaign 1x 1x2 |
 | `ship.yehat.graphics.missile.small` | 4x6 | `addons/p6014-hd/ships/yehat/missile-sml.ani` | HD | 4.9x of campaign 1x 1x1 |
-| `ship.yehat.icons` | 44x29 | `addons/p6014-hd/ships/yehat/terminator-icons.ani` | HD | 44x29 = MegaMod HD 44x29 |
+| `ship.yehat.graphics.shield.large` | 92x64 | `addons/p6014-hd/ships/yehat/shield-big.ani` | HD | 92x64 = MegaMod HD 94x73 |
+| `ship.yehat.graphics.shield.medium` | 46x32 | `addons/p6014-hd/ships/yehat/shield-med.ani` | HD | 46x32 = MegaMod HD 48x37 |
+| `ship.yehat.graphics.terminator.large` | 80x52 | `addons/p6014-hd/ships/yehat/terminator-big.ani` | HD | 80x52 = MegaMod HD 78x57 |
+| `ship.yehat.graphics.terminator.medium` | 40x26 | `addons/p6014-hd/ships/yehat/terminator-med.ani` | HD | 40x26 = MegaMod HD 40x29 |
+| `ship.yehat.graphics.terminator.small` | 20x13 | `addons/p6014-hd/ships/yehat/terminator-sml.ani` | HD | 4.2x of campaign 1x 5x3 |
+| `ship.yehat.icons` | 44x29 | `addons/p6014-hd/ships/yehat/terminator-icons.ani` | HD | 44x29 = MegaMod HD 44x32 |
 | `ship.yehat.meleeicons` | 120x79 | `addons/p6014-hd/ships/yehat/terminator-meleeicons.ani` | HD | 6.2x of campaign 1x 19x13 |
 | `ship.zoqfotpik.graphics.proboscis.large` | 11x38 | `addons/p6014-hd/ships/zoqfotpik/proboscis-big.ani` | HD | 11x38 = MegaMod HD 12x40 |
 | `ship.zoqfotpik.graphics.proboscis.medium` | 7x19 | `addons/p6014-hd/ships/zoqfotpik/proboscis-med.ani` | HD | 7x19 = MegaMod HD 6x20 |
@@ -398,11 +418,11 @@ These are reported by the tool but never fail the audit and never warn at runtim
 | `ship.zoqfotpik.graphics.spit.large` | 13x13 | `addons/p6014-hd/ships/zoqfotpik/spit-big.ani` | HD | 13.0x of campaign 1x 1x1 |
 | `ship.zoqfotpik.graphics.spit.medium` | 6x10 | `addons/p6014-hd/ships/zoqfotpik/spit-med.ani` | HD | 7.7x of campaign 1x 1x1 |
 | `ship.zoqfotpik.graphics.spit.small` | 2x2 | `addons/p6014-hd/ships/zoqfotpik/spit-sml.ani` | HD | 2x2 = MegaMod HD 2x2 |
-| `ship.zoqfotpik.graphics.stinger.large` | 118x118 | `addons/p6014-hd/ships/zoqfotpik/stinger-big.ani` | HD | 118x118 = MegaMod HD 118x118 |
-| `ship.zoqfotpik.graphics.stinger.medium` | 59x59 | `addons/p6014-hd/ships/zoqfotpik/stinger-med.ani` | HD | 59x59 = MegaMod HD 59x59 |
-| `ship.zoqfotpik.graphics.stinger.small` | 30x30 | `addons/p6014-hd/ships/zoqfotpik/stinger-sml.ani` | HD | 30x30 = MegaMod HD 30x30 |
-| `ship.zoqfotpik.icons` | 40x40 | `addons/p6014-hd/ships/zoqfotpik/stinger-icons.ani` | HD | 40x40 = MegaMod HD 44x44 |
-| `ship.zoqfotpik.meleeicons` | 94x95 | `addons/p6014-hd/ships/zoqfotpik/stinger-meleeicons.ani` | HD | 94x95 = MegaMod HD 95x96 |
+| `ship.zoqfotpik.graphics.stinger.large` | 118x118 | `addons/p6014-hd/ships/zoqfotpik/stinger-big.ani` | HD | 5.0x of campaign 1x 23x24 |
+| `ship.zoqfotpik.graphics.stinger.medium` | 59x59 | `addons/p6014-hd/ships/zoqfotpik/stinger-med.ani` | HD | 5.1x of campaign 1x 11x12 |
+| `ship.zoqfotpik.graphics.stinger.small` | 30x30 | `addons/p6014-hd/ships/zoqfotpik/stinger-sml.ani` | HD | 4.3x of campaign 1x 7x7 |
+| `ship.zoqfotpik.icons` | 40x40 | `addons/p6014-hd/ships/zoqfotpik/stinger-icons.ani` | HD | 3.5x of campaign 1x 11x12 |
+| `ship.zoqfotpik.meleeicons` | 94x95 | `addons/p6014-hd/ships/zoqfotpik/stinger-meleeicons.ani` | HD | 94x95 = MegaMod HD 93x96 |
 
 ## 4. Campaign-only art with no HD counterpart
 
@@ -444,8 +464,8 @@ Ids of the form `<family>.<n>` (p6014 numbers its lander life forms, minerals an
 
 Sizes are the **first frame** of the `.ani` (or the image itself) as the engine loads it. Three art scales are derived per id:
 
-- **MegaMod classic** - `uqm.rmp` inside `mm-0.8.5-content.uqm`; the SD frame geometry.
-- **MegaMod HD** - `mm-hd/mm-hd.rmp` inside `mm-0.8.5-hd-content.uqm`; the HD frame geometry (mostly exactly 4x the classic art).
+- **MegaMod classic** - `uqm.rmp` inside `mm-0.8.6-content.uqm`; the SD frame geometry.
+- **MegaMod HD** - `mm-hd/mm-hd.rmp` inside `mm-0.8.6-hd-content.uqm`; the HD frame geometry (mostly exactly 4x the classic art).
 - **campaign 1x / 2x / 4x** - p6014 `uqm.rmp`, `addons/hires2x/hires2x.rmp`, `addons/hires4x/hires4x.rmp`.
 
 An art file **matches** a reference when each axis is within 85%-118% of it. Classification of the chosen HD art:
