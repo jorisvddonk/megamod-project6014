@@ -54,8 +54,14 @@ is tool/compiler output, not the in-game interface.
   back to pack/world defaults on load.
 - **Presentation signals implemented:** `_setSpeaker` (also used for legacy
   `_showPortrait`), `_setSpeakerTextLayout` (normalized `x y width halign valign`, 0..1), `_setFont`
-  (font resource id), and existing `_playMod`. All are peek-only signals;
+  (font resource name), and existing `_playMod`. All are peek-only signals;
   the emitter pops their arguments.
+- **Preflight signals:** compiler emits `_requireFlag` and `_requireAction`
+  in the setup block from the pack interface; the game warns when a flag or
+  action is not implemented but still plays the pack.
+- **Sphere of influence:** `_CHANGE_SPHERE` accepts race, destination x/y,
+  days and signed growth (or the equivalent `CHANGE_SPHERE` world action) and
+  applies it via `SetRaceDest`-style fleet fields plus `StartSphereTracking`.
 
 == Status ==
 

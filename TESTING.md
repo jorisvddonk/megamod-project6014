@@ -574,6 +574,18 @@ Voice/music checks:
   '<path>'`); a missing pack music file leaves `TzoOwnsMusic` false so the base
   comm music starts normally.
 
+Preflight and sphere-of-influence signals: the compiler emits
+`"<flag>" _requireFlag pop` for every `interface.game_flags` entry and
+`"<action>" _requireAction pop` for every `interface.actions` entry in the
+setup block. The game logs `QuestVM: preflight missing flag '<name>'` /
+`missing action '<name>'` without refusing or stopping the pack. Check:
+injecting `MADE_UP_FLAG`/`MADE_UP_ACTION` plus a live
+`"pkunk" 1000 2000 10 5 _CHANGE_SPHERE` setup (five pops) logs both missing
+warnings and `QuestVM: CHANGE_SPHERE pkunk -> (1000,2000) days=10 growth=5`
+(run `~/.tmp/p6014-run-5361302`). `CHANGE_SPHERE` applies destination,
+`days_left` and signed `growth` to `FLEET_INFO` and calls
+`StartSphereTracking`; sandbox skips it.
+
 ### Bundled Yehat sample, race graphics and run diff
 
 `tools/tests/convpack-yehat.sh` drives the bundled sample

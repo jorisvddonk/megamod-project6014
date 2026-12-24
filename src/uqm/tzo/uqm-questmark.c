@@ -155,6 +155,9 @@ static BOOLEAN quest_load_vm (const char *bytecodeFile,
 static void quest_signal_set_speaker (TzoVM *vmPtr);
 static void quest_signal_set_text_layout (TzoVM *vmPtr);
 static void quest_signal_set_font (TzoVM *vmPtr);
+static void quest_signal_require_flag (TzoVM *vmPtr);
+static void quest_signal_require_action (TzoVM *vmPtr);
+static void quest_signal_change_sphere (TzoVM *vmPtr);
 static char quest_active_speaker[128] = "";
 static char quest_active_font[128] = "";
 
@@ -1087,16 +1090,116 @@ quest_action_string (TzoVM *vmPtr, const char *name, const char *fallback)
 }
 
 static RACE_ID
+quest_race_name_to_id (const char *race)
+{
+    char norm[64];
+    size_t i, j = 0;
+
+    if (race == NULL)
+        return (RACE_ID) -1;
+    for (i = 0; race[i] != '\0' && j + 1 < sizeof (norm); i++) {
+        unsigned char c = (unsigned char) race[i];
+        if (isalnum (c))
+            norm[j++] = (char) tolower (c);
+    }
+    norm[j] = '\0';
+    if (strcmp (norm, "blackurquan") == 0
+            || strcmp (norm, "blackurquankzerza") == 0
+            || strcmp (norm, "kohrah") == 0)
+        return BLACK_URQUAN_SHIP;
+    if (strcmp (norm, "urquankzerza") == 0)
+        return URQUAN_SHIP;
+    if (strcmp (norm, "slylandroprobe") == 0)
+        return SLYLANDRO_SHIP;
+    return RaceIdStrToIndex (norm);
+}
+
+static RACE_ID
 quest_action_race (TzoVM *vmPtr)
 {
     const char *race = quest_action_string (vmPtr, "race", "");
-    char lower[64];
-    size_t i;
+    return quest_race_name_to_id (race);
+}
 
-    for (i = 0; i + 1 < sizeof (lower) && race[i] != '\0'; i++)
-        lower[i] = (char) tolower ((unsigned char) race[i]);
-    lower[i] = '\0';
-    return RaceIdStrToIndex (lower);
+static BOOLEAN
+quest_apply_sphere_change (TzoVM *vmPtr, const char *raceName,
+        double x, double y, double days, double growth)
+{
+    RACE_ID race;
+    HFLEETINFO hFleet;
+    FLEET_INFO *FleetPtr;
+    int g;
+    int d;
+
+    if (quest_sandbox_mode) {
+        quest_trace ("sandbox: skipped CHANGE_SPHERE %s",
+                raceName != NULL ? raceName : "");
+        return TRUE;
+    }
+    race = quest_race_name_to_id (raceName);
+    if (race == (RACE_ID) -1) {
+        log_add (log_Warning,
+                "QuestVM: CHANGE_SPHERE unknown race '%s'",
+                raceName != NULL ? raceName : "");
+        quest_trace ("CHANGE_SPHERE unknown race '%s'",
+                raceName != NULL ? raceName : "");
+        return FALSE;
+    }
+    hFleet = GetStarShipFromIndex (&GLOBAL (avail_race_q), race);
+    if (!hFleet) {
+        log_add (log_Warning,
+                "QuestVM: CHANGE_SPHERE race '%s' has no fleet",
+                raceName != NULL ? raceName : "");
+        return FALSE;
+    }
+    FleetPtr = LockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+    if (!FleetPtr) {
+        return FALSE;
+    }
+    if (days < 0)
+        days = 0;
+    if (days > 255)
+        days = 255;
+    d = (int) (days + 0.5);
+    if (x < -32768) x = -32768;
+    if (x > 32767) x = 32767;
+    if (y < -32768) y = -32768;
+    if (y > 32767) y = 32767;
+    FleetPtr->dest_loc.x = (COORD) (x >= 0 ? x + 0.5 : x - 0.5);
+    FleetPtr->dest_loc.y = (COORD) (y >= 0 ? y + 0.5 : y - 0.5);
+    FleetPtr->days_left = (BYTE) d;
+    FleetPtr->func_index = (BYTE) ~0;
+    g = (int) (growth >= 0 ? growth + 0.5 : growth - 0.5);
+    if (g < -127) g = -127;
+    if (g > 127) g = 127;
+    FleetPtr->growth = (BYTE) (SBYTE) g;
+    FleetPtr->growth_fract = 0;
+    FleetPtr->growth_err_term = 0;
+    {
+        int destX = (int) FleetPtr->dest_loc.x;
+        int destY = (int) FleetPtr->dest_loc.y;
+        UnlockFleetInfo (&GLOBAL (avail_race_q), hFleet);
+        StartSphereTracking (race);
+        quest_trace ("engine: CHANGE_SPHERE %s -> (%d,%d) days=%d growth=%d",
+                raceName, destX, destY, d, g);
+#ifdef P6014_CAMPAIGN
+        p6014_log ("QuestVM: CHANGE_SPHERE %s -> (%d,%d) days=%d growth=%d",
+                raceName, destX, destY, d, g);
+#endif
+    }
+    (void) vmPtr;
+    return TRUE;
+}
+
+static BOOLEAN
+quest_action_change_sphere (TzoVM *vmPtr)
+{
+    const char *race = quest_action_string (vmPtr, "race", "");
+    return quest_apply_sphere_change (vmPtr, race,
+            quest_action_number (vmPtr, "x", 0),
+            quest_action_number (vmPtr, "y", 0),
+            quest_action_number (vmPtr, "days", 0),
+            quest_action_number (vmPtr, "growth", 0));
 }
 
 static BOOLEAN
@@ -1179,6 +1282,10 @@ quest_engine_action_hook (TzoVM *vmPtr, const char *doName)
         const char *color = quest_action_string (vmPtr, "color", "");
         setGameStateStringValue ("MELNORME_COMM_COLOR", color);
         quest_trace ("engine: SET_COLOR %s", color);
+        return TRUE;
+    }
+    if (strcmp (doName, "CHANGE_SPHERE") == 0) {
+        quest_action_change_sphere (vmPtr);
         return TRUE;
     }
     return FALSE;
@@ -1321,6 +1428,7 @@ static const QuestActionSignalHandler quest_action_signal_handlers[] = {
     { "CHMMR_REFIT", questAction_CHMMR_REFIT },
     { "SELF_DESTRUCT", questAction_SELF_DESTRUCT },
     { "EXECUTION", questAction_EXECUTION },
+    { "CHANGE_SPHERE", quest_signal_change_sphere },
 };
 
 static void
@@ -3446,6 +3554,12 @@ quest_load_vm (const char *bytecodeFile, BOOLEAN debugHandlers,
             (void *) quest_signal_set_text_layout);
     registerForeignFunction (vm, "_setFont",
             (void *) quest_signal_set_font);
+    registerForeignFunction (vm, "_requireFlag",
+            (void *) quest_signal_require_flag);
+    registerForeignFunction (vm, "_requireAction",
+            (void *) quest_signal_require_action);
+    registerForeignFunction (vm, "_CHANGE_SPHERE",
+            (void *) quest_signal_change_sphere);
 
     root = loadQuestFileGetJSON (bytecodeFile);
     if (root == NULL) {
@@ -3920,6 +4034,124 @@ quest_signal_set_font (TzoVM *vmPtr)
 #ifdef P6014_CAMPAIGN
     p6014_log ("QuestVM: font '%s'", fontId);
 #endif
+}
+
+static BOOLEAN
+quest_flag_is_supported (const char *name)
+{
+    static const char *const special[] = {
+        "CAPTAIN_NAME", "SHIP_NAME", "CREW", "FUEL", "FUEL_ROOM",
+        "LANDERS", "RU", "FLEET_ROOM", "WON_LAST_BATTLE",
+        "IN_LAST_BATTLE", "ERA", "MAP", "PLACE"
+    };
+    size_t i;
+
+    if (name == NULL || name[0] == '\0')
+        return FALSE;
+    if (quest_flag_def (name) != NULL)
+        return TRUE;
+    if (isGameStateNameSaved (name))
+        return TRUE;
+    for (i = 0; i < sizeof (special) / sizeof (special[0]); i++) {
+        if (strcmp (name, special[i]) == 0)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static BOOLEAN
+quest_action_is_supported (const char *name)
+{
+    size_t i;
+
+    if (name == NULL || name[0] == '\0')
+        return FALSE;
+    for (i = 0; i < sizeof (quest_action_signal_handlers)
+            / sizeof (quest_action_signal_handlers[0]); i++) {
+        if (strcmp (name, quest_action_signal_handlers[i].name) == 0)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static void
+quest_signal_require_flag (TzoVM *vmPtr)
+{
+    const char *name = NULL;
+
+    if (vmPtr == NULL || vmPtr->stackSize <= 0)
+        return;
+    if (vmPtr->stack[vmPtr->stackSize - 1].type == String)
+        name = vmPtr->stack[vmPtr->stackSize - 1].string_value;
+    if (name == NULL || name[0] == '\0')
+        return;
+    if (quest_flag_is_supported (name))
+        return;
+    log_add (log_Warning,
+            "QuestVM: preflight: required flag '%s' is not implemented by this game",
+            name);
+    quest_trace ("preflight missing flag '%s'", name);
+#ifdef P6014_CAMPAIGN
+    p6014_log ("QuestVM: preflight missing flag '%s'", name);
+#endif
+}
+
+static void
+quest_signal_require_action (TzoVM *vmPtr)
+{
+    const char *name = NULL;
+
+    if (vmPtr == NULL || vmPtr->stackSize <= 0)
+        return;
+    if (vmPtr->stack[vmPtr->stackSize - 1].type == String)
+        name = vmPtr->stack[vmPtr->stackSize - 1].string_value;
+    if (name == NULL || name[0] == '\0')
+        return;
+    if (quest_action_is_supported (name))
+        return;
+    log_add (log_Warning,
+            "QuestVM: preflight: required action '%s' is not implemented by this game",
+            name);
+    quest_trace ("preflight missing action '%s'", name);
+#ifdef P6014_CAMPAIGN
+    p6014_log ("QuestVM: preflight missing action '%s'", name);
+#endif
+}
+
+static void
+quest_signal_change_sphere (TzoVM *vmPtr)
+{
+    if (vmPtr == NULL)
+        return;
+    if (quest_convpack != NULL
+            && quest_world_action ("CHANGE_SPHERE") != NULL) {
+        quest_handle_action (vmPtr, "CHANGE_SPHERE");
+        return;
+    }
+    {
+        int top = vmPtr->stackSize;
+        char raceName[128] = "";
+        double x = 0, y = 0, days = 0, growth = 0;
+
+        if (top < 5) {
+            log_add (log_Warning,
+                    "QuestVM: CHANGE_SPHERE needs race x y days growth on the stack");
+            return;
+        }
+        if (vmPtr->stack[top - 5].type == String
+                && vmPtr->stack[top - 5].string_value != NULL)
+            snprintf (raceName, sizeof raceName, "%s",
+                    vmPtr->stack[top - 5].string_value);
+        if (vmPtr->stack[top - 4].type == Number)
+            x = vmPtr->stack[top - 4].number_value;
+        if (vmPtr->stack[top - 3].type == Number)
+            y = vmPtr->stack[top - 3].number_value;
+        if (vmPtr->stack[top - 2].type == Number)
+            days = vmPtr->stack[top - 2].number_value;
+        if (vmPtr->stack[top - 1].type == Number)
+            growth = vmPtr->stack[top - 1].number_value;
+        quest_apply_sphere_change (vmPtr, raceName, x, y, days, growth);
+    }
 }
 
 LOCDATA *

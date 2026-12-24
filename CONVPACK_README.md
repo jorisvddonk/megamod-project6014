@@ -161,6 +161,25 @@ matching `pop`s. Unresolved `_` signals are no-ops in plain Tzo hosts.
   `display.music` is set.
 - In the Quick check terminal shell these signals only add trace entries.
 
+Preflight checks (emitted by the compiler in the setup block from the pack's
+`interface`):
+
+- `"<FLAG>" _requireFlag pop`: warns
+  `QuestVM: preflight missing flag '<FLAG>'` if the game does not know that
+  flag. A pack still plays; unknown flags keep their context defaults.
+- `"<ACTION>" _requireAction pop`: warns
+  `QuestVM: preflight missing action '<ACTION>'` if the game has no handler
+  for that action. The pack still plays and unknown actions remain no-ops.
+
+Sphere-of-influence changes: `CHANGE_SPHERE` is supported both as a world
+action signal (`_CHANGE_SPHERE`, params in the world action's declared order)
+and as a direct Tzo stack signal with five arguments bottom → top:
+`"<race>" <x> <y> <days> <growth> _CHANGE_SPHERE pop pop pop pop pop`.
+`x`/`y` are starmap universe coordinates (the same values as star locations),
+`days` is travel time 0..255, and `growth` is signed strength change per day
+(-127..127; 0 stops growth). It updates `dest_loc`/`days_left`/`growth` like
+`SetRaceDest` and starts sphere tracking; sandbox mode skips it.
+
 Example setup block (before `__start`):
 
 ```text
