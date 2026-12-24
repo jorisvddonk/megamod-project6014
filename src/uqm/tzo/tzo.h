@@ -10,10 +10,17 @@
   if (0 == strcmp(json_value_as_string(oe->value)->string, X)) \
   {                                                            \
     V->program[piPointer].function_pointer = Y;                \
+    builtinBound = 1;                                          \
   }
-#define throw(X) \
-  printf(X);     \
-  exit(-1);
+/* Runtime VM errors must never terminate the game process.  Every `throw`
+ * call site is in a void opcode handler that has `vm` in scope: record the
+ * error on the VM and return; run()/step() stop on vm->failed. */
+#define throw(X)                                    \
+  do                                                \
+  {                                                 \
+    tzo_fail(vm, (X));                              \
+    return;                                         \
+  } while (0)
 
 typedef enum
 {
@@ -53,6 +60,8 @@ struct TzoVM
   int ppc;
   bool running;
   bool exited;
+  bool failed;
+  char error[256];
   struct hashmap_s labelmap;
   struct hashmap_s context;
   struct hashmap_s foreignFunctions;
@@ -66,6 +75,7 @@ void run(TzoVM *vm);
 void step(TzoVM *vm);
 void tzo_pause(TzoVM *vm);
 void resume(TzoVM *vm);
+void tzo_fail(TzoVM *vm, const char *message);
 struct json_value_s *loadFileGetJSON(TzoVM *vm, char *filename);
 void initRuntime(TzoVM *vm);
 void initLabelMapFromJSONObject(TzoVM *vm, struct json_object_s *obj);

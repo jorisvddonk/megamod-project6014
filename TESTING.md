@@ -572,6 +572,18 @@ Checks:
     (`propGet`, `npcPhrase`, `goto`, braces) or literal `\n`; line breaks render
     as separate subtitle pages. `shofixticolony` uses p6014 computer-font
     tokens (`$...$`) rendered in the computer font with no `$` visible.
+  - **Safe VM failure** (malformed/unsafe scripts never take the game down):
+    - unknown non-underscore function (e.g. an old broken `human.json` with
+      `start__options`, or `doesNotExist`) is rejected at load and the overlay
+      shows `Could not start real conversation playback: unknown function ...`;
+    - runtime errors — `getContext` on a missing key, stack underflow,
+      arithmetic type error, unknown `goto` label, out-of-range
+      `goto` pc, unmatched `{`, and an infinite loop (1,000,000-step budget) —
+      end the real conversation gracefully back at the Convpack menu with
+      `QuestVM: VM error: <message>` in the debug log and Action Trace;
+      quick-check shows a `VM error: <message>` transcript page and `ENDED`.
+      In all cases the process stays alive and the screen behind the overlay
+      is restored.
 - **Global State** tool: scrollable view of runtime (activity, clock, star),
   SIS (captain/ship/crew/fuel/RU/landers), debug shell status, and all sorted
   engine named-state properties (numbers and strings). `Home`/`End`/
@@ -645,6 +657,7 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | `shofixticolony` sample prints raw Tzo source and `$` tokens | Its markdown had un-backticked legacy code lines (compiled as `emit` prose); fixed sample markdown + regenerated JSON, and added a debug LOCDATA flag so p6014 `$` computer-font tokens are honoured through the base comm shell. |
 | debug playback of `androsynth.UNPORTABLE` renders a blank comm screen | Long unbroken source tokens exceeded the comm subtitle width (p6014's `getLineWithinWidth` does not split over-long words); reworded the note into normal prose. |
 | after playing a debug conversation and closing the F12 overlay, the finished conversation is visible again/stuck | Real comm draws on the live `Screen` and normally the game loop redraws underneath; while paused in the modal debug `DoInput`, the overlay re-captured the stale comm frame as its saved screen. `dt_conv_play()` now captures the underlying screen before `DebugPlayConversation()` and stamps it back afterwards. |
+| malformed/unsafe QuestVM script kills the whole game (`throw` did `exit(-1)`, stack underflow/indexed garbage in `i_goto`, infinite loop hang) | Tzo opcodes now record `vm->failed` + `vm->error` instead of exiting; `_pop`/`_push` guard underflow/overflow, `goto` validates label/pc bounds, blocks require a closing `}`, unknown functions fail at load, malformed JSON/instructions fail safely, and `run()` has a 1,000,000-instruction budget. Host ends the comm gracefully and logs/traces `QuestVM: VM error: ...`; quick shell appends a `VM error:` page. |
 
 ## 7. Failure triage
 

@@ -136,9 +136,39 @@ script...** to try them. They use only the host functions registered by UQM's
 QuestVM host. `androsynth.UNPORTABLE` is a short note explaining why the
 androsynth conversation is not ported.
 
+## When a script goes wrong / crashes
+
+QuestVM/convpack errors are handled inside the game where possible:
+
+- **Load-time problems** (bad JSON, missing file, malformed `programList`,
+  unknown non-underscore opcode/function) are rejected before the comm opens.
+  The debug overlay shows the reason:
+  `Could not start real conversation playback: unknown function '<name>'`.
+- **Runtime problems** (`getContext` missing key, stack underflow/overflow,
+  operand type errors, unknown or out-of-range `goto`, unmatched `{`, or an
+  infinite loop exceeding the 1,000,000-step budget) set a VM error instead of
+  killing the process. A real conversation ends cleanly back at the Convpack
+  menu; Quick check appends a `VM error: ...` line and shows `ENDED`. The
+  error is written to the debug log and Action Trace as
+  `QuestVM: VM error: ...`. (Underscore-prefixed host hooks such as `_playMod`
+  remain no-ops if the host does not implement them.)
+
+What to do **after** a real game process crash (a hard SIGSEGV/abort outside
+the VM guards, e.g. a native engine/audio crash):
+
+1. Check the debug log: `./start-p6014.sh` writes `/tmp/p6014-debug.log`
+   (automated runs write `$DIR/debug.log`). The crash handler appends
+   `[p6014] CRASH signal=N` followed by a backtrace.
+2. Note the script you were playing and reproduce in an isolated run using
+   `tools/test-run.sh` (and preferably Sandbox mode ON plus Quick check first).
+3. Attach the debug log excerpt and the script/JSON to the bug report.
+4. Work around it in the meantime by avoiding the offending script or using
+   the terminal Quick check to inspect where it stops.
+
 ## Testing
 
 See `TESTING.md` → **Debug tools overlay (F12)** for the checks covering the
 debug menu, convpack compile/play, sandbox/live state, Action Trace, Global
-State, and the screen matrix. Automated test runs use `tools/test-run.sh` so
-they never touch the user's live session, logs or screenshots.
+State, safe VM failure, and the screen matrix. Automated test runs use
+`tools/test-run.sh` so they never touch the user's live session, logs or
+screenshots.

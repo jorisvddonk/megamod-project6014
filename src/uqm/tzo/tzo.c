@@ -8,9 +8,34 @@
 #include "thirdparty/hashmap.h"
 #include "tzo.h"
 
+void tzo_fail(TzoVM *vm, const char *message)
+{
+    size_t i;
+    const char *src = message != NULL ? message : "VM error";
+
+    if (vm == NULL)
+        return;
+    if (!vm->failed)
+    {
+        snprintf(vm->error, sizeof(vm->error), "%s", src);
+        for (i = 0; vm->error[i] != '\0'; i++)
+        {
+            if (vm->error[i] == '\n' || vm->error[i] == '\r')
+            {
+                vm->error[i] = '\0';
+                break;
+            }
+        }
+    }
+    vm->failed = true;
+    vm->running = false;
+}
+
 Value *makeString(char *str)
 {
     Value *value = malloc(sizeof *value);
+    if (str == NULL)
+        str = strdup("");
     value->type = String;
     value->string_value = str;
     value->number_value = 0;
@@ -28,19 +53,45 @@ Value *makeNumber(double val)
 
 void _push(TzoVM *vm, Value val)
 {
+    if (vm == NULL || vm->failed)
+        return;
+    if (vm->stackSize >= TZO_MAX_STACK_SIZE)
+    {
+        tzo_fail(vm, "stack overflow");
+        return;
+    }
     vm->stack[vm->stackSize] = val;
     vm->stackSize += 1;
 }
 
 Value _top(TzoVM *vm)
 {
-    Value val = vm->stack[vm->stackSize - 1];
-    return val;
+    Value empty;
+    if (vm == NULL || vm->stackSize <= 0)
+    {
+        tzo_fail(vm, "stack underflow");
+        empty.type = Number;
+        empty.string_value = NULL;
+        empty.number_value = 0;
+        return empty;
+    }
+    return vm->stack[vm->stackSize - 1];
 }
 
 Value _pop(TzoVM *vm)
 {
-    Value val = vm->stack[vm->stackSize - 1];
+    Value empty;
+    Value val;
+
+    if (vm == NULL || vm->stackSize <= 0)
+    {
+        tzo_fail(vm, "stack underflow");
+        empty.type = Number;
+        empty.string_value = NULL;
+        empty.number_value = 0;
+        return empty;
+    }
+    val = vm->stack[vm->stackSize - 1];
     vm->stackSize -= 1;
     return val;
 }
@@ -48,7 +99,13 @@ Value _pop(TzoVM *vm)
 Value _popS(TzoVM *vm)
 {
     Value val = _pop(vm);
-    assert(val.type == String);
+    if (val.type != String)
+    {
+        tzo_fail(vm, "operand must be a string");
+        val.type = String;
+        if (val.string_value == NULL)
+            val.string_value = "";
+    }
     return val;
 }
 
@@ -65,7 +122,7 @@ char *asString(Value val)
 {
     if (val.type == String)
     {
-        return val.string_value;
+        return val.string_value != NULL ? val.string_value : "";
     }
     else
     {
@@ -150,6 +207,7 @@ void i_br_open(TzoVM *vm)
         }
         pc += 1;
     }
+    tzo_fail(vm, "unmatched '{' block");
 }
 
 void i_br_close(TzoVM *vm)
@@ -461,14 +519,36 @@ void i_exit(TzoVM *vm)
 void i_goto(TzoVM *vm)
 {
     Value a = _pop(vm);
+    if (vm->failed)
+        return;
     if (a.type == Number)
     {
-        int i = (int)a.number_value - 1;
-        vm->ppc = i;
+        int i = (int)a.number_value;
+        if (i < 0 || i > vm->programSize)
+        {
+            tzo_fail(vm, "goto: target program counter out of range");
+            return;
+        }
+        vm->ppc = i - 1;
     }
     else if (a.type == String)
     {
-        int i = (int)(long)hashmap_get(&(vm->labelmap), a.string_value, strlen(a.string_value));
+        const char *target = a.string_value != NULL ? a.string_value : "";
+        void *found = hashmap_get(&(vm->labelmap), target, strlen(target));
+        int i;
+        if (found == NULL)
+        {
+            char msg[200];
+            snprintf(msg, sizeof(msg), "goto: unknown label '%s'", target);
+            tzo_fail(vm, msg);
+            return;
+        }
+        i = (int)(long)found - 1;
+        if (i < 0 || i > vm->programSize)
+        {
+            tzo_fail(vm, "goto: label target out of range");
+            return;
+        }
         vm->ppc = i - 1;
     }
     else
@@ -481,18 +561,21 @@ void i_setContext(TzoVM *vm)
 {
     Value a = _pop(vm);
     Value b = _pop(vm);
+    if (vm->failed)
+        return;
     if (a.type != String)
     {
         throw("setContext: key must be a string\n");
     }
-    char *key = a.string_value;
+    char *key = a.string_value != NULL ? a.string_value : "";
     if (b.type == String)
     {
         /* Context values own their string. Program literals and other
          * context entries share their buffers with the stack, so copying
          * here keeps destroyTzoVM() from freeing the same pointer twice. */
-        char *copy = malloc(strlen(b.string_value) + 1);
-        strcpy(copy, b.string_value);
+        const char *value = b.string_value != NULL ? b.string_value : "";
+        char *copy = malloc(strlen(value) + 1);
+        strcpy(copy, value);
         hashmap_put(&(vm->context), key, strlen(key), makeString(copy));
     }
     else if (b.type == Number)
@@ -504,12 +587,14 @@ void i_setContext(TzoVM *vm)
 void i_getContext(TzoVM *vm)
 {
     Value a = _pop(vm);
+    if (vm->failed)
+        return;
     if (a.type != String)
     {
         throw("getContext: key must be a string\n");
     }
-    char *key = a.string_value;
-    Value *val = (Value *)hashmap_get(&(vm->context), a.string_value, strlen(a.string_value));
+    char *key = a.string_value != NULL ? a.string_value : "";
+    Value *val = (Value *)hashmap_get(&(vm->context), key, strlen(key));
     if (val == NULL)
     {
         throw("getContext: key not found\n");
@@ -520,12 +605,14 @@ void i_getContext(TzoVM *vm)
 void i_hasContext(TzoVM *vm)
 {
     Value a = _pop(vm);
+    if (vm->failed)
+        return;
     if (a.type != String)
     {
         throw("hasContext: key must be a string\n");
     }
-    char *key = a.string_value;
-    void *const element = hashmap_get(&(vm->context), a.string_value, strlen(a.string_value));
+    char *key = a.string_value != NULL ? a.string_value : "";
+    void *const element = hashmap_get(&(vm->context), key, strlen(key));
     if (element == NULL)
     {
         _push(vm, *makeNumber(0));
@@ -539,12 +626,14 @@ void i_hasContext(TzoVM *vm)
 void i_delContext(TzoVM *vm)
 {
     Value a = _pop(vm);
+    if (vm->failed)
+        return;
     if (a.type != String)
     {
         throw("delContext: key must be a string\n");
     }
-    char *key = a.string_value;
-    hashmap_remove(&(vm->context), a.string_value, strlen(a.string_value));
+    char *key = a.string_value != NULL ? a.string_value : "";
+    hashmap_remove(&(vm->context), key, strlen(key));
 }
 
 struct json_value_s *loadFileGetJSON(TzoVM *vm, char *filename)
@@ -582,6 +671,8 @@ void initRuntime(TzoVM *vm)
 
 void initLabelMapFromJSONObject(TzoVM *vm, struct json_object_s *obj)
 {
+    if (obj == NULL)
+        return;
     for (struct json_object_element_s *s = obj->start; s != NULL; s = s->next)
     {
         const char *key = s->name->string;
@@ -590,16 +681,27 @@ void initLabelMapFromJSONObject(TzoVM *vm, struct json_object_s *obj)
             struct json_number_s *n = json_value_as_number(s->value);
             double f = strtod(n->number, NULL);
             int i = (int)f;
-            hashmap_put(&(vm->labelmap), key, strlen(key), (void *)(long)i);
+            hashmap_put(&(vm->labelmap), key, strlen(key), (void *)(long)(i + 1));
         }
     }
 }
 
 void initProgramListFromJSONArray(TzoVM *vm, struct json_array_s *array)
 {
-    vm->program = malloc(array->length * sizeof(*vm->program));
-    vm->programSize = array->length;
     int piPointer = 0;
+
+    if (array == NULL)
+    {
+        tzo_fail(vm, "bytecode has no programList");
+        return;
+    }
+    vm->program = malloc(array->length * sizeof(*vm->program));
+    if (vm->program == NULL)
+    {
+        tzo_fail(vm, "out of memory loading program");
+        return;
+    }
+    vm->programSize = array->length;
     for (struct json_array_element_s *elem = array->start; elem != NULL; elem = elem->next)
     {
 
@@ -609,27 +711,39 @@ void initProgramListFromJSONArray(TzoVM *vm, struct json_array_s *array)
         vm->program[piPointer].function_pointer = &i_nop;
 
         struct json_object_s *obj = json_value_as_object(elem->value);
+        if (obj == NULL)
+        {
+            tzo_fail(vm, "malformed bytecode instruction");
+            piPointer += 1;
+            continue;
+        }
         for (struct json_object_element_s *oe = obj->start; oe != NULL; oe = oe->next)
         {
             if (0 == strcmp(oe->name->string, "type"))
             {
-                if (0 == strcmp(json_value_as_string(oe->value)->string, "push-number-instruction"))
+                struct json_string_s *ts = json_value_as_string(oe->value);
+                if (ts == NULL)
+                    continue;
+                if (0 == strcmp(ts->string, "push-number-instruction"))
                 {
                     vm->program[piPointer].type = push_number;
                 }
-                if (0 == strcmp(json_value_as_string(oe->value)->string, "push-string-instruction"))
+                if (0 == strcmp(ts->string, "push-string-instruction"))
                 {
                     vm->program[piPointer].type = push_string;
                 }
-                if (0 == strcmp(json_value_as_string(oe->value)->string, "invoke-function-instruction"))
+                if (0 == strcmp(ts->string, "invoke-function-instruction"))
                 {
                     vm->program[piPointer].type = invoke_function;
                 }
             }
             else if (0 == strcmp(oe->name->string, "label"))
             {
-                char *key = json_value_as_string(oe->value)->string;
-                hashmap_put(&(vm->labelmap), key, strlen(key), (void *)(long)piPointer);
+                struct json_string_s *ks = json_value_as_string(oe->value);
+                if (ks != NULL)
+                    hashmap_put(&(vm->labelmap), ks->string,
+                            strlen(ks->string),
+                            (void *)(long)(piPointer + 1));
             }
             else if (0 == strcmp(oe->name->string, "value"))
             {
@@ -649,6 +763,11 @@ void initProgramListFromJSONArray(TzoVM *vm, struct json_array_s *array)
             }
             else if (0 == strcmp(oe->name->string, "functionName"))
             {
+                struct json_string_s *fns = json_value_as_string(oe->value);
+                void *element;
+                int builtinBound = 0;
+                if (fns == NULL)
+                    continue;
                 bind_function(vm, "nop", &i_nop);
                 bind_function(vm, "plus", &i_plus);
                 bind_function(vm, "+", &i_plus);
@@ -683,10 +802,19 @@ void initProgramListFromJSONArray(TzoVM *vm, struct json_array_s *array)
                 bind_function(vm, "hasContext", &i_hasContext);
                 bind_function(vm, "delContext", &i_delContext);
 
-                void *const element = hashmap_get(&(vm->foreignFunctions), json_value_as_string(oe->value)->string, strlen(json_value_as_string(oe->value)->string));
-                if (element != NULL)
+                if (!builtinBound)
                 {
-                    vm->program[piPointer].function_pointer = element;
+                    element = hashmap_get(&(vm->foreignFunctions), fns->string, strlen(fns->string));
+                    if (element != NULL)
+                    {
+                        vm->program[piPointer].function_pointer = element;
+                    }
+                    else if (fns->string[0] != '_')
+                    {
+                        char msg[200];
+                        snprintf(msg, sizeof(msg), "unknown function '%s'", fns->string);
+                        tzo_fail(vm, msg);
+                    }
                 }
             }
         }
@@ -696,30 +824,64 @@ void initProgramListFromJSONArray(TzoVM *vm, struct json_array_s *array)
 
 void step(TzoVM *vm)
 {
+    if (vm == NULL || vm->failed)
+        return;
+    if (vm->ppc < 0 || vm->ppc >= vm->programSize)
+    {
+        tzo_fail(vm, "program counter out of range");
+        return;
+    }
     if (vm->program[vm->ppc].type == push_string)
     {
-        // printf("->%s\n", program[ppc].value->string_value);
+        if (vm->program[vm->ppc].value == NULL)
+        {
+            tzo_fail(vm, "push-string without a value");
+            return;
+        }
         _push(vm, *makeString(vm->program[vm->ppc].value->string_value));
     }
     if (vm->program[vm->ppc].type == push_number)
     {
-        // printf("->%f\n", program[ppc].value->number_value);
+        if (vm->program[vm->ppc].value == NULL)
+        {
+            tzo_fail(vm, "push-number without a value");
+            return;
+        }
         _push(vm, *makeNumber(vm->program[vm->ppc].value->number_value));
     }
     if (vm->program[vm->ppc].type == invoke_function)
     {
-        // printf("->FUNC\n");
+        if (vm->program[vm->ppc].function_pointer == NULL)
+        {
+            tzo_fail(vm, "instruction has no function");
+            return;
+        }
         vm->program[vm->ppc].function_pointer(vm);
     }
+    if (vm->failed)
+        return;
     vm->ppc = vm->ppc + 1;
+    if (vm->ppc < -1 || vm->ppc > vm->programSize)
+    {
+        tzo_fail(vm, "program counter out of range");
+    }
 }
 
 void run(TzoVM *vm)
 {
+    int budget = 1000000;
+
+    if (vm == NULL)
+        return;
     vm->running = true;
-    while (vm->running && vm->ppc < vm->programSize)
+    while (vm->running && !vm->failed && vm->ppc >= 0 && vm->ppc < vm->programSize)
     {
         step(vm);
+        if (--budget <= 0)
+        {
+            tzo_fail(vm, "instruction budget exceeded (infinite loop?)");
+            break;
+        }
     }
     vm->running = false;
 }
@@ -745,6 +907,8 @@ TzoVM *createTzoVM()
     vm->ppc = 0;
     vm->exited = false;
     vm->running = false;
+    vm->failed = false;
+    vm->error[0] = '\0';
     vm->stack = malloc(TZO_MAX_STACK_SIZE * sizeof(*vm->stack));
     vm->stackSize = 0;
     vm->program = malloc(128 * sizeof(*vm->program));

@@ -77,6 +77,22 @@ quest_trace (const char *fmt, ...)
     DebugTools_TraceLog ("%s", buf);
 }
 
+static void
+quest_report_vm_error (TzoVM *vmPtr)
+{
+    const char *message;
+
+    if (vmPtr == NULL || !vmPtr->failed)
+        return;
+    message = vmPtr->error[0] != '\0' ? vmPtr->error : "unknown VM error";
+    quest_trace ("VM error: %s", message);
+#ifdef P6014_CAMPAIGN
+    p6014_log ("QuestVM: VM error: %s", message);
+#else
+    log_add (log_Error, "QuestVM: VM error: %s", message);
+#endif
+}
+
 /* Tzo strings keep backslash escapes literally (Questmark writes line breaks
  * as \\n inside double-quoted strings).  Decode them for UQM subtitles and
  * markdown escapes that came through from the source documents. */
@@ -1114,6 +1130,8 @@ initContextFromJSONObject (TzoVM *vmPtr, struct json_object_s *obj)
 {
     struct json_object_element_s *oe;
 
+    if (obj == NULL)
+        return;
     for (oe = obj->start; oe != NULL; oe = oe->next) {
         struct json_string_s *s = json_value_as_string (oe->value);
         struct json_number_s *n = json_value_as_number (oe->value);
@@ -1741,7 +1759,7 @@ quest_engine_start_program (TzoVM *vmPtr)
             && meetingCount->number_value > 0) {
         void *startPc = hashmap_get (&vmPtr->labelmap, "__start", 7);
         if (startPc != NULL)
-            vmPtr->ppc = (int) (long) startPc;
+            vmPtr->ppc = (int) (long) startPc - 1;
     }
 }
 
@@ -1754,7 +1772,12 @@ ResponseHandler (RESPONSE_REF R)
 
     _push (vm, *makeNumber ((double) R));
     run (vm);
-    quest_engine_sync_from_vm (vm);
+    if (vm->failed) {
+        quest_report_vm_error (vm);
+        EndCommConversationAfterTracks ();
+    } else {
+        quest_engine_sync_from_vm (vm);
+    }
     log_add (log_Info, "QuestVM: ResponseHandler done");
 }
 
@@ -2030,6 +2053,18 @@ static void debugNpcPhraseTsSignal (TzoVM *vmPtr)
 static void
 quest_debug_finish_run (void)
 {
+    if (vm != NULL && vm->failed) {
+        char line[320];
+        quest_report_vm_error (vm);
+        snprintf (line, sizeof (line), "VM error: %s",
+                vm->error[0] != '\0' ? vm->error : "unknown VM error");
+        quest_debug_add_page (line);
+        snprintf (quest_debug_error, sizeof (quest_debug_error), "%s",
+                vm->error[0] != '\0' ? vm->error : "unknown VM error");
+        quest_debug_paused = FALSE;
+        quest_debug_ended = TRUE;
+        return;
+    }
     if (!quest_sandbox_mode)
         quest_engine_sync_from_vm (vm);
     if (quest_debug_paused)
@@ -3130,6 +3165,8 @@ quest_load_vm (const char *bytecodeFile, BOOLEAN debugHandlers,
     if (root == NULL) {
         log_add (log_Error, "QuestVM: could not load '%s'; conversation will "
                 "not run.", bytecodeFile);
+        snprintf (quest_debug_error, sizeof (quest_debug_error),
+                "could not load '%s'", bytecodeFile);
         destroyTzoVM (vm);
         vm = NULL;
         return FALSE;
@@ -3137,6 +3174,17 @@ quest_load_vm (const char *bytecodeFile, BOOLEAN debugHandlers,
     log_add (log_Info, "QuestVM: loaded bytecode from '%s'.", bytecodeFile);
 
     rootObj = json_value_as_object (root);
+    if (rootObj == NULL || get_object_key_as_array (rootObj, "programList") == NULL) {
+        log_add (log_Error,
+                "QuestVM: invalid QuestVM bytecode in '%s' (missing programList).",
+                bytecodeFile);
+        snprintf (quest_debug_error, sizeof (quest_debug_error),
+                "invalid bytecode in '%s' (missing programList)", bytecodeFile);
+        free (root);
+        destroyTzoVM (vm);
+        vm = NULL;
+        return FALSE;
+    }
     quest_root = root;
     quest_convpack = get_object_key_as_object (rootObj, "convpack");
     quest_pack_prefix[0] = '\0';
@@ -3172,6 +3220,19 @@ quest_load_vm (const char *bytecodeFile, BOOLEAN debugHandlers,
         initLabelMapFromJSONObject (vm, labels);
     if (program != NULL)
         initProgramListFromJSONArray (vm, program);
+    if (vm->failed) {
+        log_add (log_Error, "QuestVM: failed to load '%s': %s",
+                bytecodeFile, vm->error);
+        snprintf (quest_debug_error, sizeof (quest_debug_error),
+                "%s", vm->error[0] != '\0' ? vm->error : "invalid bytecode");
+        free (root);
+        quest_root = NULL;
+        quest_convpack = NULL;
+        quest_pack_prefix[0] = '\0';
+        destroyTzoVM (vm);
+        vm = NULL;
+        return FALSE;
+    }
 
     quest_loaded_computer_tokens = FALSE;
     {
@@ -3276,8 +3337,9 @@ init_questmark_debug_conversation (const char *bytecodeFile, BOOLEAN sandbox)
     quest_sandbox_mode = sandbox;
     if (!quest_load_vm (bytecodeFile, FALSE, &ownsMusic)) {
         quest_sandbox_mode = FALSE;
-        snprintf (quest_debug_error, sizeof (quest_debug_error),
-                "could not load '%s'", bytecodeFile);
+        if (quest_debug_error[0] == '\0')
+            snprintf (quest_debug_error, sizeof (quest_debug_error),
+                    "could not load '%s'", bytecodeFile);
         return NULL;
     }
     base->TzoOwnsMusic = ownsMusic;
@@ -3304,7 +3366,12 @@ TzoIntro (void)
     p6014_log ("QuestVM: TzoIntro starting, programSize=%d.", vm->programSize);
 #endif
     run (vm);
-    quest_engine_sync_from_vm (vm);
+    if (vm->failed) {
+        quest_report_vm_error (vm);
+        EndCommConversationAfterTracks ();
+    } else {
+        quest_engine_sync_from_vm (vm);
+    }
 #ifdef P6014_CAMPAIGN
     p6014_log ("QuestVM: TzoIntro finished, ppc=%d.", vm->ppc);
 #endif
