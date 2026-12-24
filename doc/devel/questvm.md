@@ -50,7 +50,8 @@ is tool/compiler output, not the in-game interface.
   named state table, not a Tzo context blob. Tzo context is VM-local scratch
   only; world flags and persistent pack memory use `flagGet`, `flagSet`,
   `flagHas`, `flagDel` foreign functions, with special flags mapped to live
-  engine fields on every call. Saves add an optional `StKV` named key/value
+  engine fields on every call; `ERA`/`MAP`/`PLACE` are derived live from the
+  current location (with conversation-local overrides for R75 writes). Saves add an optional `StKV` named key/value
   chunk (name, type, number/string value) alongside the legacy bitmap chunk;
   old saves load unchanged and old builds skip the new chunk. All current
   named-state properties are written; missing keys fall back to pack/world

@@ -168,6 +168,8 @@ static void quest_state_write_string (TzoVM *vmPtr, const char *name,
 static void quest_state_write_number (TzoVM *vmPtr, const char *name,
         double value);
 static void quest_engine_update_place_flags (TzoVM *vmPtr);
+static void quest_engine_compute_place_flags (char *era, size_t eraSize,
+        char *map, size_t mapSize, char *place, size_t placeSize);
 static void flagGet (TzoVM *vmPtr);
 static void flagSet (TzoVM *vmPtr);
 static void flagHas (TzoVM *vmPtr);
@@ -1836,6 +1838,21 @@ quest_sandbox_flag_key (char *buf, size_t size, const char *name)
 }
 
 static BOOLEAN
+quest_is_place_flag (const char *name)
+{
+    return name != NULL
+            && (strcmp (name, "ERA") == 0
+                || strcmp (name, "MAP") == 0
+                || strcmp (name, "PLACE") == 0);
+}
+
+static void
+quest_place_override_key (char *buf, size_t size, const char *name)
+{
+    snprintf (buf, size, "$p6014.place.%s", name != NULL ? name : "");
+}
+
+static BOOLEAN
 quest_state_read_value (TzoVM *vmPtr, const char *name, Value *out,
         char *buf, size_t bufSize)
 {
@@ -1848,6 +1865,28 @@ quest_state_read_value (TzoVM *vmPtr, const char *name, Value *out,
         overlay = quest_context_get (vmPtr, key);
         if (overlay != NULL) {
             *out = *overlay;
+            return TRUE;
+        }
+    }
+    if (quest_is_place_flag (name)) {
+        char key[400];
+        Value *override;
+        quest_place_override_key (key, sizeof key, name);
+        override = quest_context_get (vmPtr, key);
+        if (override != NULL) {
+            *out = *override;
+            return TRUE;
+        }
+        {
+            char era[128], map[128], place[128];
+            const char *chosen;
+            quest_engine_compute_place_flags (era, sizeof era, map,
+                    sizeof map, place, sizeof place);
+            chosen = strcmp (name, "ERA") == 0 ? era
+                    : strcmp (name, "MAP") == 0 ? map : place;
+            snprintf (buf, bufSize, "%s", chosen);
+            out->type = String;
+            out->string_value = buf;
             return TRUE;
         }
     }
@@ -1911,6 +1950,16 @@ quest_state_write_value (TzoVM *vmPtr, const char *name, const Value *value)
 {
     if (vmPtr == NULL || name == NULL || name[0] == '\0' || value == NULL)
         return;
+    if (quest_is_place_flag (name)) {
+        char key[400];
+        quest_place_override_key (key, sizeof key, name);
+        if (value->type == String)
+            quest_context_set_string (vmPtr, key,
+                    value->string_value != NULL ? value->string_value : "");
+        else
+            quest_context_set_number (vmPtr, key, value->number_value);
+        return;
+    }
     if (quest_sandbox_mode) {
         char key[400];
         quest_sandbox_flag_key (key, sizeof key, name);
@@ -2075,63 +2124,56 @@ quest_lookup_home (const char *era, const char *starId, const char *bodyId,
 }
 
 static void
-quest_engine_update_place_flags (TzoVM *vmPtr)
+quest_engine_compute_place_flags (char *era, size_t eraSize,
+        char *map, size_t mapSize, char *place, size_t placeSize)
 {
-    char era[128], map[128], place[128];
     char starName[128], starId[128], bodyId[128];
     const char *preferredPlace = "OPEN_SPACE";
 
-    quest_engine_choose_known_value ("ERA", "PRESENT", era, sizeof (era));
+    quest_engine_choose_known_value ("ERA", "PRESENT", era, eraSize);
     quest_engine_choose_known_value ("MAP",
             inQuasiSpace () ? "QUASISPACE" : "TRUESPACE",
-            map, sizeof (map));
+            map, mapSize);
 
     if (LOBYTE (GLOBAL (CurrentActivity)) != IN_HYPERSPACE
             && LOBYTE (GLOBAL (CurrentActivity)) != IN_QUASISPACE
             && CurStarDescPtr != NULL) {
+        unsigned bodyIndex = 0;
         starName[0] = '\0';
         GetClusterName (CurStarDescPtr, (UNICODE *) starName);
         quest_upper_ident (starName, starId, sizeof (starId));
-        {
-            unsigned bodyIndex = 0;
-            if (GLOBAL (ip_planet) > 0)
-                bodyIndex = (unsigned) GLOBAL (ip_planet);
-            else if (pSolarSysState != NULL && pSolarSysState->InOrbit
-                    && pSolarSysState->pOrbitalDesc != NULL
-                    && !worldIsMoon (pSolarSysState,
-                            pSolarSysState->pOrbitalDesc))
-                bodyIndex = (unsigned) (planetIndex (pSolarSysState,
-                        pSolarSysState->pOrbitalDesc) + 1);
-            if (bodyIndex > 0) {
-                snprintf (bodyId, sizeof (bodyId), "%s_P%u", starId,
-                        bodyIndex);
-                if (!quest_lookup_place (starId, bodyId, place,
-                        sizeof (place))) {
-                    if (!quest_lookup_place (starId, NULL, place,
-                            sizeof (place))
-                            && !quest_lookup_home (era, starId, bodyId,
-                                    place, sizeof (place)))
-                        snprintf (place, sizeof (place), "%s", "ELSEWHERE");
-                }
-            } else if (!quest_lookup_place (starId, NULL, place,
-                    sizeof (place))
-                    && !quest_lookup_home (era, starId, NULL, place,
-                            sizeof (place)))
-                snprintf (place, sizeof (place), "%s", "ELSEWHERE");
-        }
+        if (GLOBAL (ip_planet) > 0)
+            bodyIndex = (unsigned) GLOBAL (ip_planet);
+        else if (pSolarSysState != NULL && pSolarSysState->InOrbit
+                && pSolarSysState->pOrbitalDesc != NULL
+                && !worldIsMoon (pSolarSysState,
+                        pSolarSysState->pOrbitalDesc))
+            bodyIndex = (unsigned) (planetIndex (pSolarSysState,
+                    pSolarSysState->pOrbitalDesc) + 1);
+        if (bodyIndex > 0) {
+            snprintf (bodyId, sizeof (bodyId), "%s_P%u", starId, bodyIndex);
+            if (!quest_lookup_place (starId, bodyId, place, placeSize)) {
+                if (!quest_lookup_place (starId, NULL, place, placeSize)
+                        && !quest_lookup_home (era, starId, bodyId, place,
+                                placeSize))
+                    snprintf (place, placeSize, "%s", "ELSEWHERE");
+            }
+        } else if (!quest_lookup_place (starId, NULL, place, placeSize)
+                && !quest_lookup_home (era, starId, NULL, place, placeSize))
+            snprintf (place, placeSize, "%s", "ELSEWHERE");
         preferredPlace = place;
-    } else {
-        preferredPlace = "OPEN_SPACE";
     }
     quest_engine_choose_known_value ("PLACE", preferredPlace,
-            place, sizeof (place));
+            place, placeSize);
+}
 
-    if (quest_flag_def ("ERA") != NULL)
-        quest_state_write_string (vmPtr, "ERA", era);
-    if (quest_flag_def ("MAP") != NULL)
-        quest_state_write_string (vmPtr, "MAP", map);
-    if (quest_flag_def ("PLACE") != NULL)
-        quest_state_write_string (vmPtr, "PLACE", place);
+static void
+quest_engine_update_place_flags (TzoVM *vmPtr)
+{
+    char era[128], map[128], place[128];
+    (void) vmPtr;
+    quest_engine_compute_place_flags (era, sizeof era, map, sizeof map,
+            place, sizeof place);
 #ifdef P6014_CAMPAIGN
     p6014_log ("QuestVM: place era=%s map=%s place=%s", era, map, place);
 #else
@@ -4229,16 +4271,28 @@ flagDel (TzoVM *vmPtr)
     quest_flag_name_from_stack (vmPtr, keyVal, name, sizeof name);
     if (name[0] == '\0')
         return;
-    if (quest_sandbox_mode) {
+    {
         char key[400];
         Value *old;
-        quest_sandbox_flag_key (key, sizeof key, name);
-        old = (Value *) hashmap_get (&vmPtr->context, key, strlen (key));
-        if (old != NULL) {
-            hashmap_remove (&vmPtr->context, key, strlen (key));
-            free (old);
+        if (quest_is_place_flag (name)) {
+            quest_place_override_key (key, sizeof key, name);
+            old = (Value *) hashmap_get (&vmPtr->context, key, strlen (key));
+            if (old != NULL) {
+                hashmap_remove (&vmPtr->context, key, strlen (key));
+                free (old);
+            }
+            if (!quest_sandbox_mode)
+                return;
         }
-        return;
+        if (quest_sandbox_mode) {
+            quest_sandbox_flag_key (key, sizeof key, name);
+            old = (Value *) hashmap_get (&vmPtr->context, key, strlen (key));
+            if (old != NULL) {
+                hashmap_remove (&vmPtr->context, key, strlen (key));
+                free (old);
+            }
+            return;
+        }
     }
     if (!quest_is_special_live_flag (name))
         removeGameStateProp (name);

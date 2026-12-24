@@ -177,7 +177,9 @@ scratch keys) use the host state foreign functions:
 Special flags (`RU`, `FUEL`, `CREW`, `LANDERS`, `FLEET_ROOM`, `CAPTAIN_NAME`,
 `SHIP_NAME`, `WON_LAST_BATTLE`, `IN_LAST_BATTLE`, …) read and write the live
 engine fields directly on each call, so they cannot go stale while a
-conversation is open. Bytecode compiled before this change (using
+conversation is open. `ERA`, `MAP` and `PLACE` are computed from the live
+location on every `flagGet`; a pack effect that sets them (R75) keeps a
+conversation-local override in the VM context until the conversation ends. Bytecode compiled before this change (using
 `getContext`/`setContext` for flags) must be recompiled with the updated
 compiler.
 

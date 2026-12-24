@@ -513,7 +513,8 @@ Check that a compiled pack plays in the game (do not commit sample content):
    must still see the raised value; the SIS/live field and the engine named
    state prop must agree.  `PLACE`/`MAP`/`ERA` must be derived engine-side and
    staged into named state at conversation load (writes during the
-   conversation go through the same state functions).  Quitting the comm must
+   conversation go through the same state functions, with R75 setting
+   conversation-local overrides).  Quitting the comm must
    not crash in `destroyTzoVM()`.
 
 Engine integration is via Tzo foreign functions and underscore signals only;
