@@ -60,10 +60,11 @@ tools/tests/clang-analyzer.py          # local findings only
 tools/tests/clang-analyzer.py --all    # include third-party/dead-store notes
 ```
 
-The current tree has no core/null/uninit findings; the remaining warnings are
-the known `tzo.c` `makeNumber`/`makeString` `Value` allocation leaks (they are
-copied by value throughout the VM and leak a small struct per instruction, not
-a crash cause). Add a check here if a new analyzer tool becomes available.
+The current tree reports **0 findings** (`clang-analyzer.py` output: `analyzed
+102 files, 0 finding(s)`). `valgrind` cannot be installed on this Mac: Homebrew
+refuses it (`valgrind: Linux is required for this software`) and Valgrind does
+not support arm64 macOS; `/usr/bin/leaks` and clang's address sanitizer are the
+local alternatives. Add a check here if a new analyzer tool becomes available.
 
 ## 2. Content gate (agent, ~1 min)
 
@@ -700,7 +701,8 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | after playing a debug conversation and closing the F12 overlay, the finished conversation is visible again/stuck | Real comm draws on the live `Screen` and normally the game loop redraws underneath; while paused in the modal debug `DoInput`, the overlay re-captured the stale comm frame as its saved screen. `dt_conv_play()` now captures the underlying screen before `DebugPlayConversation()` and stamps it back afterwards. |
 | malformed/unsafe QuestVM script kills the whole game (`throw` did `exit(-1)`, stack underflow/indexed garbage in `i_goto`, infinite loop hang) | Tzo opcodes now record `vm->failed` + `vm->error` instead of exiting; `_pop`/`_push` guard underflow/overflow, `goto` validates label/pc bounds, blocks require a closing `}`, unknown functions fail at load, malformed JSON/instructions fail safely, and `run()` has a 1,000,000-instruction budget. Host ends the comm gracefully and logs/traces `QuestVM: VM error: ...`; quick shell appends a `VM error:` page. |
 | pkunk comm screen blank, wrong response labels, invisible/overlapping speech, or SIGSEGV/SIGABRT in `NPCPhrase`/`freeGreeting`/free | p6014's dialog parser/player was WIP: `RESPONSE_REF` is unsigned `COUNT` so the `-1 - greeting` sentinel wrapped and `ConversationManager` returned as if no options existed; parsed string-table entries were copied 1-based with `parent == NULL`, so every `SetAbsStringTableIndex`/`NPCPhrase` lookup returned NULL; the first line after `option` was never stored in `opt->say` (so response rows fell back to phrase `R-1`, showing greetings); multi-line blocks were joined with embedded NULs so only line 1 rendered; `transientState` keys pointed into consequence strings freed separately; and `pkunk_desc.AlienTextBaseline.y = 0` put the subtitle glyphs above the comm window clip. Fixed table layout/parent (0-based, NUL-safe empty entries, newline-delimited lines), signed sentinel decoding, `say` parsing and freeing, key ownership, and using classic pkunk's baseline (`RES_SIS_SCALE(75)`). Checked by `tools/tests/pkunk-conversation.sh`. |
-| static-analysis crashes: uninitialised response `extra_y`/`tmpseed`, `ady` using itself, NULL `dig->StrDigits` in `NPCNumberPhrase`, `getenv` NULL passed to `strcmp`, `planetRadii[planetByte + 1]` OOB, `% range_types` with 0, Tzo `loadFileGetJSON` with NULL stream/negative size | Fixed the high-confidence clang analyzer findings (`campaign6014/comm.c`, `control.c`, `orbits.c`, `p6014_gen_compat.c`, `conversation.c`, `commglue.c`, `debugtools.c`, `tzo.c`). `tools/tests/clang-analyzer.py` reports no core/null/uninit findings; remaining output is the documented Tzo `Value` allocation leak family. |
+| static-analysis crashes: uninitialised response `extra_y`/`tmpseed`, `ady` using itself, NULL `dig->StrDigits` in `NPCNumberPhrase`, `getenv` NULL passed to `strcmp`, `planetRadii[planetByte + 1]` OOB, `% range_types` with 0, Tzo `loadFileGetJSON` with NULL stream/negative size | Fixed the high-confidence clang analyzer findings (`campaign6014/comm.c`, `control.c`, `orbits.c`, `p6014_gen_compat.c`, `conversation.c`, `commglue.c`, `debugtools.c`, `tzo.c`). `tools/tests/clang-analyzer.py` reports 0 findings. |
+| QuestVM/Tzo conversation leaks memory every instruction (`makeNumber`/`makeString` `Value` wrapper, `strdup` stack strings, `asString` number temp, context replacements/deletes) | `Value` is now returned by value from `makeNumber`/`makeString`; VM-created strings (concat, charCode, host string pushes, context keys/values, program literals) live in a VM-owned `ownedStrings` arena freed by `destroyTzoVM`; `asString` formats numbers into a static ring buffer; `tzo_context_put` frees replaced/deleted value slots; foreign-function/context keys are copied/owned. Checked with `clang-analyzer.py` (0 findings) and the human QuestMark pack: goodbye exit reached `Comm: HailAlien done`, then a second `comm human` recreated the VM and ran `TzoIntro` again without crashing (runs `~/.tmp/p6014-run-qmtzo-1798075208` / `~/.tmp/p6014-run-qmtzo-1798075365`). |
 
 ## 7. Failure triage
 

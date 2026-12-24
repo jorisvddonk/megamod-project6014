@@ -65,6 +65,11 @@ struct TzoVM
   struct hashmap_s labelmap;
   struct hashmap_s context;
   struct hashmap_s foreignFunctions;
+  /* Strings created for stack/context/program values. Owned by the VM and
+   * freed by destroyTzoVM; sharing pointers between Values is then safe. */
+  char **ownedStrings;
+  unsigned ownedStringCount;
+  unsigned ownedStringCapacity;
 };
 
 /////////////////////////////////////////////////
@@ -86,8 +91,12 @@ Value _top(TzoVM *vm);
 Value _pop(TzoVM *vm);
 Value _popS(TzoVM *vm);
 
-Value *makeString(char *str);
-Value *makeNumber(double val);
+Value makeString(char *str);
+Value makeNumber(double val);
+Value tzo_string(TzoVM *vm, const char *str);
+Value tzo_ownString(TzoVM *vm, char *str);
+char *tzo_strdup(TzoVM *vm, const char *str);
+void tzo_context_put(TzoVM *vm, const char *key, Value value);
 double asInt_f(Value val);
 char *asString(Value val);
 

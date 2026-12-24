@@ -31,23 +31,73 @@ void tzo_fail(TzoVM *vm, const char *message)
     vm->running = false;
 }
 
-Value *makeString(char *str)
+static int vm_own_string(TzoVM *vm, char *str)
 {
-    Value *value = malloc(sizeof *value);
+    if (vm == NULL || str == NULL)
+        return 0;
+    if (vm->ownedStringCount == vm->ownedStringCapacity)
+    {
+        unsigned newCapacity = vm->ownedStringCapacity
+                ? vm->ownedStringCapacity * 2 : 64;
+        char **grown = realloc(vm->ownedStrings,
+                newCapacity * sizeof(*grown));
+        if (grown == NULL)
+            return 0;
+        vm->ownedStrings = grown;
+        vm->ownedStringCapacity = newCapacity;
+    }
+    vm->ownedStrings[vm->ownedStringCount++] = str;
+    return 1;
+}
+
+char *tzo_strdup(TzoVM *vm, const char *str)
+{
+    char *copy = strdup(str != NULL ? str : "");
+    if (copy == NULL)
+        return NULL;
+    if (!vm_own_string(vm, copy))
+    {
+        free(copy);
+        return NULL;
+    }
+    return copy;
+}
+
+Value tzo_ownString(TzoVM *vm, char *str)
+{
     if (str == NULL)
-        str = strdup("");
-    value->type = String;
-    value->string_value = str;
-    value->number_value = 0;
+        return tzo_string(vm, "");
+    if (!vm_own_string(vm, str))
+    {
+        free(str);
+        return makeString("");
+    }
+    return makeString(str);
+}
+
+Value tzo_string(TzoVM *vm, const char *str)
+{
+    char *copy = tzo_strdup(vm, str);
+    return makeString(copy != NULL ? copy : "");
+}
+
+Value makeString(char *str)
+{
+    Value value;
+    if (str == NULL)
+        str = "";
+    value.type = String;
+    value.string_value = str;
+    value.number_value = 0;
     return value;
 }
 
-Value *makeNumber(double val)
+Value makeNumber(double val)
 {
-    Value *value = malloc(sizeof *value);
-    value->type = Number;
-    value->string_value = NULL;
-    value->number_value = val;
+    Value value;
+    value.type = Number;
+    value.string_value = NULL;
+    value.number_value = val;
     return value;
 }
 
@@ -120,27 +170,21 @@ double asInt_f(Value val)
 
 char *asString(Value val)
 {
+    static char buffers[8][320];
+    static unsigned nextBuffer;
+    char *buffer;
+
     if (val.type == String)
     {
         return val.string_value != NULL ? val.string_value : "";
     }
+    nextBuffer = (nextBuffer + 1) % (sizeof(buffers) / sizeof(buffers[0]));
+    buffer = buffers[nextBuffer];
+    if (fabs(round(val.number_value) - val.number_value) <= 0.00001)
+        snprintf(buffer, sizeof(buffers[0]), "%i", (int)val.number_value);
     else
-    {
-        if (fabs(round(val.number_value) - val.number_value) <= 0.00001)
-        {
-            size_t needed = snprintf(NULL, 0, "%i", (int)val.number_value) + 1;
-            char *buffer = malloc(needed);
-            sprintf(buffer, "%i", (int)val.number_value);
-            return buffer;
-        }
-        else
-        {
-            size_t needed = snprintf(NULL, 0, "%f", val.number_value) + 1;
-            char *buffer = malloc(needed);
-            sprintf(buffer, "%f", val.number_value);
-            return buffer;
-        }
-    }
+        snprintf(buffer, sizeof(buffers[0]), "%f", val.number_value);
+    return buffer;
 }
 
 void i_plus(TzoVM *vm)
@@ -151,8 +195,7 @@ void i_plus(TzoVM *vm)
     {
         throw("+: operands must be numbers\n");
     }
-    Value *c = makeNumber(a.number_value + b.number_value);
-    _push(vm, *c);
+    _push(vm, makeNumber(a.number_value + b.number_value));
 }
 
 void i_min(TzoVM *vm)
@@ -163,8 +206,7 @@ void i_min(TzoVM *vm)
     {
         throw("-: operands must be numbers\n");
     }
-    Value *c = makeNumber(a.number_value - b.number_value);
-    _push(vm, *c);
+    _push(vm, makeNumber(a.number_value - b.number_value));
 }
 
 void i_mul(TzoVM *vm)
@@ -175,8 +217,7 @@ void i_mul(TzoVM *vm)
     {
         throw("*: operands must be numbers\n");
     }
-    Value *c = makeNumber(a.number_value * b.number_value);
-    _push(vm, *c);
+    _push(vm, makeNumber(a.number_value * b.number_value));
 }
 
 void i_nop(TzoVM *vm)
@@ -258,8 +299,7 @@ void i_concat(TzoVM *vm)
     memcpy(concat, aStr, len1);
     memcpy(concat+len1, bStr, len2+1);
 
-    Value *c = makeString(concat);
-    _push(vm, *c);
+    _push(vm, tzo_ownString(vm, concat));
 }
 
 void i_rconcat(TzoVM *vm)
@@ -274,8 +314,7 @@ void i_rconcat(TzoVM *vm)
     memcpy(concat, bStr, len2);
     memcpy(concat+len2, aStr, len1+1);
 
-    Value *c = makeString(concat);
-    _push(vm, *c);
+    _push(vm, tzo_ownString(vm, concat));
 }
 
 void i_charCode(TzoVM *vm)
@@ -307,7 +346,7 @@ void i_charCode(TzoVM *vm)
         len = 3;
     }
     s[len] = '\0';
-    _push(vm, *makeString(s));
+    _push(vm, tzo_ownString(vm, s));
 }
 
 void i_randInt(TzoVM *vm)
@@ -319,8 +358,7 @@ void i_randInt(TzoVM *vm)
     }
     double r = (double)rand() / (double)RAND_MAX;
     int i = (int)floor(r * (double)a.number_value);
-    Value *b = makeNumber((double)i);
-    _push(vm, *b);
+    _push(vm, makeNumber((double)i));
 }
 
 void i_eq(TzoVM *vm)
@@ -329,28 +367,28 @@ void i_eq(TzoVM *vm)
     Value b = _pop(vm);
     if (a.type != b.type)
     {
-        _push(vm, *makeNumber(0));
+        _push(vm, makeNumber(0));
     }
     else if (a.type == String)
     {
         if (strcmp(a.string_value, b.string_value) == 0)
         {
-            _push(vm, *makeNumber(1));
+            _push(vm, makeNumber(1));
         }
         else
         {
-            _push(vm, *makeNumber(0));
+            _push(vm, makeNumber(0));
         }
     }
     else if (a.type == Number)
     {
         if (a.number_value == b.number_value)
         {
-            _push(vm, *makeNumber(1));
+            _push(vm, makeNumber(1));
         }
         else
         {
-            _push(vm, *makeNumber(0));
+            _push(vm, makeNumber(0));
         }
     }
 }
@@ -363,31 +401,25 @@ void i_and(TzoVM *vm)
     {
         if (a.number_value == 0 || b.number_value == 0)
         {
-            _push(vm, *makeNumber(0));
+            _push(vm, makeNumber(0));
             return;
         }
         else
         {
-            _push(vm, *makeNumber(1));
+            _push(vm, makeNumber(1));
             return;
         }
     }
-    _push(vm, *makeNumber(0));
+    _push(vm, makeNumber(0));
 }
 
 void i_dup(TzoVM *vm)
 {
     Value a = _pop(vm);
-    if (a.type == String)
-    {
-        _push(vm, *makeString(a.string_value));
-        _push(vm, a);
-    }
-    else if (a.type == Number)
-    {
-        _push(vm, *makeNumber(a.number_value));
-        _push(vm, a);
-    }
+    /* Values are copies and string pointers are VM-owned/borrowed, so
+     * duplicating the struct does not need a new string allocation. */
+    _push(vm, a);
+    _push(vm, a);
 }
 
 void i_gt(TzoVM *vm)
@@ -398,16 +430,16 @@ void i_gt(TzoVM *vm)
     {
         if (a.number_value > b.number_value)
         {
-            _push(vm, *makeNumber(1));
+            _push(vm, makeNumber(1));
             return;
         }
         else
         {
-            _push(vm, *makeNumber(0));
+            _push(vm, makeNumber(0));
             return;
         }
     }
-    _push(vm, *makeNumber(0));
+    _push(vm, makeNumber(0));
 }
 
 void i_lt(TzoVM *vm)
@@ -418,16 +450,16 @@ void i_lt(TzoVM *vm)
     {
         if (a.number_value < b.number_value)
         {
-            _push(vm, *makeNumber(1));
+            _push(vm, makeNumber(1));
             return;
         }
         else
         {
-            _push(vm, *makeNumber(0));
+            _push(vm, makeNumber(0));
             return;
         }
     }
-    _push(vm, *makeNumber(0));
+    _push(vm, makeNumber(0));
 }
 
 void i_jgz(TzoVM *vm)
@@ -464,16 +496,16 @@ void i_or(TzoVM *vm)
     {
         if (a.number_value == 0 && b.number_value == 0)
         {
-            _push(vm, *makeNumber(0));
+            _push(vm, makeNumber(0));
             return;
         }
         else
         {
-            _push(vm, *makeNumber(1));
+            _push(vm, makeNumber(1));
             return;
         }
     }
-    _push(vm, *makeNumber(0));
+    _push(vm, makeNumber(0));
 }
 
 void i_not(TzoVM *vm)
@@ -483,26 +515,26 @@ void i_not(TzoVM *vm)
     {
         if (a.number_value == 0)
         {
-            _push(vm, *makeNumber(1));
+            _push(vm, makeNumber(1));
             return;
         }
         else
         {
-            _push(vm, *makeNumber(0));
+            _push(vm, makeNumber(0));
             return;
         }
     }
-    _push(vm, *makeNumber(0));
+    _push(vm, makeNumber(0));
 }
 
 void i_ppc(TzoVM *vm)
 {
-    _push(vm, *makeNumber((double)vm->ppc));
+    _push(vm, makeNumber((double)vm->ppc));
 }
 
 void i_stacksize(TzoVM *vm)
 {
-    _push(vm, *makeNumber((double)vm->stackSize));
+    _push(vm, makeNumber((double)vm->stackSize));
 }
 
 void i_pause(TzoVM *vm)
@@ -557,6 +589,30 @@ void i_goto(TzoVM *vm)
     }
 }
 
+void tzo_context_put(TzoVM *vm, const char *key, Value value)
+{
+    Value *slot;
+    Value *old;
+    char *keyCopy;
+
+    if (vm == NULL || key == NULL)
+        return;
+    old = (Value *) hashmap_get(&(vm->context), key, strlen(key));
+    slot = malloc(sizeof(*slot));
+    if (slot == NULL)
+        return;
+    *slot = value;
+    keyCopy = tzo_strdup(vm, key);
+    if (keyCopy == NULL)
+    {
+        free(slot);
+        return;
+    }
+    hashmap_put(&(vm->context), keyCopy, strlen(keyCopy), slot);
+    if (old != NULL)
+        free(old);
+}
+
 void i_setContext(TzoVM *vm)
 {
     Value a = _pop(vm);
@@ -570,17 +626,12 @@ void i_setContext(TzoVM *vm)
     char *key = a.string_value != NULL ? a.string_value : "";
     if (b.type == String)
     {
-        /* Context values own their string. Program literals and other
-         * context entries share their buffers with the stack, so copying
-         * here keeps destroyTzoVM() from freeing the same pointer twice. */
         const char *value = b.string_value != NULL ? b.string_value : "";
-        char *copy = malloc(strlen(value) + 1);
-        strcpy(copy, value);
-        hashmap_put(&(vm->context), key, strlen(key), makeString(copy));
+        tzo_context_put(vm, key, tzo_string(vm, value));
     }
     else if (b.type == Number)
     {
-        hashmap_put(&(vm->context), key, strlen(key), makeNumber(b.number_value));
+        tzo_context_put(vm, key, makeNumber(b.number_value));
     }
 }
 
@@ -615,11 +666,11 @@ void i_hasContext(TzoVM *vm)
     void *const element = hashmap_get(&(vm->context), key, strlen(key));
     if (element == NULL)
     {
-        _push(vm, *makeNumber(0));
+        _push(vm, makeNumber(0));
     }
     else
     {
-        _push(vm, *makeNumber(1));
+        _push(vm, makeNumber(1));
     }
 }
 
@@ -633,13 +684,17 @@ void i_delContext(TzoVM *vm)
         throw("delContext: key must be a string\n");
     }
     char *key = a.string_value != NULL ? a.string_value : "";
+    Value *old = (Value *) hashmap_get(&(vm->context), key, strlen(key));
     hashmap_remove(&(vm->context), key, strlen(key));
+    free(old);
 }
 
 struct json_value_s *loadFileGetJSON(TzoVM *vm, char *filename)
 {
-    (void) vm;
-    FILE *f = fopen(filename, "rb");
+    FILE *f;
+    if (vm == NULL)
+        return NULL;
+    f = fopen(filename, "rb");
     long fsize;
     char *inputjson;
     size_t got;
@@ -675,7 +730,12 @@ struct json_value_s *loadFileGetJSON(TzoVM *vm, char *filename)
 
     inputjson[fsize] = 0;
     /* json.h parses in place: strings in the returned tree point into
-     * inputjson, so the buffer must stay alive with the root. */
+     * inputjson, so keep the buffer alive for the VM's lifetime. */
+    if (!vm_own_string(vm, inputjson))
+    {
+        free(inputjson);
+        return NULL;
+    }
     root = json_parse(inputjson, strlen(inputjson));
     return root;
 }
@@ -779,14 +839,33 @@ void initProgramListFromJSONArray(TzoVM *vm, struct json_array_s *array)
                 {
                     struct json_string_s *s = json_value_as_string(oe->value);
                     char *str = (char *)malloc((s->string_size + 1) * sizeof(*str));
-                    strncpy(str, s->string, s->string_size);
-                    str[s->string_size] = 0;
-                    vm->program[piPointer].value = makeString(str);
+                    Value *v = (Value *)malloc(sizeof(*v));
+                    if (str != NULL && v != NULL
+                            && str != NULL && s->string != NULL)
+                    {
+                        strncpy(str, s->string, s->string_size);
+                        str[s->string_size] = 0;
+                    }
+                    if (str != NULL && v != NULL && vm_own_string(vm, str))
+                    {
+                        *v = makeString(str);
+                        vm->program[piPointer].value = v;
+                    }
+                    else
+                    {
+                        free(str);
+                        free(v);
+                    }
                 }
                 if (json_value_as_number(oe->value) != NULL)
                 {
-                    Value *v = makeNumber(atof(json_value_as_number(oe->value)->number));
-                    vm->program[piPointer].value = v;
+                    Value *v = (Value *)malloc(sizeof(*v));
+                    if (v != NULL)
+                    {
+                        *v = makeNumber(atof(
+                                json_value_as_number(oe->value)->number));
+                        vm->program[piPointer].value = v;
+                    }
                 }
             }
             else if (0 == strcmp(oe->name->string, "functionName"))
@@ -866,7 +945,7 @@ void step(TzoVM *vm)
             tzo_fail(vm, "push-string without a value");
             return;
         }
-        _push(vm, *makeString(vm->program[vm->ppc].value->string_value));
+        _push(vm, makeString(vm->program[vm->ppc].value->string_value));
     }
     if (vm->program[vm->ppc].type == push_number)
     {
@@ -875,7 +954,7 @@ void step(TzoVM *vm)
             tzo_fail(vm, "push-number without a value");
             return;
         }
-        _push(vm, *makeNumber(vm->program[vm->ppc].value->number_value));
+        _push(vm, makeNumber(vm->program[vm->ppc].value->number_value));
     }
     if (vm->program[vm->ppc].type == invoke_function)
     {
@@ -916,7 +995,12 @@ void run(TzoVM *vm)
 
 void registerForeignFunction(TzoVM *vm, char *name, void *func)
 {
-    hashmap_put(&(vm->foreignFunctions), name, strlen(name), func);
+    char *copy;
+    if (vm == NULL || name == NULL)
+        return;
+    copy = tzo_strdup(vm, name);
+    if (copy != NULL)
+        hashmap_put(&(vm->foreignFunctions), copy, strlen(copy), func);
 }
 
 void tzo_pause(TzoVM *vm)
@@ -932,14 +1016,12 @@ void resume(TzoVM *vm)
 TzoVM *createTzoVM()
 {
     TzoVM *vm = malloc(sizeof(*vm));
-    vm->ppc = 0;
-    vm->exited = false;
-    vm->running = false;
-    vm->failed = false;
-    vm->error[0] = '\0';
+    if (vm == NULL)
+        return NULL;
+    memset(vm, 0, sizeof(*vm));
     vm->stack = malloc(TZO_MAX_STACK_SIZE * sizeof(*vm->stack));
     vm->stackSize = 0;
-    vm->program = malloc(128 * sizeof(*vm->program));
+    vm->program = NULL;
     vm->programSize = 0;
     return vm;
 }
@@ -947,10 +1029,8 @@ static int
 freeContextValue (void *const context, struct hashmap_element_s *const e)
 {
     Value *v = (Value *) e->data;
-    if (v != NULL) {
-        free (v->string_value);
-        free (v);
-    }
+    (void) context;
+    free (v);
     return -1;
 }
 
@@ -964,10 +1044,7 @@ destroyTzoVM (TzoVM *vm)
 
     if (vm->program != NULL) {
         for (i = 0; i < (unsigned) vm->programSize; i++) {
-            if (vm->program[i].value != NULL) {
-                free (vm->program[i].value->string_value);
-                free (vm->program[i].value);
-            }
+            free (vm->program[i].value);
         }
         free (vm->program);
     }
@@ -975,12 +1052,16 @@ destroyTzoVM (TzoVM *vm)
     if (vm->stack != NULL)
         free (vm->stack);
 
-    /* Free context values. */
+    /* Free context value structs; their strings live in ownedStrings. */
     hashmap_iterate_pairs (&vm->context, freeContextValue, NULL);
 
     hashmap_destroy (&vm->labelmap);
     hashmap_destroy (&vm->context);
     hashmap_destroy (&vm->foreignFunctions);
+
+    for (i = 0; i < vm->ownedStringCount; i++)
+        free (vm->ownedStrings[i]);
+    free (vm->ownedStrings);
 
     free (vm);
 }

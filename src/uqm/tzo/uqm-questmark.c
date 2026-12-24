@@ -196,26 +196,15 @@ quest_context_get (TzoVM *vmPtr, const char *key)
 static void
 quest_context_set_string (TzoVM *vmPtr, const char *key, const char *value)
 {
-    char *keyCopy = malloc (strlen (key) + 1);
-    char *valueCopy;
-
     if (value == NULL)
         value = "";
-    valueCopy = malloc (strlen (value) + 1);
-    strcpy (keyCopy, key);
-    strcpy (valueCopy, value);
-    hashmap_put (&vmPtr->context, keyCopy, strlen (keyCopy),
-            makeString (valueCopy));
+    tzo_context_put (vmPtr, key, tzo_string (vmPtr, value));
 }
 
 static void
 quest_context_set_number (TzoVM *vmPtr, const char *key, double value)
 {
-    char *keyCopy = malloc (strlen (key) + 1);
-
-    strcpy (keyCopy, key);
-    hashmap_put (&vmPtr->context, keyCopy, strlen (keyCopy),
-            makeNumber (value));
+    tzo_context_put (vmPtr, key, makeNumber (value));
 }
 
 static const char *
@@ -1119,9 +1108,12 @@ quest_register_action_signals (TzoVM *vmPtr)
             }
         }
         signalName = malloc (strlen (actionName) + 2);
+        if (signalName == NULL)
+            continue;
         signalName[0] = '_';
         strcpy (signalName + 1, actionName);
         registerForeignFunction (vmPtr, signalName, (void *) handler);
+        free (signalName);
     }
 }
 
@@ -1137,20 +1129,19 @@ initContextFromJSONObject (TzoVM *vmPtr, struct json_object_s *obj)
         struct json_number_s *n = json_value_as_number (oe->value);
         if (s != NULL) {
             char *copy = malloc (s->string_size + 1);
-            memcpy (copy, s->string, s->string_size);
-            copy[s->string_size] = '\0';
-            hashmap_put (&vmPtr->context, oe->name->string,
-                    strlen (oe->name->string), makeString (copy));
+            if (copy != NULL) {
+                memcpy (copy, s->string, s->string_size);
+                copy[s->string_size] = '\0';
+                tzo_context_put (vmPtr, oe->name->string,
+                        tzo_ownString (vmPtr, copy));
+            }
         } else if (n != NULL) {
-            hashmap_put (&vmPtr->context, oe->name->string,
-                    strlen (oe->name->string),
+            tzo_context_put (vmPtr, oe->name->string,
                     makeNumber (atof (n->number)));
         } else if (json_value_is_true (oe->value)) {
-            hashmap_put (&vmPtr->context, oe->name->string,
-                    strlen (oe->name->string), makeNumber (1.0));
+            tzo_context_put (vmPtr, oe->name->string, makeNumber (1.0));
         } else if (json_value_is_false (oe->value)) {
-            hashmap_put (&vmPtr->context, oe->name->string,
-                    strlen (oe->name->string), makeNumber (0.0));
+            tzo_context_put (vmPtr, oe->name->string, makeNumber (0.0));
         }
     }
 }
@@ -1770,7 +1761,7 @@ ResponseHandler (RESPONSE_REF R)
     if (vm == NULL)
         return;
 
-    _push (vm, *makeNumber ((double) R));
+    _push (vm, makeNumber ((double) R));
     run (vm);
     if (vm->failed) {
         quest_report_vm_error (vm);
@@ -2161,7 +2152,7 @@ questmarkDebugSelect (int index)
     pc = quest_debug_response_pcs[index];
     quest_debug_clear_responses ();
     quest_debug_paused = FALSE;
-    _push (vm, *makeNumber ((double) pc));
+    _push (vm, makeNumber ((double) pc));
     run (vm);
     quest_debug_finish_run ();
 }
@@ -2272,7 +2263,9 @@ response (TzoVM *vmPtr)
     Value pcVal = _pop (vmPtr);   /* number */
     Value labelVal = _pop (vmPtr); /* string */
     int pc = (int) pcVal.number_value;
-    char *label = asString (labelVal);
+    /* DoResponsePhrase keeps ConstructStr until the menu is shown; copy it
+     * into the VM arena (asString may return a reusable number buffer). */
+    char *label = tzo_string (vmPtr, asString (labelVal)).string_value;
 
     if (label == NULL)
         label = "";
@@ -2325,13 +2318,13 @@ exitQ (TzoVM *vmPtr)
 void
 getCaptainName (TzoVM *vmPtr)
 {
-    _push (vmPtr, *makeString (GLOBAL_SIS (CommanderName)));
+    _push (vmPtr, tzo_string (vmPtr, GLOBAL_SIS (CommanderName)));
 }
 
 void
 getShipName (TzoVM *vmPtr)
 {
-    _push (vmPtr, *makeString (GLOBAL_SIS (ShipName)));
+    _push (vmPtr, tzo_string (vmPtr, GLOBAL_SIS (ShipName)));
 }
 
 void
@@ -2345,11 +2338,11 @@ addEscortShips (TzoVM *vmPtr)
 
     if (quest_sandbox_mode) {
         quest_trace ("sandbox: skipped addEscortShips");
-        _push (vmPtr, *makeNumber (0.0));
+        _push (vmPtr, makeNumber (0.0));
         return;
     }
     added = AddEscortShips (raceID, numShips);
-    _push (vmPtr, *makeNumber ((double) added));
+    _push (vmPtr, makeNumber ((double) added));
 }
 
 void
@@ -2366,7 +2359,7 @@ setSegueQ (TzoVM *vmPtr)
 void
 getSegueQ (TzoVM *vmPtr)
 {
-    _push (vmPtr, *makeNumber ((double) getSegue ()));
+    _push (vmPtr, makeNumber ((double) getSegue ()));
 }
 
 void
@@ -2379,7 +2372,7 @@ propGet (TzoVM *vmPtr)
     if (name != NULL)
         val = getGameStateUint (name);
 
-    _push (vmPtr, *makeNumber ((double) val));
+    _push (vmPtr, makeNumber ((double) val));
 }
 
 void
@@ -2407,12 +2400,12 @@ sisAddCrew (TzoVM *vmPtr)
 
     if (quest_sandbox_mode) {
         quest_trace ("sandbox: skipped sisAddCrew");
-        _push (vmPtr, *makeNumber (0.0));
+        _push (vmPtr, makeNumber (0.0));
         return;
     }
     DeltaSISGauges (delta, 0, 0);
 
-    _push (vmPtr, *makeNumber ((double) (GLOBAL_SIS (CrewEnlisted) - oldCrew)));
+    _push (vmPtr, makeNumber ((double) (GLOBAL_SIS (CrewEnlisted) - oldCrew)));
 }
 
 void
@@ -2424,12 +2417,12 @@ sisAddFuel (TzoVM *vmPtr)
 
     if (quest_sandbox_mode) {
         quest_trace ("sandbox: skipped sisAddFuel");
-        _push (vmPtr, *makeNumber (0.0));
+        _push (vmPtr, makeNumber (0.0));
         return;
     }
     DeltaSISGauges (0, delta, 0);
 
-    _push (vmPtr, *makeNumber ((double) (GLOBAL_SIS (FuelOnBoard) - oldFuel)));
+    _push (vmPtr, makeNumber ((double) (GLOBAL_SIS (FuelOnBoard) - oldFuel)));
 }
 
 void
@@ -2442,7 +2435,7 @@ sisAddLanders (TzoVM *vmPtr)
 
     if (quest_sandbox_mode) {
         quest_trace ("sandbox: skipped sisAddLanders");
-        _push (vmPtr, *makeNumber (0.0));
+        _push (vmPtr, makeNumber (0.0));
         return;
     }
     if (newCount < 0)
@@ -2455,7 +2448,7 @@ sisAddLanders (TzoVM *vmPtr)
         DrawLanders ();
     }
 
-    _push (vmPtr, *makeNumber ((double) (newCount - oldCount)));
+    _push (vmPtr, makeNumber ((double) (newCount - oldCount)));
 }
 
 void
@@ -2467,42 +2460,42 @@ sisAddResUnits (TzoVM *vmPtr)
 
     if (quest_sandbox_mode) {
         quest_trace ("sandbox: skipped sisAddResUnits");
-        _push (vmPtr, *makeNumber (0.0));
+        _push (vmPtr, makeNumber (0.0));
         return;
     }
     DeltaSISGauges (0, 0, delta);
 
-    _push (vmPtr, *makeNumber ((double) (GLOBAL_SIS (ResUnits) - oldRes)));
+    _push (vmPtr, makeNumber ((double) (GLOBAL_SIS (ResUnits) - oldRes)));
 }
 
 void
 sisGetCrew (TzoVM *vmPtr)
 {
-    _push (vmPtr, *makeNumber ((double) GLOBAL_SIS (CrewEnlisted)));
+    _push (vmPtr, makeNumber ((double) GLOBAL_SIS (CrewEnlisted)));
 }
 
 void
 sisGetFuel (TzoVM *vmPtr)
 {
-    _push (vmPtr, *makeNumber ((double) GLOBAL_SIS (FuelOnBoard)));
+    _push (vmPtr, makeNumber ((double) GLOBAL_SIS (FuelOnBoard)));
 }
 
 void
 sisGetLanders (TzoVM *vmPtr)
 {
-    _push (vmPtr, *makeNumber ((double) GLOBAL_SIS (NumLanders)));
+    _push (vmPtr, makeNumber ((double) GLOBAL_SIS (NumLanders)));
 }
 
 void
 sisGetResUnits (TzoVM *vmPtr)
 {
-    _push (vmPtr, *makeNumber ((double) GLOBAL_SIS (ResUnits)));
+    _push (vmPtr, makeNumber ((double) GLOBAL_SIS (ResUnits)));
 }
 
 void
 sisTotalElementMass (TzoVM *vmPtr)
 {
-    _push (vmPtr, *makeNumber ((double) GLOBAL_SIS (TotalElementMass)));
+    _push (vmPtr, makeNumber ((double) GLOBAL_SIS (TotalElementMass)));
 }
 
 void
@@ -2513,7 +2506,7 @@ syreenSellMinerals (TzoVM *vmPtr)
 
     if (quest_sandbox_mode) {
         quest_trace ("sandbox: skipped syreenSellMinerals");
-        _push (vmPtr, *makeNumber (0.0));
+        _push (vmPtr, makeNumber (0.0));
         return;
     }
     for (i = 0; i < NUM_ELEMENT_CATEGORIES; ++i) {
@@ -2526,7 +2519,7 @@ syreenSellMinerals (TzoVM *vmPtr)
     }
 
     DeltaSISGauges (0, 0, total);
-    _push (vmPtr, *makeNumber ((double) total));
+    _push (vmPtr, makeNumber ((double) total));
 }
 
 void
@@ -2563,7 +2556,7 @@ curStarIndex (TzoVM *vmPtr)
     if (CurStarDescPtr != NULL)
         idx = CurStarDescPtr->Index;
 
-    _push (vmPtr, *makeNumber ((double) idx));
+    _push (vmPtr, makeNumber ((double) idx));
 }
 
 void
@@ -2580,13 +2573,13 @@ getPoint (TzoVM *vmPtr)
         plot_name = "";
 
     if (!StarSeed) {
-        _push (vmPtr, *makeString (strdup (prime_text)));
+        _push (vmPtr, tzo_string (vmPtr, prime_text));
         return;
     }
 
     COUNT plot_id = PlotIdStrToIndex (plot_name);
     if (plot_id >= NUM_PLOTS) {
-        _push (vmPtr, *makeString (strdup (prime_text)));
+        _push (vmPtr, tzo_string (vmPtr, prime_text));
         return;
     }
 
@@ -2594,7 +2587,7 @@ getPoint (TzoVM *vmPtr)
     snprintf (dialog, sizeof (dialog), "%05.1f : %05.1f",
             (float) plot_map[plot_id].star_pt.x / 10,
             (float) plot_map[plot_id].star_pt.y / 10);
-    _push (vmPtr, *makeString (strdup (dialog)));
+    _push (vmPtr, tzo_string (vmPtr, dialog));
 
     RoboTrack[0] = ROBOT_DIGIT_0 + plot_map[plot_id].star_pt.x / 1000;
     RoboTrack[1] = ROBOT_DIGIT_0 + plot_map[plot_id].star_pt.x / 100 % 10;
@@ -2623,13 +2616,13 @@ getStarName (TzoVM *vmPtr)
         plot_name = "";
 
     if (!StarSeed) {
-        _push (vmPtr, *makeString (strdup (prime_text)));
+        _push (vmPtr, tzo_string (vmPtr, prime_text));
         return;
     }
 
     COUNT plot_id = PlotIdStrToIndex (plot_name);
     if (plot_id >= NUM_PLOTS) {
-        _push (vmPtr, *makeString (strdup (prime_text)));
+        _push (vmPtr, tzo_string (vmPtr, prime_text));
         return;
     }
 
@@ -2646,7 +2639,7 @@ getStarName (TzoVM *vmPtr)
         dialog[0] = (char) toupper ((unsigned char) dialog[0]);
     }
 
-    _push (vmPtr, *makeString (strdup (dialog)));
+    _push (vmPtr, tzo_string (vmPtr, dialog));
 
     if (plot_map[plot_id].star->Prefix > 0) {
         RoboTrack[0] = ROBOT_PREFIX_0 + plot_map[plot_id].star->Prefix;
@@ -2670,13 +2663,13 @@ getConstellation (TzoVM *vmPtr)
         plot_name = "";
 
     if (!StarSeed) {
-        _push (vmPtr, *makeString (strdup (prime_text)));
+        _push (vmPtr, tzo_string (vmPtr, prime_text));
         return;
     }
 
     COUNT plot_id = PlotIdStrToIndex (plot_name);
     if (plot_id >= NUM_PLOTS) {
-        _push (vmPtr, *makeString (strdup (prime_text)));
+        _push (vmPtr, tzo_string (vmPtr, prime_text));
         return;
     }
 
@@ -2695,7 +2688,7 @@ getConstellation (TzoVM *vmPtr)
         dialog[0] = (char) toupper ((unsigned char) dialog[0]);
     }
 
-    _push (vmPtr, *makeString (strdup (dialog)));
+    _push (vmPtr, tzo_string (vmPtr, dialog));
     RoboTrack[0] = ROBOT_POSTFIX_0 + SDPtr->Postfix;
 }
 
@@ -2713,13 +2706,13 @@ getColor (TzoVM *vmPtr)
         plot_name = "";
 
     if (!StarSeed) {
-        _push (vmPtr, *makeString (strdup (prime_text)));
+        _push (vmPtr, tzo_string (vmPtr, prime_text));
         return;
     }
 
     COUNT plot_id = PlotIdStrToIndex (plot_name);
     if (plot_id >= NUM_PLOTS) {
-        _push (vmPtr, *makeString (strdup (prime_text)));
+        _push (vmPtr, tzo_string (vmPtr, prime_text));
         return;
     }
 
@@ -2770,7 +2763,7 @@ getColor (TzoVM *vmPtr)
         dialog[0] = (char) toupper ((unsigned char) dialog[0]);
     }
 
-    _push (vmPtr, *makeString (strdup (dialog)));
+    _push (vmPtr, tzo_string (vmPtr, dialog));
 }
 
 void
@@ -2787,11 +2780,11 @@ swapIfSeeded (TzoVM *vmPtr)
         seed_text = "";
 
     if (!StarSeed) {
-        _push (vmPtr, *makeString (strdup (prime_text)));
+        _push (vmPtr, tzo_string (vmPtr, prime_text));
         return;
     }
 
-    _push (vmPtr, *makeString (strdup (seed_text)));
+    _push (vmPtr, tzo_string (vmPtr, seed_text));
     RoboTrack[0] = (COUNT) ~0;
 }
 
@@ -2805,11 +2798,11 @@ removeIfSeeded (TzoVM *vmPtr)
         prime_text = "";
 
     if (!StarSeed) {
-        _push (vmPtr, *makeString (strdup (prime_text)));
+        _push (vmPtr, tzo_string (vmPtr, prime_text));
         return;
     }
 
-    _push (vmPtr, *makeString (strdup ("")));
+    _push (vmPtr, tzo_string (vmPtr, ""));
 }
 
 void
@@ -2836,14 +2829,14 @@ setCustomBaseline (TzoVM *vmPtr)
     SetCustomBaseLine (lineNumber, (POINT) { baselineX, baselineY },
             alignment);
 
-    _push (vmPtr, *makeString (strdup ("")));
+    _push (vmPtr, tzo_string (vmPtr, ""));
 }
 
 void
 isInOuttakes (TzoVM *vmPtr)
 {
     BOOLEAN result = (LOBYTE (GLOBAL (CurrentActivity)) == WON_LAST_BATTLE);
-    _push (vmPtr, *makeNumber (result ? 1.0 : 0.0));
+    _push (vmPtr, makeNumber (result ? 1.0 : 0.0));
 }
 
 void
@@ -2858,31 +2851,31 @@ npcNumber (TzoVM *vmPtr)
         fmt = "";
 
     NPCNumber (number, fmt);
-    _push (vmPtr, *makeNumber (0.0));
+    _push (vmPtr, makeNumber (0.0));
 }
 
 void
 freeEscortSlots (TzoVM *vmPtr)
 {
-    _push (vmPtr, *makeNumber ((double) GetFreeEscortSlots ()));
+    _push (vmPtr, makeNumber ((double) GetFreeEscortSlots ()));
 }
 
 void
 clockGetYearOffset (TzoVM *vmPtr)
 {
-    _push (vmPtr, *makeNumber ((double) (GLOBAL (GameClock.year_index) - START_YEAR)));
+    _push (vmPtr, makeNumber ((double) (GLOBAL (GameClock.year_index) - START_YEAR)));
 }
 
 void
 clockGetMonth (TzoVM *vmPtr)
 {
-    _push (vmPtr, *makeNumber ((double) GLOBAL (GameClock.month_index)));
+    _push (vmPtr, makeNumber ((double) GLOBAL (GameClock.month_index)));
 }
 
 void
 clockGetDay (TzoVM *vmPtr)
 {
-    _push (vmPtr, *makeNumber ((double) GLOBAL (GameClock.day_index)));
+    _push (vmPtr, makeNumber ((double) GLOBAL (GameClock.day_index)));
 }
 
 void
@@ -2932,18 +2925,18 @@ eventAddAbsolute (TzoVM *vmPtr)
     int eventNum;
 
     if (eventId == NULL) {
-        _push (vmPtr, *makeNumber (-1.0));
+        _push (vmPtr, makeNumber (-1.0));
         return;
     }
 
     if (quest_sandbox_mode) {
         quest_trace ("sandbox: skipped eventAddAbsolute");
-        _push (vmPtr, *makeNumber (0.0));
+        _push (vmPtr, makeNumber (0.0));
         return;
     }
     eventNum = eventIdStrToNum (eventId);
     if (eventNum < 0) {
-        _push (vmPtr, *makeNumber (-1.0));
+        _push (vmPtr, makeNumber (-1.0));
         return;
     }
 
@@ -2951,7 +2944,7 @@ eventAddAbsolute (TzoVM *vmPtr)
         HEVENT event = AddEvent (ABSOLUTE_EVENT, (COUNT) monthVal.number_value,
                 (COUNT) dayVal.number_value, (COUNT) yearVal.number_value,
                 (BYTE) eventNum);
-        _push (vmPtr, *makeNumber (event == NULL ? -1.0 : 0.0));
+        _push (vmPtr, makeNumber (event == NULL ? -1.0 : 0.0));
     }
 }
 
@@ -2966,19 +2959,19 @@ eventAddRelative (TzoVM *vmPtr)
     int eventNum;
 
     if (eventId == NULL) {
-        _push (vmPtr, *makeNumber (-1.0));
+        _push (vmPtr, makeNumber (-1.0));
         return;
     }
 
     if (quest_sandbox_mode) {
         quest_trace ("sandbox: skipped eventAddRelative");
-        _push (vmPtr, *makeNumber (0.0));
+        _push (vmPtr, makeNumber (0.0));
         return;
     }
     eventNum = eventIdStrToNum (eventId);
     log_add (log_Info,"QuestVM: event '%s' -> num %d", eventId, eventNum);
     if (eventNum < 0) {
-        _push (vmPtr, *makeNumber (-1.0));
+        _push (vmPtr, makeNumber (-1.0));
         return;
     }
 
@@ -2986,7 +2979,7 @@ eventAddRelative (TzoVM *vmPtr)
         HEVENT event = AddEvent (RELATIVE_EVENT, (COUNT) monthsVal.number_value,
                 (COUNT) daysVal.number_value, (COUNT) yearsVal.number_value,
                 (BYTE) eventNum);
-        _push (vmPtr, *makeNumber (event == NULL ? -1.0 : 0.0));
+        _push (vmPtr, makeNumber (event == NULL ? -1.0 : 0.0));
     }
 }
 
