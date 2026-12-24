@@ -9,6 +9,41 @@ They do not use the per-race `.txt` dialogue files or the `ConversationPhrases`
 string table for text.
 
 
+== Runtime conventions (agreed 2026-12-24) ==
+
+These are the defaults for how Tzo talks to the comm screen and game runtime.
+The compiled convpack JSON metadata (`convpack.display`, speaker names, etc.)
+is tool/compiler output, not the in-game interface.
+
+- **Tzo signals are the interface.** Presentation/comm changes (speaker/race,
+  text anchor/width/alignment, font/size/line-height/colour/outline, music,
+  page metadata) are explicit Tzo calls, not inferred from JSON metadata or
+  names. No magic speaker-name-to-race mapping.
+- **Signals are underscore-prefixed optional host functions.** Canonical form
+  is `_setSpeaker`, `_setSpeakerText`, `_setFont`, `_playMod`, ... An unknown
+  `_name` is a no-op in other Tzo hosts (the VM defaults unresolved `_`
+  functions to nop), so scripts/packs stay compatible with OG Tzo. Emitters
+  must pop arguments after the call (as the compiler already does for
+  `_playMod`/`_showPortrait`), so a no-op host does not leave stack dirt.
+- **Initial setup goes in the setup block**, i.e. the init code before the
+  `__start` label (executed once when the VM starts), and the same signals can
+  be called again at runtime to change presentation dynamically. Do not use
+  context keys for presentation state (they would pollute game state/saves
+  and the context diff); use signals.
+- **Music already works this way:** `_playMod` is an existing Tzo signal
+  (`playModSignal` loads with `LoadMusicFile`, owns comm music, falls back to
+  base music). Do not add MP3 support; packs use a format the engine can load
+  (e.g. OGG).
+- **No pack-declared interface/handshake requirement.** The runtime already
+  executes actions dynamically and tolerates unknown `_` action signals.
+  Capability lists for writers are documented from source/`world.json`; any
+  preflight is optional (bytecode scan for unresolved `_` signals, or setup
+  `_requireFlag`/`_requireAction` calls if ever wanted) and never refuses a
+  pack.
+- **Persistence:** pack memory and flags go through the engine's existing
+  named state table, not a Tzo context blob. Named key/value persistence in
+  saves is under exploration (see discussion; no format changes yet).
+
 == Status ==
 
 Investigation and planning only. No integration code has been committed yet.
