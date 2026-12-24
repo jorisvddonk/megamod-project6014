@@ -577,30 +577,124 @@ uninit_communication (void)
 	// now a no-op
 }
 
+static COORD
+comm_response_start_y (void)
+{
+	return SLIDER_Y + SLIDER_HEIGHT + (1 << RESOLUTION_FACTOR);
+}
+
+static int
+comm_response_line_count (TEXT *pTextIn)
+{
+	TEXT t;
+	const char *pStr;
+	COUNT maxchars;
+	BOOLEAN eol;
+	int lines = 0;
+	SIZE text_width = (SIZE) (SIS_SCREEN_WIDTH - (8 << RESOLUTION_FACTOR)
+			- (TEXT_X_OFFS << 2)) - COMM_TEXT_INDENT;
+
+	if (pTextIn->pStr == NULL)
+		return 1;
+
+	t = *pTextIn;
+	t.align = ALIGN_LEFT;
+	t.CharCount = (COUNT)~0;
+	maxchars = pTextIn->CharCount;
+	pStr = t.pStr;
+	do
+	{
+		t.pStr = pStr;
+		eol = getLineWithinWidth (&t, &pStr, text_width, maxchars);
+		maxchars -= t.CharCount;
+		if (maxchars != 0)
+			--maxchars;
+		++lines;
+	} while (!eol && maxchars);
+	return lines;
+}
+
+/* Return the first response that does not fit after `top`. */
+static BYTE
+comm_fit_responses (ENCOUNTER_STATE *pES, BYTE top, SIZE leading)
+{
+	COORD y = comm_response_start_y ();
+	BYTE response;
+
+	for (response = top; response < pES->num_responses; ++response)
+	{
+		int lines = comm_response_line_count (
+				&pES->response_list[response].response_text);
+		COORD extra_y = (response == top ? 0 : RESPONSE_EXTRA_Y);
+		COORD last_baseline = y + leading + extra_y
+				+ (lines > 0 ? lines - 1 : 0) * leading;
+
+		if (last_baseline + RESPONSE_EXTRA_Y >= SIS_SCREEN_HEIGHT)
+		{
+			/* Keep a too-tall selected response visible (clipped), rather
+			 * than making the list impossible to navigate. */
+			if (response == top && top == pES->cur_response)
+				return (BYTE) (response + 1);
+			break;
+		}
+		y = last_baseline;
+	}
+	return response;
+}
+
+static void
+comm_scroll_responses (ENCOUNTER_STATE *pES, SIZE leading)
+{
+	BYTE top = pES->top_response;
+
+	if (pES->num_responses == 0)
+		return;
+	if (top >= pES->num_responses)
+		top = (BYTE) (pES->num_responses - 1);
+	if (pES->cur_response < top)
+		top = pES->cur_response;
+
+	for (;;)
+	{
+		BYTE end = comm_fit_responses (pES, top, leading);
+
+		if (pES->cur_response >= top && pES->cur_response < end)
+			break;
+		if (top >= pES->cur_response)
+		{
+			top = pES->cur_response;
+			break;
+		}
+		++top;
+	}
+	pES->top_response = top;
+}
+
 static void
 RefreshResponses (ENCOUNTER_STATE *pES)
 {
 	COORD y;
-	BYTE response;
+	BYTE response, end;
 	SIZE leading;
 	STAMP s;
-	BYTE extra_y = 0; // JMS_GFX
 
 	SetContext (SpaceContext);
 	GetContextFontLeading (&leading);
 	BatchGraphics ();
 
+	comm_scroll_responses (pES, leading);
+	end = comm_fit_responses (pES, pES->top_response, leading);
 	DrawSISComWindow ();
-	y = SLIDER_Y + SLIDER_HEIGHT + (1 << RESOLUTION_FACTOR); // JMS_GFX
-	for (response = pES->top_response; response < pES->num_responses; ++response)
+	y = comm_response_start_y ();
+	for (response = pES->top_response; response < end; ++response)
 	{
-		extra_y = (response == pES->top_response ? 0 : RESPONSE_EXTRA_Y); // JMS_GFX
-		
+		COORD extra_y = (response == pES->top_response ? 0 : RESPONSE_EXTRA_Y);
+
 		pES->response_list[response].response_text.baseline.x = TEXT_X_OFFS + (8 << RESOLUTION_FACTOR)
 				+ COMM_TEXT_INDENT; // JMS_GFX
 		pES->response_list[response].response_text.baseline.y = y + leading + extra_y; // JMS_GFX
 		pES->response_list[response].response_text.align = ALIGN_LEFT;
-		
+
 		if (response == pES->cur_response)
 			y = add_text (-1, &pES->response_list[response].response_text);
 		else
@@ -609,20 +703,20 @@ RefreshResponses (ENCOUNTER_STATE *pES)
 
 	if (pES->top_response)
 	{
+		RECT r;
+
 		s.origin.y = SLIDER_Y + SLIDER_HEIGHT + 1;
 		s.frame = SetAbsFrameIndex (ActivityFrame, 6);
+		GetFrameRect (s.frame, &r);
+		s.origin.x = SIS_SCREEN_WIDTH - r.extent.width - 1;
+		DrawStamp (&s);
 	}
-	else if ((y + extra_y) > SIS_SCREEN_HEIGHT)
-	{
-		s.origin.y = SIS_SCREEN_HEIGHT - 2;
-		s.frame = SetAbsFrameIndex (ActivityFrame, 7);
-	}
-	else
-		s.frame = 0;
-	if (s.frame)
+	if (end < pES->num_responses)
 	{
 		RECT r;
 
+		s.origin.y = SIS_SCREEN_HEIGHT - 2;
+		s.frame = SetAbsFrameIndex (ActivityFrame, 7);
 		GetFrameRect (s.frame, &r);
 		s.origin.x = SIS_SCREEN_WIDTH - r.extent.width - 1;
 		DrawStamp (&s);
@@ -1252,27 +1346,8 @@ PlayerResponseInput (ENCOUNTER_STATE *pES)
 
 		if (response != pES->cur_response)
 		{
-			COORD y;
-
-			BatchGraphics ();
-			add_text (-2, &pES->response_list[pES->cur_response].response_text);
-
 			pES->cur_response = response;
-
-			y = add_text (-1, &pES->response_list[pES->cur_response].response_text);
-			
-			if (response < pES->top_response)
-			{
-				pES->top_response = 0;
-				// RefreshResponses (pES);
-			}
-			else if ((y + RESPONSE_EXTRA_Y) > SIS_SCREEN_HEIGHT)
-			{
-				pES->top_response = response;
-				// RefreshResponses (pES);
-			}
 			RefreshResponses (pES);
-			UnbatchGraphics ();
 		}
 
 		UpdateCommGraphics ();

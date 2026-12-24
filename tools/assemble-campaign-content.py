@@ -1088,6 +1088,34 @@ def main():
         dst.parent.mkdir(parents=True, exist_ok=True)
         os.symlink(src.resolve(), dst)
 
+    # --- p6014 2x art addon ---
+    # p6014 ships a native 640x480 2x content pack. Loaded last in 2x builds
+    # (see setup.c), mirroring p6014-hd for 4x.
+    p62 = p6 / "addons" / "hires2x"
+    if p62.is_dir():
+        two = out / "addons" / "p6014-2x"
+        two.mkdir(parents=True, exist_ok=True)
+        rmp2 = (p62 / "hires2x.rmp").read_text()
+        rmp2 = rmp2.replace("addons/hires2x/", "addons/p6014-2x/")
+        (two / "p6014-2x.rmp").write_text(rmp2)
+        for entry in p62.iterdir():
+            if entry.name == "hires2x.rmp":
+                continue
+            dst = two / entry.name
+            if entry.is_dir() and entry.name == "cutscene":
+                for f in entry.rglob("*"):
+                    rel = f.relative_to(entry)
+                    target = dst / rel
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    if f.suffix in (".txt", ".ani"):
+                        target.write_text(f.read_text(errors="ignore").replace(
+                            "addons/hires2x/", "addons/p6014-2x/"))
+                    elif f.is_file() and not target.exists():
+                        os.symlink(f.resolve(), target)
+                continue
+            if not dst.exists() and not dst.is_symlink():
+                os.symlink(entry.resolve(), dst)
+
     # --- p6014 4x art addon ---
     # Loaded last in HD builds (see setup.c): covers campaign-specific 4x art
     # that MegaMod's HD pack does not have (intro slides, comm, SIS, menus).

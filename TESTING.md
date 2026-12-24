@@ -502,16 +502,40 @@ voice-pack flag). Button travel is clamped to the track frame width so the
 smaller SD/2x art cannot leave a trail of stale buttons when the panel is
 wider.
 
+2x mode now assembles p6014's native `addons/hires2x` pack as `addons/p6014-2x`
+and loads it at `resolutionfactor == 1` (also setting
+`hires2xPackPresent`, so the main menu starts a new game instead of refusing
+because no 2x pack is installed). The 2x build gets p6014's 2x comm, SIS,
+fonts, ships and UI art instead of the 1x art.
+
 Check with `tools/tests/convpack-yehat.sh` under isolated config dirs for
 `resolutionfactor` 0, 1 and 2 (copy `uqm.cfg` and change only the factor): on
 the subtitle and options screenshots the track strip must be visible directly
 below the picture (not over the portrait), the blue panel must start below the
 track, and replies must remain inside the blue panel. Evidence (2026-12-24):
-4x `~/.tmp/p6014-run-convyehat-4x-track2/shots`, SD
-`~/.tmp/p6014-run-convyehat-sd-track2/shots`, 2x
-`~/.tmp/p6014-run-convyehat-2x-track2/shots` (the script's "Enter left debug
-tools" check fails in 2x because the menu boot sequence does not start a new
-game in this mode, but the conversation screenshots verify the track strip).
+4x `~/.tmp/p6014-run-convyehat-4x-final/shots`, SD
+`~/.tmp/p6014-run-convyehat-sd-final/shots`, 2x (with assembled `p6014-2x`
+content) `~/.tmp/p6014-run-convyehat-2x-final/shots` — all 8/8 PASS.
+
+### Comm response scrolling and Space summary
+
+The response list now computes a fitting window from the dynamic track/panel
+geometry: the selected response stays fully visible, earlier/later responses
+fill the remaining blue area, and separate up/down arrows appear when content
+is hidden above/below (previously scrolling jumped `top_response` to the
+selected row, often leaving one response and no down arrow). Pressing Space
+(`KEY_MENU_CANCEL`) opens the conversation summary of the alien's track
+subtitles; pressing Space again closes it and returns to the same response
+selection.
+
+Check with a temporary convpack containing 10 wrapped responses and a 3-page
+greeting (fixture under `~/.tmp/convpack-scroll-test`): move Down through all
+10 rows and Up back; screenshots must show each selected row reachable with
+both arrows where appropriate, and Space must show all three greeting pages,
+then return to the response list. Evidence (2026-12-24):
+`~/.tmp/p6014-run-4152735/shots` (`scroll-opt1`..`scroll-opt10`,
+`summary-1`, `summary-2-closed`, `scroll-up-to-9`); 2x check
+`~/.tmp/p6014-run-convscroll-2x/shots`.
 
 ### QuestVM Conversation Packs (`questmark-convpack`, format 1.0)
 
@@ -777,7 +801,7 @@ Pass criteria are visual facts that can be asserted from a screenshot.
 | New game + intro | Return ×2 | intro slides advance, skip works, no band behind slide text |
 | Solar system (Procyon) | after intro → NAVIGATE | systems/planets match p6014 (`compare-solsys.py` for data; art check by eye) |
 | SIS panel | any flight screen | no black boxes behind text; `FUEL`/`CREW` labels and values sit in the panel's **black** columns; `CAPTAIN`/ship name in the header; RU bar in the green strip; Explorer ship is smooth HD, not chunky (and the run log has no `SD art in HD mode: graphics.flagship`) |
-| Comm screen | dock → talk | speech drawn over the scene with a **thin outline**, no black band; playback track strip directly below the portrait (not over it) with the blue response panel starting below it; replies indented inside the blue panel and wrapped inside it; oscilloscope sane |
+| Comm screen | dock → talk | speech drawn over the scene with a **thin outline**, no black band; playback track strip directly below the portrait (not over it) with the blue response panel starting below it; replies indented inside the blue panel, wrapped inside it, and scrolled with up/down arrows when more than fit; Space reads back the track subtitle summary; oscilloscope sane |
 | Starbase menu | dock | blue Procyon backdrop; buttons wide enough for MegaMod's labels; no overflow off the art |
 | Outfit | starbase → Outfit Starship | p6014 layout + HD art, fuel bar/lander icons aligned; adding fuel/modules updates the SIS **and does not hang or crash**; Escape returns to the starbase |
 | Shipyard | starbase → Shipyard | ship list/blueprint aligned, captain names legible, Escape returns |
@@ -808,6 +832,8 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | `FUEL`/`CREW` a third of a panel too low | Explorer panel art is 190x548 with its layout in the top 411 rows; crop then scale to 252x548 |
 | reply options run past the comm panel | MegaMod's glyphs are wider; `COMM_TEXT_INDENT` |
 | playback track over the bottom of the comm portrait, missing with no speech pack, or leaving a trail of stale buttons at 2x | campaign comm used MegaMod's `SLIDER_Y = RES_SCALE(107)` and conditional `SLIDER_HEIGHT`, while p6014's 4x frame is 474px high; `DrawSlider()` also skipped when `!usingSpeech && optSmoothScroll == OPT_PC`. Campaign now derives Y/height from the loaded picture and `graphics.activity` frame 5, starts the blue panel below the track, draws the track in campaign builds, and clamps button travel to the track frame width. |
+| `resolutionfactor = 1` (2x) shows 1x comm/SIS art and refuses to start a new game | the campaign only assembled/loaded the 4x `p6014-hd` pack; `hires2xPackPresent` stayed false. The assembler now creates `addons/p6014-2x` from p6014's `hires2x` pack and `setup.c` loads it at factor 1 and sets `hires2xPackPresent`. Evidence: 2x `convpack-yehat.sh` 8/8 PASS (`~/.tmp/p6014-run-convyehat-2x-final`). |
+| response list scrolls the selected row to the top and hides the down arrow / leaves only one option at the bottom | p6014's `top_response = response` logic and one-arrow `if/else` in `RefreshResponses`; campaign now fits a response window to the blue panel, keeps the selection visible, and draws independent up/down arrows. Evidence: `~/.tmp/p6014-run-4152735/shots`. |
 | starbase menu buttons overflow the art | buttons are art-baked; widened with `tools/compose-rects.swift` |
 | Explorer drawn chunky in the SIS | panel art has a nearest-neighbour upscale baked in; composite p6014's smooth `ships/explorer` art |
 | in-system Explorer stamp looks soft/SD (a blurred blob) | `graphics.flagship` was p6014's 1x nav art (33x36) enlarged to 52x52; the 16 headings are now rotated out of the HD `explorer-big-000.png` at 4x supersample + Lanczos |
