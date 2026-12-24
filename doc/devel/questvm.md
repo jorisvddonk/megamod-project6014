@@ -19,12 +19,18 @@ is tool/compiler output, not the in-game interface.
   text anchor/width/alignment, font/size/line-height/colour/outline, music,
   page metadata) are explicit Tzo calls, not inferred from JSON metadata or
   names. No magic speaker-name-to-race mapping.
-- **Signals are underscore-prefixed optional host functions.** Canonical form
-  is `_setSpeaker`, `_setSpeakerText`, `_setFont`, `_playMod`, ... An unknown
+- **Signals are underscore-prefixed optional host hooks.** Canonical form is
+  `_setSpeaker`, `_setSpeakerText`, `_setFont`, `_playMod`, ... An unknown
   `_name` is a no-op in other Tzo hosts (the VM defaults unresolved `_`
-  functions to nop), so scripts/packs stay compatible with OG Tzo. Emitters
-  must pop arguments after the call (as the compiler already does for
-  `_playMod`/`_showPortrait`), so a no-op host does not leave stack dirt.
+  functions to nop), so scripts/packs stay compatible with OG Tzo.
+- **Signals and foreign functions differ in stack consumption.** Foreign
+  functions (`emit`, `propGet`, `sisAddCrew`, ...) own their arguments: the
+  handler pops them and pushes any return value; callers do not pop. Signals
+  (`_playMod`, `_showPortrait`, action signals, ...) only peek at arguments
+  and must leave the stack untouched; the emitter pushes args, invokes the
+  signal, and pops them afterwards (as the compiler already does for
+  `_playMod`/`_showPortrait`). That keeps a missing `_` nop stack-neutral in
+  another Tzo host. Never `_pop` inside a signal handler.
 - **Initial setup goes in the setup block**, i.e. the init code before the
   `__start` label (executed once when the VM starts), and the same signals can
   be called again at runtime to change presentation dynamically. Do not use
