@@ -47,8 +47,15 @@ is tool/compiler output, not the in-game interface.
   `_requireFlag`/`_requireAction` calls if ever wanted) and never refuses a
   pack.
 - **Persistence:** pack memory and flags go through the engine's existing
-  named state table, not a Tzo context blob. Named key/value persistence in
-  saves is under exploration (see discussion; no format changes yet).
+  named state table, not a Tzo context blob. Saves add an optional `StKV`
+  named key/value chunk (name, type, number/string value) alongside the
+  legacy bitmap chunk; old saves load unchanged and old builds skip the new
+  chunk. All current named-state properties are written; missing keys fall
+  back to pack/world defaults on load.
+- **Presentation signals implemented:** `_setSpeaker` (also used for legacy
+  `_showPortrait`), `_setSpeakerText` (`x y width halign valign`), `_setFont`
+  (font resource id), and existing `_playMod`. All are peek-only signals;
+  the emitter pops their arguments.
 
 == Status ==
 

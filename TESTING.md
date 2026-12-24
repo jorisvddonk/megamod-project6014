@@ -518,8 +518,35 @@ Check that a compiled pack plays in the game (do not commit sample content):
 Engine integration is via Tzo foreign functions and underscore signals only;
 there is no serialized Tzo context blob in the save game.  Convpack flags and
 memory mirror into the engine's named-state table (and live SIS/engine fields
-via the special sync bindings); only names present in `gameStateBitMap` are
-persisted by the existing save system.
+via the special sync bindings).  Saves keep the legacy `gameStateBitMap` chunk
+unchanged and add an optional `StKV` named key/value chunk (`name`, numeric
+double or string) written from `forEachGameStateProp` and restored with
+`setGameStateNumberValue`/`setGameStateStringValue`; old saves without it load
+unchanged, old builds skip the unknown chunk. Check: in a LIVE debug run a
+pack sets a text flag and a number flag, then `save 0`; the save file contains
+a `StKV` chunk with `TEST_TEXT="hello"`, `TEST_NUM=42` and
+`$convpack.save_probe.meetingCount`; after a fresh process `load 0` and playing
+the probe again takes the `RECOVERED` starter and logs/diffs
+`starter: "FIRST" -> "RECOVERED"` and `meetingCount: 1 -> 2`. Passing evidence
+(2026-12-24): `~/.tmp/p6014-run-15450837` (save) and
+`~/.tmp/p6014-run-15445260` (`loaded-recovered`/`loaded-diff` screenshots);
+stripping `StKV` from the save still loads as an old-style save
+(`~/.tmp/p6014-run-4416529`).
+
+Presentation signals (see `CONVPACK_README.md`): initial setup goes in the Tzo
+setup block before `__start` (the VM now starts at instruction 0 on every
+meeting, so setup signals run again when `meetingCount > 0`), and the same
+underscore signals may be called dynamically later. `_setSpeaker`/`_showPortrait` switch the comm race shell
+explicitly (no metadata speaker-name guessing), `_setSpeakerText` sets
+`x y width halign valign`, `_setFont` swaps a font resource, and `_playMod`
+remains music. Check: prepending `"yehat" _setSpeaker pop`, `120 120 300
+"center" "bottom" _setSpeakerText pop pop pop pop pop`, `"comm.yehat.font"
+_setFont pop` before `__start` logs `debug portrait race 'yehat' for speaker
+'yehat'`, `Comm: content frame=comm.yehat.graphics ...`,
+`QuestVM: speaker text x=120 y=120 width=300 h=1 v=2` and
+`QuestVM: font 'comm.yehat.font'` (run `~/.tmp/p6014-run-14220556`,
+screenshot `setup-signals`); `tools/tests/convpack-yehat.sh` still passes all
+8 checks.
 
 Homeworlds: `PLACE` falls back to the pack's compiled `home` entry for the
 current `ERA` (with `"*"` as wildcard) when no named place matches: the

@@ -22,6 +22,7 @@
 #include "uqm/save.h"
 #include "uqm/setup.h"
 #include "uqm/debugtools.h"
+#include "uqm/nameref.h"
 #include "uqm/lua/luastate.h"
 #include "uqm/settings.h"
 #include "libs/math/random.h"
@@ -151,7 +152,10 @@ static const char *questmarkOverrides[NUM_CONVERSATIONS];
 static void TzoIntro (void);
 static BOOLEAN quest_load_vm (const char *bytecodeFile,
 		BOOLEAN debugHandlers, BOOLEAN *ownsMusic);
-static void quest_debug_show_portrait (TzoVM *vmPtr);
+static void quest_signal_set_speaker (TzoVM *vmPtr);
+static void quest_signal_set_speaker_text (TzoVM *vmPtr);
+static void quest_signal_set_font (TzoVM *vmPtr);
+static char quest_active_speaker[128] = "";
 
 static void
 quest_ctx_snap_free (QuestCtxSnapEntry *entries, int count)
@@ -2033,24 +2037,6 @@ quest_engine_sync_from_vm (TzoVM *vmPtr)
 }
 
 static void
-quest_engine_start_program (TzoVM *vmPtr)
-{
-    Value *meetingCount;
-    char key[300];
-
-    if (vmPtr == NULL || quest_pack_prefix[0] == '\0')
-        return;
-    quest_context_key (key, sizeof (key), "meetingCount");
-    meetingCount = quest_context_get (vmPtr, key);
-    if (meetingCount != NULL && meetingCount->type == Number
-            && meetingCount->number_value > 0) {
-        void *startPc = hashmap_get (&vmPtr->labelmap, "__start", 7);
-        if (startPc != NULL)
-            vmPtr->ppc = (int) (long) startPc - 1;
-    }
-}
-
-static void
 ResponseHandler (RESPONSE_REF R)
 {
     log_add (log_Info, "QuestVM: ResponseHandler R=%d", (int) R);
@@ -3452,7 +3438,13 @@ quest_load_vm (const char *bytecodeFile, BOOLEAN debugHandlers,
             (void *) (debugHandlers ? debugNpcPhraseTsSignal : npcPhraseTsSignal));
     registerForeignFunction (vm, "_playMod", (void *) playModSignal);
     registerForeignFunction (vm, "_showPortrait",
-            (void *) quest_debug_show_portrait);
+            (void *) quest_signal_set_speaker);
+    registerForeignFunction (vm, "_setSpeaker",
+            (void *) quest_signal_set_speaker);
+    registerForeignFunction (vm, "_setSpeakerText",
+            (void *) quest_signal_set_speaker_text);
+    registerForeignFunction (vm, "_setFont",
+            (void *) quest_signal_set_font);
 
     root = loadQuestFileGetJSON (bytecodeFile);
     if (root == NULL) {
@@ -3465,6 +3457,7 @@ quest_load_vm (const char *bytecodeFile, BOOLEAN debugHandlers,
         return FALSE;
     }
     log_add (log_Info, "QuestVM: loaded bytecode from '%s'.", bytecodeFile);
+    quest_active_speaker[0] = '\0';
 
     rootObj = json_value_as_object (root);
     if (rootObj == NULL || get_object_key_as_array (rootObj, "programList") == NULL) {
@@ -3552,7 +3545,6 @@ quest_load_vm (const char *bytecodeFile, BOOLEAN debugHandlers,
 
     if (quest_convpack != NULL) {
         quest_engine_sync_into_vm (vm);
-        quest_engine_start_program (vm);
     }
     return TRUE;
 }
@@ -3630,6 +3622,7 @@ static const QuestDebugRaceShell quest_debug_race_shells[] = {
     { "yehatpkunk", p6014_init_yehatpkunk_comm },
     { "zoqfotpik", p6014_init_zoqfot_comm },
 };
+#endif
 
 static int
 quest_ci_equal (const char *a, const char *b)
@@ -3643,35 +3636,6 @@ quest_ci_equal (const char *a, const char *b)
         b++;
     }
     return *a == '\0' && *b == '\0';
-}
-
-static const char *
-quest_debug_pack_speaker (void)
-{
-    struct json_string_s *speaker;
-    struct json_object_s *display;
-
-    if (quest_convpack == NULL)
-        return NULL;
-    speaker = get_object_key_as_string (quest_convpack, "defaultSpeaker");
-    if (speaker != NULL && speaker->string != NULL && speaker->string[0] != '\0')
-        return speaker->string;
-    display = get_object_key_as_object (quest_convpack, "display");
-    if (display != NULL) {
-        struct json_array_s *speakers =
-                get_object_key_as_array (display, "speakers");
-        if (speakers != NULL && speakers->start != NULL) {
-            struct json_object_s *sp =
-                    json_value_as_object (speakers->start->value);
-            if (sp != NULL) {
-                speaker = get_object_key_as_string (sp, "name");
-                if (speaker != NULL && speaker->string != NULL
-                        && speaker->string[0] != '\0')
-                    return speaker->string;
-            }
-        }
-    }
-    return NULL;
 }
 
 static int
@@ -3688,52 +3652,246 @@ quest_ci_prefix (const char *str, const char *prefix)
     return 1;
 }
 
-static LOCDATA *
-quest_debug_race_base (const char **matchedName)
+static void
+quest_apply_comm_shell (LOCDATA *newBase, const char *speaker, const char *raceName)
 {
-    const char *speaker = quest_debug_pack_speaker ();
-    const char *name = speaker;
-    size_t i;
+    FRAME oldFrame;
+    FONT oldFont;
+    COLORMAP oldColorMap;
+    MUSIC_REF oldSong;
+    FRAME newFrame;
+    FONT newFont;
+    COLORMAP newColorMap;
+    MUSIC_REF newSong = 0;
+    BOOLEAN ownsMusic;
 
-    *matchedName = NULL;
-    if (name == NULL)
-        return NULL;
-    if (quest_ci_prefix (name, "race:"))
-        name += 5;
-    else if (quest_ci_prefix (name, "alien:"))
-        name += 6;
-    for (i = 0; i < sizeof (quest_debug_race_shells)
-            / sizeof (quest_debug_race_shells[0]); i++) {
-        if (quest_ci_equal (name, quest_debug_race_shells[i].name)) {
-            LOCDATA *loc = quest_debug_race_shells[i].init ();
-            if (loc != NULL) {
-                *matchedName = quest_debug_race_shells[i].name;
-                return loc;
-            }
-            return NULL;
-        }
+    if (newBase == NULL)
+        return;
+    if (quest_debug_active && CommData.ConversationPhrasesRes == 0) {
+        quest_trace ("speaker '%s' (%s) in background",
+                speaker != NULL ? speaker : "",
+                raceName != NULL ? raceName : "?");
+        return;
     }
-    return NULL;
-}
-#endif
 
+    oldFrame = CommData.AlienFrame;
+    oldFont = CommData.AlienFont;
+    oldColorMap = CommData.AlienColorMap;
+    oldSong = CommData.AlienSong;
+    ownsMusic = CommData.TzoOwnsMusic;
+
+    newFrame = newBase->AlienFrameRes != NULL
+            ? CaptureDrawable (LoadGraphic (newBase->AlienFrameRes)) : 0;
+    newFont = newBase->AlienFontRes != NULL
+            ? LoadFont (newBase->AlienFontRes) : 0;
+    newColorMap = newBase->AlienColorMapRes != NULL
+            ? CaptureColorMap (LoadColorMap (newBase->AlienColorMapRes)) : 0;
+    if (newFrame == 0 || newFont == 0 || newColorMap == 0) {
+        log_add (log_Warning,
+                "QuestVM: speaker '%s' resources could not be loaded; keeping current shell",
+                speaker != NULL ? speaker : "");
+        if (newFrame) DestroyDrawable (ReleaseDrawable (newFrame));
+        if (newFont) DestroyFont (newFont);
+        if (newColorMap) DestroyColorMap (ReleaseColorMap (newColorMap));
+        return;
+    }
+    if (!ownsMusic && newBase->AlienSongRes != NULL)
+        newSong = LoadMusic (newBase->AlienSongRes);
+
+    CommData.AlienConv = newBase->AlienConv;
+    CommData.AlienFrameRes = newBase->AlienFrameRes;
+    CommData.AlienFontRes = newBase->AlienFontRes;
+    CommData.AlienTextFColor = newBase->AlienTextFColor;
+    CommData.AlienTextBColor = newBase->AlienTextBColor;
+    CommData.AlienTextBaseline = newBase->AlienTextBaseline;
+    if (CommData.AlienTextBaseline.y == 0)
+        CommData.AlienTextBaseline.y = RES_SIS_SCALE (75);
+    CommData.AlienTextWidth = newBase->AlienTextWidth;
+    CommData.AlienTextAlign = newBase->AlienTextAlign;
+    CommData.AlienTextValign = newBase->AlienTextValign;
+    CommData.AlienColorMapRes = newBase->AlienColorMapRes;
+    CommData.AlienSongRes = newBase->AlienSongRes;
+    CommData.AltRes = newBase->AltRes;
+    CommData.NumAnimations = newBase->NumAnimations;
+    memcpy (CommData.AlienAmbientArray, newBase->AlienAmbientArray,
+            sizeof CommData.AlienAmbientArray);
+    CommData.AlienTransitionDesc = newBase->AlienTransitionDesc;
+    CommData.AlienTalkDesc = newBase->AlienTalkDesc;
+    CommData.AlienNumberSpeech = newBase->AlienNumberSpeech;
+    CommData.AlienFrame = newFrame;
+    CommData.AlienFont = newFont;
+    CommData.AlienColorMap = newColorMap;
+    if (newSong != 0) {
+        if (oldSong != 0)
+            DestroyMusic (oldSong);
+        CommData.AlienSong = newSong;
+    }
+
+    if (oldFrame) DestroyDrawable (ReleaseDrawable (oldFrame));
+    if (oldFont) DestroyFont (oldFont);
+    if (oldColorMap) DestroyColorMap (ReleaseColorMap (oldColorMap));
+
+    snprintf (quest_active_speaker, sizeof quest_active_speaker, "%s",
+            speaker != NULL ? speaker : "");
+    quest_trace ("speaker '%s' -> race '%s'", speaker != NULL ? speaker : "",
+            raceName != NULL ? raceName : "?");
 #ifdef P6014_CAMPAIGN
-/* Long-lived copy of the chosen debug comm shell so per-run tweaks (such as
- * a sane subtitle baseline) never mutate the race module's static LOCDATA. */
-static LOCDATA quest_debug_shell;
+    p6014_log ("QuestVM: debug portrait race '%s' for speaker '%s'",
+            raceName != NULL ? raceName : "?", speaker != NULL ? speaker : "");
+    p6014_log ("Comm: content frame=%s font=%s cmap=%s phrases=%s music=%s",
+            CommData.AlienFrameRes ? CommData.AlienFrameRes : "-",
+            CommData.AlienFontRes ? CommData.AlienFontRes : "-",
+            CommData.AlienColorMapRes ? CommData.AlienColorMapRes : "-",
+            CommData.ConversationPhrasesRes ? CommData.ConversationPhrasesRes : "-",
+            CommData.AlienSongRes ? CommData.AlienSongRes : "-");
 #endif
+}
 
 static void
-quest_debug_show_portrait (TzoVM *vmPtr)
+quest_signal_set_speaker (TzoVM *vmPtr)
 {
     const char *speaker = NULL;
+    const char *name;
+    size_t i;
 
     if (vmPtr == NULL || vmPtr->stackSize <= 0)
         return;
     if (vmPtr->stack[vmPtr->stackSize - 1].type == String)
         speaker = vmPtr->stack[vmPtr->stackSize - 1].string_value;
-    if (quest_debug_active && speaker != NULL && speaker[0] != '\0')
-        quest_trace ("portrait speaker '%s'", speaker);
+    if (speaker == NULL || speaker[0] == '\0')
+        return;
+
+    if (quest_debug_active && CommData.ConversationPhrasesRes == 0) {
+        quest_trace ("speaker '%s'", speaker);
+        return;
+    }
+
+#ifdef P6014_CAMPAIGN
+    name = speaker;
+    if (quest_ci_prefix (name, "race:"))
+        name += 5;
+    else if (quest_ci_prefix (name, "alien:"))
+        name += 6;
+    if (quest_ci_equal (name, quest_active_speaker))
+        return;
+    if (quest_ci_equal (name, "pik"))
+        name = "pkunk";
+    for (i = 0; i < sizeof (quest_debug_race_shells)
+            / sizeof (quest_debug_race_shells[0]); i++) {
+        if (quest_ci_equal (name, quest_debug_race_shells[i].name)) {
+            LOCDATA *newBase = quest_debug_race_shells[i].init ();
+            if (newBase != NULL)
+                quest_apply_comm_shell (newBase, speaker,
+                        quest_debug_race_shells[i].name);
+            return;
+        }
+    }
+    log_add (log_Warning,
+            "QuestVM: unknown speaker/race '%s'; keeping current shell",
+            speaker);
+    quest_trace ("unknown speaker '%s'", speaker);
+#else
+    quest_trace ("speaker '%s' (not supported in this build)", speaker);
+#endif
+}
+
+static int
+quest_stack_align_h (const Value *value)
+{
+    char *text;
+    if (value == NULL || value->type != String || value->string_value == NULL)
+        return ALIGN_LEFT;
+    text = value->string_value;
+    if (quest_ci_equal (text, "center") || quest_ci_equal (text, "centre"))
+        return ALIGN_CENTER;
+    if (quest_ci_equal (text, "right"))
+        return ALIGN_RIGHT;
+    return ALIGN_LEFT;
+}
+
+static int
+quest_stack_align_v (const Value *value)
+{
+    char *text;
+    if (value == NULL || value->type != String || value->string_value == NULL)
+        return VALIGN_TOP;
+    text = value->string_value;
+    if (quest_ci_equal (text, "middle") || quest_ci_equal (text, "center"))
+        return VALIGN_MIDDLE;
+    if (quest_ci_equal (text, "bottom"))
+        return VALIGN_BOTTOM;
+    return VALIGN_TOP;
+}
+
+static void
+quest_signal_set_speaker_text (TzoVM *vmPtr)
+{
+    int top;
+    Value *xVal, *yVal, *wVal, *hVal, *vVal;
+
+    if (vmPtr == NULL || vmPtr->stackSize < 5)
+        return;
+    top = vmPtr->stackSize;
+    xVal = &vmPtr->stack[top - 5];
+    yVal = &vmPtr->stack[top - 4];
+    wVal = &vmPtr->stack[top - 3];
+    hVal = &vmPtr->stack[top - 2];
+    vVal = &vmPtr->stack[top - 1];
+    if (quest_debug_active && CommData.ConversationPhrasesRes == 0) {
+        quest_trace ("speaker text %g %g %g '%s' '%s'",
+                xVal->number_value, yVal->number_value,
+                wVal->number_value, asString (*hVal), asString (*vVal));
+        return;
+    }
+    CommData.AlienTextBaseline.x = (SWORD) xVal->number_value;
+    CommData.AlienTextBaseline.y = (COORD) yVal->number_value;
+    CommData.AlienTextWidth = (COUNT) wVal->number_value;
+    CommData.AlienTextAlign = (TEXT_ALIGN) quest_stack_align_h (hVal);
+    CommData.AlienTextValign = (TEXT_VALIGN) quest_stack_align_v (vVal);
+    quest_trace ("speaker text x=%d y=%d width=%d h=%d v=%d",
+            (int) CommData.AlienTextBaseline.x,
+            (int) CommData.AlienTextBaseline.y,
+            (int) CommData.AlienTextWidth,
+            (int) CommData.AlienTextAlign, (int) CommData.AlienTextValign);
+#ifdef P6014_CAMPAIGN
+    p6014_log ("QuestVM: speaker text x=%d y=%d width=%d h=%d v=%d",
+            (int) CommData.AlienTextBaseline.x,
+            (int) CommData.AlienTextBaseline.y,
+            (int) CommData.AlienTextWidth,
+            (int) CommData.AlienTextAlign, (int) CommData.AlienTextValign);
+#endif
+}
+
+static void
+quest_signal_set_font (TzoVM *vmPtr)
+{
+    const char *fontId = NULL;
+    FONT newFont;
+
+    if (vmPtr == NULL || vmPtr->stackSize <= 0)
+        return;
+    if (vmPtr->stack[vmPtr->stackSize - 1].type == String)
+        fontId = vmPtr->stack[vmPtr->stackSize - 1].string_value;
+    if (fontId == NULL || fontId[0] == '\0')
+        return;
+    if (quest_debug_active && CommData.ConversationPhrasesRes == 0) {
+        quest_trace ("font '%s'", fontId);
+        return;
+    }
+    newFont = LoadFont ((RESOURCE) fontId);
+    if (newFont == 0) {
+        log_add (log_Warning,
+                "QuestVM: could not load font '%s'; keeping current font",
+                fontId);
+        return;
+    }
+    if (CommData.AlienFont)
+        DestroyFont (CommData.AlienFont);
+    CommData.AlienFont = newFont;
+    quest_trace ("font '%s'", fontId);
+#ifdef P6014_CAMPAIGN
+    p6014_log ("QuestVM: font '%s'", fontId);
+#endif
 }
 
 LOCDATA *
@@ -3773,28 +3931,11 @@ init_questmark_debug_conversation (const char *bytecodeFile, BOOLEAN sandbox)
     quest_debug_context_snapshot_start ();
 
 #ifdef P6014_CAMPAIGN
-    {
-        const char *raceName = NULL;
-        LOCDATA *raceBase = quest_debug_race_base (&raceName);
-        if (raceBase != NULL) {
-            base = &quest_debug_shell;
-            quest_debug_shell = *raceBase;
-            quest_trace ("portrait race '%s' ('%s')",
-                    quest_debug_pack_speaker (), raceName);
-#ifdef P6014_CAMPAIGN
-            p6014_log ("QuestVM: debug portrait race '%s' for speaker '%s'",
-                    raceName, quest_debug_pack_speaker ());
-#endif
-        } else {
-            if (quest_debug_pack_speaker () != NULL)
-                quest_trace ("portrait speaker '%s' has no race shell; using starbase",
-                        quest_debug_pack_speaker ());
-            base = p6014_init_starbase_comm ();
-        }
-    }
+    base = p6014_init_starbase_comm ();
 #else
     base = init_starbase_comm ();
 #endif
+    quest_active_speaker[0] = '\0';
     if (base == NULL) {
         uninit_questmark ();
         snprintf (quest_debug_error, sizeof (quest_debug_error),

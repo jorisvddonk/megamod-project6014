@@ -128,34 +128,52 @@ Then add the output's directory to `P6014_CONVPACK_ROOTS` and pick it under
 **Play Tzo script...**, or place `pack.json`/`world.json` in a root and use
 **Compile & play convpack...**.
 
-## Alien race graphics (`display.speakers` / `_showPortrait`)
+## Comm presentation and speaker/race selection (Tzo signals)
 
-Convpack format 1.0 carries presentation metadata in `display.speakers` and
-per-page `speaker` fields; the compiler emits `_showPortrait <speaker>` before
-each page and records the first speaker as `convpack.defaultSpeaker`. In the
-debug conversation player (real conversation mode) the default speaker name
-selects the p6014 comm graphics shell for the whole run, so a pack can use an
-alien race's portrait, font, colour map, animations and music instead of the
-Starbase shell.
+Presentation is driven by explicit Tzo signals in the script, not by inferring
+things from convpack JSON metadata or speaker names. Put initial setup in the
+setup block (the instructions before the `__start` label, e.g. at the start of
+the Tzo program; this runs on every meeting, including return visits) and
+repeat the same signals later to change presentation at runtime. Signals are underscore-prefixed optional host hooks: their handlers
+peek at stack arguments without popping them, so the script/compiler emits the
+matching `pop`s. Unresolved `_` signals are no-ops in plain Tzo hosts.
 
-- Match is case-insensitive against the p6014 race comm modules (`Yehat`,
-  `Spathi`, `Utax`/`Utwig`, `Syreen`, `Vux`, `Orz`, etc.); an optional
-  `race:` or `alien:` prefix is accepted (`race:Yehat`). Unknown names fall
-  back to the Starbase comm shell with a trace note.
-- The chosen shell is normalised so `AlienTextBaseline.y == 0` races still
-  show subtitles in the debug player.
-- `_showPortrait` is registered by the QuestVM host; in the Quick check shell
-  it logs a `portrait speaker '...'` trace. Per-page live graphics switching
-  is not implemented yet (the race shell is chosen when the debug run loads).
-- Check `Comm: content frame=comm.yehat.graphics ...` in the debug log and the
-  screenshot to confirm which race set loaded.
+- `"<race>" _setSpeaker` (alias/legacy `_showPortrait`): selects an explicit
+  p6014 comm race shell — portrait/animation, font, colour map, and base music
+  (unless pack music owns music). Accepted keys are the p6014 race modules
+  (`yehat`, `pkunk`, `spathi`, `zoq`/`zoqfotpik`, `syreen`, `vux`, `orz`, ...),
+  case-insensitive, with optional `race:`/`alien:` prefix; `pik` is accepted
+  as an alias for `pkunk`. No automatic speaker-name guessing: an unknown key
+  logs a warning and leaves the current shell (the debug player starts on the
+  Starbase shell).
+- `<x> <y> <width> "<halign>" "<valign>" _setSpeakerText`: sets
+  `AlienTextBaseline.x/y`, `AlienTextWidth`, and text alignment
+  (`left`/`center`/`right`, `top`/`middle`/`bottom`) in game pixels; call
+  `pop` five times after the signal.
+- `"<font-resource-id>" _setFont`: loads and swaps the alien text font, e.g.
+  `"comm.yehat.font" _setFont pop`.
+- `"<music-path>" _playMod`: existing music signal (loads a supported audio
+  file, e.g. OGG; no MP3 support). Emitted by the compiler at `__start` when
+  `display.music` is set.
+- In the Quick check terminal shell these signals only add trace entries.
+
+Example setup block (before `__start`):
+
+```text
+"yehat" _setSpeaker pop
+120 120 300 "center" "bottom" _setSpeakerText pop pop pop pop pop
+"comm.yehat.font" _setFont pop
+```
+
+Check `QuestVM: debug portrait race 'yehat' for speaker 'yehat'`,
+`Comm: content frame=comm.yehat.graphics ...`, `QuestVM: speaker text ...` and
+`QuestVM: font '...'` in the debug log and inspect the screenshot.
 
 ## Included samples
 
 - `src/uqm/convpack_samples/yehat_contact/` — bundled Conversation Pack
-  (`pack.json` + `world.json` + precompiled `yehat_contact.tzo.json`). Its
-  `display.speakers[0].name` is `"Yehat"`, so the debug player uses the Yehat
-  comm graphics set. Point `P6014_CONVPACK_ROOTS` at that folder (or at the
+  (`pack.json` + `world.json` + precompiled `yehat_contact.tzo.json`). Its per-page `_showPortrait "Yehat"` signal selects the Yehat comm
+  graphics set. Point `P6014_CONVPACK_ROOTS` at that folder (or at the
   repository root; the scanner finds `pack.json` up to depth 6) and use
   **Compile & play convpack...** or **Play Tzo script...**.
 - `questmark/` contains legacy Questmark sample conversations (plus regenerated
