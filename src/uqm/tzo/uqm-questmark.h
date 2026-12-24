@@ -43,6 +43,10 @@ const char *questmarkDebugError (void);
 void questmarkDebugSetError (const char *message);
 void questmarkDebugEnd (void);
 BOOLEAN questmarkDebugSandbox (void);
+/* Snapshot/diff of the Tzo context captured across a debug conversation. */
+BOOLEAN questmarkDebugContextDiffReady (void);
+int questmarkDebugContextDiffCount (void);
+const char *questmarkDebugContextDiffLine (int index);
 
 LOCDATA *init_questmark_comm (const char *bytecodeFile);
 

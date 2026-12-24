@@ -1,0 +1,117 @@
+{
+  "format": "1.0",
+  "pack": {
+    "id": "yehat_contact_sample"
+  },
+  "interface": {
+    "game": "p6014",
+    "game_flags": [
+      {
+        "id": "YEHAT_CONTACT_SAMPLE_SEEN",
+        "kind": "bool",
+        "use": [
+          "read",
+          "write"
+        ]
+      }
+    ],
+    "own_flags": [],
+    "actions": [
+      {
+        "id": "HANG_UP",
+        "params": {},
+        "ends": true
+      }
+    ]
+  },
+  "display": {
+    "speakers": [
+      {
+        "name": "Yehat"
+      }
+    ]
+  },
+  "starters": [
+    {
+      "id": "FIRST",
+      "when": [
+        {
+          "flag": "YEHAT_CONTACT_SAMPLE_SEEN",
+          "op": "=",
+          "value": false
+        }
+      ],
+      "effects": [
+        {
+          "flag": "YEHAT_CONTACT_SAMPLE_SEEN",
+          "set": true
+        }
+      ],
+      "next": "GREETING"
+    },
+    {
+      "id": "RETURN",
+      "next": "GREETING"
+    }
+  ],
+  "hubs": {
+    "MENU": {
+      "choices": [
+        {
+          "id": "ask_fleet",
+          "next": "FLEET_REPLY",
+          "offer_again": "next_conversation"
+        },
+        {
+          "id": "bye",
+          "next": "BYE_REPLY"
+        }
+      ]
+    }
+  },
+  "replies": {
+    "GREETING": {
+      "next": "MENU"
+    },
+    "FLEET_REPLY": {
+      "next": "MENU"
+    },
+    "BYE_REPLY": {
+      "next": "BYE_NODE"
+    }
+  },
+  "actions": {
+    "BYE_NODE": {
+      "do": "HANG_UP"
+    }
+  },
+  "lines": {
+    "ask_fleet": {
+      "captain": "How is the Yehat fleet?"
+    },
+    "bye": {
+      "captain": "Take care, Yehat."
+    },
+    "GREETING": {
+      "pages": [
+        {
+          "text": "Greetings, Captain. The Yehat clans stand ready."
+        }
+      ]
+    },
+    "FLEET_REPLY": {
+      "pages": [
+        {
+          "text": "Our warships patrol the stars, and the Pkunk keep us... optimistic."
+        }
+      ]
+    },
+    "BYE_REPLY": {
+      "pages": [
+        {
+          "text": "Fly well, Captain."
+        }
+      ]
+    }
+  }
+}

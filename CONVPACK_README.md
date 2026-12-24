@@ -128,13 +128,51 @@ Then add the output's directory to `P6014_CONVPACK_ROOTS` and pick it under
 **Play Tzo script...**, or place `pack.json`/`world.json` in a root and use
 **Compile & play convpack...**.
 
+## Alien race graphics (`display.speakers` / `_showPortrait`)
+
+Convpack format 1.0 carries presentation metadata in `display.speakers` and
+per-page `speaker` fields; the compiler emits `_showPortrait <speaker>` before
+each page and records the first speaker as `convpack.defaultSpeaker`. In the
+debug conversation player (real conversation mode) the default speaker name
+selects the p6014 comm graphics shell for the whole run, so a pack can use an
+alien race's portrait, font, colour map, animations and music instead of the
+Starbase shell.
+
+- Match is case-insensitive against the p6014 race comm modules (`Yehat`,
+  `Spathi`, `Utax`/`Utwig`, `Syreen`, `Vux`, `Orz`, etc.); an optional
+  `race:` or `alien:` prefix is accepted (`race:Yehat`). Unknown names fall
+  back to the Starbase comm shell with a trace note.
+- The chosen shell is normalised so `AlienTextBaseline.y == 0` races still
+  show subtitles in the debug player.
+- `_showPortrait` is registered by the QuestVM host; in the Quick check shell
+  it logs a `portrait speaker '...'` trace. Per-page live graphics switching
+  is not implemented yet (the race shell is chosen when the debug run loads).
+- Check `Comm: content frame=comm.yehat.graphics ...` in the debug log and the
+  screenshot to confirm which race set loaded.
+
 ## Included samples
 
-`questmark/` contains sample Questmark conversations (plus regenerated JSON).
-Set `P6014_CONVPACK_ROOTS` to that directory (or a copy) and use **Play Tzo
-script...** to try them. They use only the host functions registered by UQM's
-QuestVM host. `androsynth.UNPORTABLE` is a short note explaining why the
-androsynth conversation is not ported.
+- `src/uqm/convpack_samples/yehat_contact/` — bundled Conversation Pack
+  (`pack.json` + `world.json` + precompiled `yehat_contact.tzo.json`). Its
+  `display.speakers[0].name` is `"Yehat"`, so the debug player uses the Yehat
+  comm graphics set. Point `P6014_CONVPACK_ROOTS` at that folder (or at the
+  repository root; the scanner finds `pack.json` up to depth 6) and use
+  **Compile & play convpack...** or **Play Tzo script...**.
+- `questmark/` contains legacy Questmark sample conversations (plus regenerated
+  JSON) that use the host functions registered by UQM's QuestVM host; set
+  `P6014_CONVPACK_ROOTS` to that directory and use **Play Tzo script...**.
+  `androsynth.UNPORTABLE` is a note explaining why the androsynth conversation
+  is not ported.
+
+## End-of-run diff
+
+After a real or Quick check debug run ends, the debug overlay opens **DEBUG RUN
+DIFF**: it lists added/changed/removed Tzo context entries (`== TZO CONTEXT ==`)
+and global settings changes (`== GLOBAL SETTINGS ==`, runtime/clock/SIS fields
+and named engine state, including `$convpack.*`). Use PgUp/PgDn to scroll;
+**Enter** closes the overlay and goes to the current game screen/menu, while
+Esc/F12 returns to the Convpack menu. The diff is computed from snapshots taken
+before the VM runs and just before its cleanup.
 
 ## When a script goes wrong / crashes
 

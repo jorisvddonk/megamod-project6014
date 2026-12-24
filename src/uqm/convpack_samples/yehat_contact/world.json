@@ -1,0 +1,21 @@
+{
+  "format": "0.12",
+  "game": {
+    "id": "p6014",
+    "name": "Project 6014"
+  },
+  "flags": [
+    {
+      "id": "YEHAT_CONTACT_SAMPLE_SEEN",
+      "kind": "bool",
+      "start": false
+    }
+  ],
+  "actions": [
+    {
+      "id": "HANG_UP",
+      "params": {},
+      "ends": true
+    }
+  ]
+}

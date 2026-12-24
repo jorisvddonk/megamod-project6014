@@ -1,0 +1,1742 @@
+{
+  "stack": [],
+  "context": {
+    "YEHAT_CONTACT_SAMPLE_SEEN": 0,
+    "$convpack.yehat_contact_sample.meetingCount": 0
+  },
+  "programList": [
+    {
+      "type": "push-string-instruction",
+      "value": "YEHAT_CONTACT_SAMPLE_SEEN"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "hasContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "not"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "then_0"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "if_end_2"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "YEHAT_CONTACT_SAMPLE_SEEN"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.ask_fleet.meeting"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "delContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.ask_fleet.visit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "delContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.bye.meeting"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "delContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.bye.visit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "delContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.currentHub"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "delContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.hub"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "delContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.starter"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "delContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.endingAction"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "delContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.meetingCount"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "hasContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "has_3"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "has_end_4"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.meetingCount"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.meetingCount"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "YEHAT_CONTACT_SAMPLE_SEEN"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "hasContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "has_8"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "has_end_9"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "YEHAT_CONTACT_SAMPLE_SEEN"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "then_5"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "if_end_7"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "FIRST"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.starter"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "YEHAT_CONTACT_SAMPLE_SEEN"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "node:GREETING"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "then_10"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "if_end_12"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "RETURN"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.starter"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "node:GREETING"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "pack yehat_contact_sample: no starter conditions held"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.log"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackLog"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "exit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackLineStart"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Greetings, Captain. The Yehat clans stand ready."
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.text"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.textDepth"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackText"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.text"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "dup"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.pageText"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Yehat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_showPortrait"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "pop"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "{\"line\":\"GREETING\",\"page\":0,\"pages\":1,\"speaker\":\"Yehat\",\"time\":null,\"voice\":null}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.page"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackPage"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackLineEnd"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "node:MENU"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackLineStart"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Our warships patrol the stars, and the Pkunk keep us... optimistic."
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.text"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.textDepth"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackText"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.text"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "dup"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.pageText"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Yehat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_showPortrait"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "pop"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "{\"line\":\"FLEET_REPLY\",\"page\":0,\"pages\":1,\"speaker\":\"Yehat\",\"time\":null,\"voice\":null}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.page"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackPage"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackLineEnd"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "node:MENU"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackLineStart"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Fly well, Captain."
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.text"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.textDepth"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackText"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.text"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "dup"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.pageText"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Yehat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_showPortrait"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "pop"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "{\"line\":\"BYE_REPLY\",\"page\":0,\"pages\":1,\"speaker\":\"Yehat\",\"time\":null,\"voice\":null}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.page"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackPage"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "\n"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "rconcat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "emit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackLineEnd"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "node:BYE_NODE"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.currentHub"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "hasContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "has_16"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": ""
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "has_end_17"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.currentHub"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "MENU"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "not"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "then_13"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "if_end_15"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.ask_fleet.visit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "delContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.bye.visit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "delContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "MENU"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.currentHub"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "MENU"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.hub"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.tmp.hub.MENU.offered"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.ask_fleet.meeting"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "hasContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "has_21"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "has_end_22"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.ask_fleet.meeting"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "not"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "then_18"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "if_end_20"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.tmp.hub.MENU.offered"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "How is the Yehat fleet?"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.text"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.textDepth"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackText"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.text"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "ask_fleet"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.ask_fleet.ever"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.ask_fleet.first"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "hasContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "has_26"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "has_end_27"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.ask_fleet.first"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "not"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "then_23"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "if_end_25"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.meetingCount"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "hasContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "has_28"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "has_end_29"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.meetingCount"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.ask_fleet.first"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.ask_fleet.meeting"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.ask_fleet.visit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "node:FLEET_REPLY"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackChoice"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "then_30"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "if_end_32"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.tmp.hub.MENU.offered"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "Take care, Yehat."
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.text"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.textDepth"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackText"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.text"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "bye"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "ppc"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 4
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "+"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.bye.ever"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.bye.first"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "hasContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "has_36"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "has_end_37"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.bye.first"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "not"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "then_33"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "if_end_35"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.meetingCount"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "hasContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "has_38"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "has_end_39"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.meetingCount"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.bye.first"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.bye.meeting"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 1
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.choice.bye.visit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "node:BYE_REPLY"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "response"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackChoice"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.tmp.hub.MENU.offered"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getContext"
+    },
+    {
+      "type": "push-number-instruction",
+      "value": 0
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "eq"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "jgz"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "{"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "then_40"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "}"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "if_end_42"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "hub MENU: no choices offered"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.log"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_convpackLog"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "exit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "getResponse"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "goto"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "HANG_UP"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.action.do"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "BYE_NODE"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.action.id"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_HANG_UP"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "BYE_NODE"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "$convpack.yehat_contact_sample.endingAction"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "setContext"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "exit"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "exit"
+    }
+  ],
+  "labelMap": {
+    "then_0": 10,
+    "if_end_2": 13,
+    "__start": 13,
+    "has_3": 39,
+    "has_end_4": 41,
+    "has_8": 55,
+    "has_end_9": 57,
+    "then_5": 66,
+    "if_end_7": 74,
+    "then_10": 82,
+    "if_end_12": 87,
+    "node:GREETING": 92,
+    "node:FLEET_REPLY": 118,
+    "node:BYE_REPLY": 144,
+    "node:MENU": 170,
+    "has_16": 180,
+    "has_end_17": 182,
+    "then_13": 192,
+    "if_end_15": 196,
+    "has_21": 215,
+    "has_end_22": 217,
+    "then_18": 227,
+    "has_26": 259,
+    "has_end_27": 261,
+    "then_23": 271,
+    "has_28": 281,
+    "has_end_29": 283,
+    "if_end_25": 285,
+    "if_end_20": 296,
+    "then_30": 304,
+    "has_36": 336,
+    "has_end_37": 338,
+    "then_33": 348,
+    "has_38": 358,
+    "has_end_39": 360,
+    "if_end_35": 362,
+    "if_end_32": 373,
+    "then_40": 384,
+    "if_end_42": 389,
+    "node:BYE_NODE": 391
+  },
+  "programCounter": 0,
+  "exit": false,
+  "pause": false,
+  "convpack": {
+    "format": "1.0",
+    "pack": {
+      "id": "yehat_contact_sample"
+    },
+    "display": {
+      "speakers": [
+        {
+          "name": "Yehat"
+        }
+      ]
+    },
+    "sphere": null,
+    "home": null,
+    "interface": {
+      "game": "p6014",
+      "game_flags": [
+        {
+          "id": "YEHAT_CONTACT_SAMPLE_SEEN",
+          "kind": "bool",
+          "use": [
+            "read",
+            "write"
+          ]
+        }
+      ],
+      "own_flags": [],
+      "actions": [
+        {
+          "id": "HANG_UP",
+          "params": {},
+          "ends": true
+        }
+      ]
+    },
+    "flags": {
+      "YEHAT_CONTACT_SAMPLE_SEEN": {
+        "kind": "bool",
+        "start": 0
+      }
+    },
+    "actions": {
+      "HANG_UP": {
+        "id": "HANG_UP",
+        "params": {},
+        "ends": true
+      }
+    },
+    "places": [],
+    "eras": [],
+    "game": "p6014",
+    "defaultSpeaker": "Yehat",
+    "startLabel": "__start",
+    "nodes": {
+      "MENU": "node:MENU",
+      "GREETING": "node:GREETING",
+      "FLEET_REPLY": "node:FLEET_REPLY",
+      "BYE_REPLY": "node:BYE_REPLY",
+      "BYE_NODE": "node:BYE_NODE"
+    },
+    "signals": [
+      "_convpackLineStart",
+      "_convpackLineEnd",
+      "_npcPhrase",
+      "_npcPhraseTs",
+      "_showPortrait",
+      "_playMod",
+      "_convpackText",
+      "_convpackPage",
+      "_convpackChoice",
+      "_convpackLog",
+      "_convpackFillText",
+      "_convpackCompare",
+      "_HANG_UP"
+    ]
+  }
+}

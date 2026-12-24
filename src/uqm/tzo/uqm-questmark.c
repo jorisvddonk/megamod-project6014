@@ -62,6 +62,17 @@ static int quest_debug_page_count = 0;
 static int quest_debug_page_cap = 0;
 static char **quest_debug_response_labels = NULL;
 static int *quest_debug_response_pcs = NULL;
+typedef struct {
+    char *key;
+    char *value;
+} QuestCtxSnapEntry;
+static QuestCtxSnapEntry *quest_snap_start = NULL;
+static int quest_snap_start_count = 0;
+static BOOLEAN quest_snap_active = FALSE;
+static char **quest_ctx_diff_lines = NULL;
+static int quest_ctx_diff_count = 0;
+static int quest_ctx_diff_cap = 0;
+static BOOLEAN quest_ctx_diff_ready = FALSE;
 static int quest_debug_response_count = 0;
 static int quest_debug_response_cap = 0;
 
@@ -140,10 +151,236 @@ static const char *questmarkOverrides[NUM_CONVERSATIONS];
 static void TzoIntro (void);
 static BOOLEAN quest_load_vm (const char *bytecodeFile,
 		BOOLEAN debugHandlers, BOOLEAN *ownsMusic);
+static void quest_debug_show_portrait (TzoVM *vmPtr);
+
+static void
+quest_ctx_snap_free (QuestCtxSnapEntry *entries, int count)
+{
+    int i;
+    for (i = 0; i < count; i++) {
+        free (entries[i].key);
+        free (entries[i].value);
+    }
+    free (entries);
+}
+
+static void
+quest_ctx_diff_clear (void)
+{
+    int i;
+    for (i = 0; i < quest_ctx_diff_count; i++)
+        free (quest_ctx_diff_lines[i]);
+    free (quest_ctx_diff_lines);
+    quest_ctx_diff_lines = NULL;
+    quest_ctx_diff_count = 0;
+    quest_ctx_diff_cap = 0;
+    quest_ctx_diff_ready = FALSE;
+}
+
+static void
+quest_ctx_diff_add (const char *line)
+{
+    if (quest_ctx_diff_count == quest_ctx_diff_cap) {
+        int newCap = quest_ctx_diff_cap ? quest_ctx_diff_cap * 2 : 16;
+        quest_ctx_diff_lines = realloc (quest_ctx_diff_lines,
+                (size_t) newCap * sizeof (*quest_ctx_diff_lines));
+        quest_ctx_diff_cap = newCap;
+    }
+    quest_ctx_diff_lines[quest_ctx_diff_count++] = strdup (line);
+}
+
+static char *
+quest_ctx_format_value (const Value *v)
+{
+    char buf[512];
+    char *out;
+    size_t i, j = 0;
+
+    if (v == NULL) {
+        return strdup ("<unset>");
+    }
+    if (v->type == String) {
+        const char *s = v->string_value != NULL ? v->string_value : "";
+        size_t len = strlen (s);
+        out = malloc (len * 2 + 3);
+        if (out == NULL)
+            return NULL;
+        out[j++] = '"';
+        for (i = 0; i < len; i++) {
+            if (s[i] == '\n') {
+                out[j++] = '\\';
+                out[j++] = 'n';
+            } else if (s[i] == '\r') {
+                out[j++] = '\\';
+                out[j++] = 'r';
+            } else if (s[i] == '\t') {
+                out[j++] = '\\';
+                out[j++] = 't';
+            } else {
+                out[j++] = s[i];
+            }
+        }
+        out[j++] = '"';
+        out[j] = '\0';
+        return out;
+    }
+    {
+        double f = v->number_value;
+        if (f == (double) (long) f && fabs (f) < 1.0e15)
+            snprintf (buf, sizeof (buf), "%ld", (long) f);
+        else
+            snprintf (buf, sizeof (buf), "%g", f);
+    }
+    return strdup (buf);
+}
+
+typedef struct {
+    QuestCtxSnapEntry *items;
+    int count;
+    int cap;
+} QuestCtxCollect;
+
+static int
+quest_ctx_collect_cb (void *context,
+        struct hashmap_element_s *const e)
+{
+    QuestCtxCollect *collect = (QuestCtxCollect *) context;
+    Value *v = (Value *) e->data;
+
+    if (collect->count == collect->cap) {
+        int newCap = collect->cap ? collect->cap * 2 : 32;
+        collect->items = realloc (collect->items,
+                (size_t) newCap * sizeof (*collect->items));
+        collect->cap = newCap;
+    }
+    collect->items[collect->count].key = malloc ((size_t) e->key_len + 1);
+    memcpy (collect->items[collect->count].key, e->key, e->key_len);
+    collect->items[collect->count].key[e->key_len] = '\0';
+    collect->items[collect->count].value = quest_ctx_format_value (v);
+    collect->count++;
+    return 0;
+}
+
+static int
+quest_ctx_snap_cmp (const void *a, const void *b)
+{
+    const QuestCtxSnapEntry *ea = (const QuestCtxSnapEntry *) a;
+    const QuestCtxSnapEntry *eb = (const QuestCtxSnapEntry *) b;
+    return strcmp (ea->key, eb->key);
+}
+
+static void
+quest_ctx_collect (QuestCtxCollect *collect)
+{
+    memset (collect, 0, sizeof (*collect));
+    if (vm == NULL)
+        return;
+    hashmap_iterate_pairs (&vm->context, quest_ctx_collect_cb, collect);
+    if (collect->count > 1)
+        qsort (collect->items, (size_t) collect->count,
+                sizeof (*collect->items), quest_ctx_snap_cmp);
+}
+
+static void
+quest_debug_context_reset (void)
+{
+    quest_ctx_snap_free (quest_snap_start, quest_snap_start_count);
+    quest_snap_start = NULL;
+    quest_snap_start_count = 0;
+    quest_snap_active = FALSE;
+    quest_ctx_diff_clear ();
+}
+
+static void
+quest_debug_context_snapshot_start (void)
+{
+    QuestCtxCollect collect;
+
+    quest_ctx_snap_free (quest_snap_start, quest_snap_start_count);
+    quest_snap_start = NULL;
+    quest_snap_start_count = 0;
+    quest_ctx_diff_clear ();
+    quest_ctx_collect (&collect);
+    quest_snap_start = collect.items;
+    quest_snap_start_count = collect.count;
+    quest_snap_active = TRUE;
+}
+
+static void
+quest_debug_context_diff_compute (void)
+{
+    QuestCtxCollect end;
+    int i = 0, j = 0;
+
+    quest_ctx_collect (&end);
+    while (i < quest_snap_start_count || j < end.count) {
+        int cmp;
+        if (i >= quest_snap_start_count)
+            cmp = 1;
+        else if (j >= end.count)
+            cmp = -1;
+        else
+            cmp = strcmp (quest_snap_start[i].key, end.items[j].key);
+        if (cmp < 0) {
+            char line[1024];
+            snprintf (line, sizeof (line), "- %s = %s",
+                    quest_snap_start[i].key, quest_snap_start[i].value);
+            quest_ctx_diff_add (line);
+            i++;
+        } else if (cmp > 0) {
+            char line[1024];
+            snprintf (line, sizeof (line), "+ %s = %s",
+                    end.items[j].key, end.items[j].value);
+            quest_ctx_diff_add (line);
+            j++;
+        } else {
+            if (strcmp (quest_snap_start[i].value,
+                    end.items[j].value) != 0) {
+                char line[1024];
+                snprintf (line, sizeof (line), "~ %s: %s -> %s",
+                        end.items[j].key, quest_snap_start[i].value,
+                        end.items[j].value);
+                quest_ctx_diff_add (line);
+            }
+            i++;
+            j++;
+        }
+    }
+    if (quest_ctx_diff_count == 0)
+        quest_ctx_diff_add ("(no Tzo context changes)");
+    quest_ctx_snap_free (end.items, end.count);
+    quest_ctx_snap_free (quest_snap_start, quest_snap_start_count);
+    quest_snap_start = NULL;
+    quest_snap_start_count = 0;
+    quest_snap_active = FALSE;
+    quest_ctx_diff_ready = TRUE;
+}
+
+BOOLEAN
+questmarkDebugContextDiffReady (void)
+{
+    return quest_ctx_diff_ready;
+}
+
+int
+questmarkDebugContextDiffCount (void)
+{
+    return quest_ctx_diff_count;
+}
+
+const char *
+questmarkDebugContextDiffLine (int index)
+{
+    if (index < 0 || index >= quest_ctx_diff_count)
+        return "";
+    return quest_ctx_diff_lines[index];
+}
 
 static COUNT
 uninit_questmark (void)
 {
+    if (quest_snap_active && vm != NULL)
+        quest_debug_context_diff_compute ();
     if (vm != NULL) {
         destroyTzoVM (vm);
         vm = NULL;
@@ -2079,6 +2316,7 @@ questmarkDebugBegin (const char *bytecodeFile, const char *label,
         return FALSE;
     }
     quest_debug_error[0] = '\0';
+    quest_debug_context_reset ();
     snprintf (quest_debug_label, sizeof (quest_debug_label), "%s",
             label != NULL ? label : bytecodeFile);
     quest_sandbox_mode = sandbox;
@@ -2092,6 +2330,7 @@ questmarkDebugBegin (const char *bytecodeFile, const char *label,
         quest_trace ("debug load FAILED: %s", bytecodeFile);
         return FALSE;
     }
+    quest_debug_context_snapshot_start ();
     quest_debug_active = TRUE;
     quest_trace ("debug begin %s [%s]", bytecodeFile,
             sandbox ? "sandbox" : "LIVE");
@@ -3153,6 +3392,8 @@ quest_load_vm (const char *bytecodeFile, BOOLEAN debugHandlers,
     registerForeignFunction (vm, "_npcPhraseTs",
             (void *) (debugHandlers ? debugNpcPhraseTsSignal : npcPhraseTsSignal));
     registerForeignFunction (vm, "_playMod", (void *) playModSignal);
+    registerForeignFunction (vm, "_showPortrait",
+            (void *) quest_debug_show_portrait);
 
     root = loadQuestFileGetJSON (bytecodeFile);
     if (root == NULL) {
@@ -3289,6 +3530,153 @@ replaceWithQuestMarkConversation (LOCDATA *retval, const char *bytecodeFile)
     return retval;
 }
 
+#ifdef P6014_CAMPAIGN
+typedef struct {
+    const char *name;
+    LOCDATA *(*init) (void);
+} QuestDebugRaceShell;
+
+static const QuestDebugRaceShell quest_debug_race_shells[] = {
+    { "androsynth", p6014_init_androsynth_comm },
+    { "arilou", p6014_init_arilou_comm },
+    { "blackurq", p6014_init_blackurq_comm },
+    { "chmmr", p6014_init_chmmr_comm },
+    { "commander", p6014_init_commander_comm },
+    { "druuge", p6014_init_druuge_comm },
+    { "human", p6014_init_human_comm },
+    { "ilwrath", p6014_init_ilwrath_comm },
+    { "lurg", p6014_init_lurg_comm },
+    { "melnorme", p6014_init_melnorme_comm },
+    { "mycon", p6014_init_mycon_comm },
+    { "orz", p6014_init_orz_comm },
+    { "rebel", p6014_init_rebel_yehat_comm },
+    { "shofixti", p6014_init_shofixti_comm },
+    { "shofixticolony", p6014_init_shofixticolony_comm },
+    { "slylandro", p6014_init_slyland_comm },
+    { "slylandrohome", p6014_init_slylandro_comm },
+    { "spathi", p6014_init_spathi_comm },
+    { "spathihome", p6014_init_spahome_comm },
+    { "starbase", p6014_init_starbase_comm },
+    { "supox", p6014_init_supox_comm },
+    { "syreen", p6014_init_syreen_comm },
+    { "syreenbase", p6014_init_syreenbase_comm },
+    { "syreenhome", p6014_init_syreenhome_comm },
+    { "thraddash", p6014_init_thradd_comm },
+    { "transport", p6014_init_transport_comm },
+    { "umgah", p6014_init_umgah_comm },
+    { "urquan", p6014_init_urquan_comm },
+    { "utwig", p6014_init_utwig_comm },
+    { "vux", p6014_init_vux_comm },
+    { "yehat", p6014_init_yehat_comm },
+    { "yehatpkunk", p6014_init_yehatpkunk_comm },
+    { "zoqfotpik", p6014_init_zoqfot_comm },
+};
+
+static int
+quest_ci_equal (const char *a, const char *b)
+{
+    if (a == NULL || b == NULL)
+        return 0;
+    while (*a != '\0' && *b != '\0') {
+        if (tolower ((unsigned char) *a) != tolower ((unsigned char) *b))
+            return 0;
+        a++;
+        b++;
+    }
+    return *a == '\0' && *b == '\0';
+}
+
+static const char *
+quest_debug_pack_speaker (void)
+{
+    struct json_string_s *speaker;
+    struct json_object_s *display;
+
+    if (quest_convpack == NULL)
+        return NULL;
+    speaker = get_object_key_as_string (quest_convpack, "defaultSpeaker");
+    if (speaker != NULL && speaker->string != NULL && speaker->string[0] != '\0')
+        return speaker->string;
+    display = get_object_key_as_object (quest_convpack, "display");
+    if (display != NULL) {
+        struct json_array_s *speakers =
+                get_object_key_as_array (display, "speakers");
+        if (speakers != NULL && speakers->start != NULL) {
+            struct json_object_s *sp =
+                    json_value_as_object (speakers->start->value);
+            if (sp != NULL) {
+                speaker = get_object_key_as_string (sp, "name");
+                if (speaker != NULL && speaker->string != NULL
+                        && speaker->string[0] != '\0')
+                    return speaker->string;
+            }
+        }
+    }
+    return NULL;
+}
+
+static int
+quest_ci_prefix (const char *str, const char *prefix)
+{
+    while (*prefix != '\0') {
+        if (*str == '\0'
+                || tolower ((unsigned char) *str)
+                    != tolower ((unsigned char) *prefix))
+            return 0;
+        str++;
+        prefix++;
+    }
+    return 1;
+}
+
+static LOCDATA *
+quest_debug_race_base (const char **matchedName)
+{
+    const char *speaker = quest_debug_pack_speaker ();
+    const char *name = speaker;
+    size_t i;
+
+    *matchedName = NULL;
+    if (name == NULL)
+        return NULL;
+    if (quest_ci_prefix (name, "race:"))
+        name += 5;
+    else if (quest_ci_prefix (name, "alien:"))
+        name += 6;
+    for (i = 0; i < sizeof (quest_debug_race_shells)
+            / sizeof (quest_debug_race_shells[0]); i++) {
+        if (quest_ci_equal (name, quest_debug_race_shells[i].name)) {
+            LOCDATA *loc = quest_debug_race_shells[i].init ();
+            if (loc != NULL) {
+                *matchedName = quest_debug_race_shells[i].name;
+                return loc;
+            }
+            return NULL;
+        }
+    }
+    return NULL;
+}
+#endif
+
+#ifdef P6014_CAMPAIGN
+/* Long-lived copy of the chosen debug comm shell so per-run tweaks (such as
+ * a sane subtitle baseline) never mutate the race module's static LOCDATA. */
+static LOCDATA quest_debug_shell;
+#endif
+
+static void
+quest_debug_show_portrait (TzoVM *vmPtr)
+{
+    const char *speaker = NULL;
+
+    if (vmPtr == NULL || vmPtr->stackSize <= 0)
+        return;
+    if (vmPtr->stack[vmPtr->stackSize - 1].type == String)
+        speaker = vmPtr->stack[vmPtr->stackSize - 1].string_value;
+    if (quest_debug_active && speaker != NULL && speaker[0] != '\0')
+        quest_trace ("portrait speaker '%s'", speaker);
+}
+
 LOCDATA *
 init_questmark_debug_conversation (const char *bytecodeFile, BOOLEAN sandbox)
 {
@@ -3296,6 +3684,7 @@ init_questmark_debug_conversation (const char *bytecodeFile, BOOLEAN sandbox)
     BOOLEAN ownsMusic = FALSE;
 
     quest_debug_error[0] = '\0';
+    quest_debug_context_reset ();
     if (bytecodeFile == NULL || bytecodeFile[0] == '\0') {
         snprintf (quest_debug_error, sizeof (quest_debug_error),
                 "no conversation script selected");
@@ -3312,21 +3701,8 @@ init_questmark_debug_conversation (const char *bytecodeFile, BOOLEAN sandbox)
         return NULL;
     }
 
-#ifdef P6014_CAMPAIGN
-    base = p6014_init_starbase_comm ();
-#else
-    base = init_starbase_comm ();
-#endif
-    if (base == NULL) {
-        snprintf (quest_debug_error, sizeof (quest_debug_error),
-                "base comm shell is unavailable");
-        return NULL;
-    }
-
     log_add (log_Info, "QuestVM: debug conversation '%s' [%s]",
             bytecodeFile, sandbox ? "sandbox" : "LIVE");
-    base->TzoOwnsMusic = FALSE;
-    base->TzoDebugComputerTokens = FALSE;
     quest_sandbox_mode = sandbox;
     if (!quest_load_vm (bytecodeFile, FALSE, &ownsMusic)) {
         quest_sandbox_mode = FALSE;
@@ -3335,6 +3711,39 @@ init_questmark_debug_conversation (const char *bytecodeFile, BOOLEAN sandbox)
                     "could not load '%s'", bytecodeFile);
         return NULL;
     }
+    quest_debug_context_snapshot_start ();
+
+#ifdef P6014_CAMPAIGN
+    {
+        const char *raceName = NULL;
+        LOCDATA *raceBase = quest_debug_race_base (&raceName);
+        if (raceBase != NULL) {
+            base = &quest_debug_shell;
+            quest_debug_shell = *raceBase;
+            quest_trace ("portrait race '%s' ('%s')",
+                    quest_debug_pack_speaker (), raceName);
+#ifdef P6014_CAMPAIGN
+            p6014_log ("QuestVM: debug portrait race '%s' for speaker '%s'",
+                    raceName, quest_debug_pack_speaker ());
+#endif
+        } else {
+            if (quest_debug_pack_speaker () != NULL)
+                quest_trace ("portrait speaker '%s' has no race shell; using starbase",
+                        quest_debug_pack_speaker ());
+            base = p6014_init_starbase_comm ();
+        }
+    }
+#else
+    base = init_starbase_comm ();
+#endif
+    if (base == NULL) {
+        uninit_questmark ();
+        snprintf (quest_debug_error, sizeof (quest_debug_error),
+                "base comm shell is unavailable");
+        return NULL;
+    }
+    if (base->AlienTextBaseline.y == 0)
+        base->AlienTextBaseline.y = RES_SIS_SCALE (75);
     base->TzoOwnsMusic = ownsMusic;
 #ifdef P6014_CAMPAIGN
     base->TzoDebugComputerTokens = quest_loaded_computer_tokens;

@@ -534,10 +534,40 @@ Voice/music checks:
   '<path>'`); a missing pack music file leaves `TzoOwnsMusic` false so the base
   comm music starts normally.
 
-Known convpack gaps: `_showPortrait` is intentionally a no-op for the current
-`LOCDATA.AlienFrame` portrait system (a future animation system will consume
-the speaker signal), and `_convpackPage`/`_convpackChoice`/`_convpackText`
-are optional presentation metadata and intentionally not required for play.
+### Bundled Yehat sample, race graphics and run diff
+
+`tools/tests/convpack-yehat.sh` drives the bundled sample
+`src/uqm/convpack_samples/yehat_contact/` through the debug tools overlay
+(`P6014_CONVPACK_ROOTS` pointed at the sample folder):
+
+```sh
+tools/tests/convpack-yehat.sh
+```
+
+Checks:
+- `Comm: content frame=comm.yehat.graphics ...` (the pack's
+  `display.speakers[0].name = "Yehat"` selects the Yehat comm shell) and
+  `QuestVM: debug portrait race 'yehat' for speaker 'Yehat'` in the log;
+- the Yehat subtitle displays over the Yehat portrait, then the pack's choices
+  (`How is the Yehat fleet?` / `Take care, Yehat.`) are posted, the exchange
+  completes and `Comm: DebugPlayConversation done` is logged;
+- after the run ends, the `DEBUG RUN DIFF` view appears with Tzo context diff
+  and a Global Settings diff section (scroll with PgDn);
+- **Enter** on the diff view closes the debug overlay back to the current game
+  screen (`state` shows `screen=solarsys comm=0`) with no crash.
+
+Passing evidence (2026-12-24): `convpack-yehat.sh` all 8 checks PASS in
+`~/.tmp/p6014-run-convyehat-1798077525` (shots `1-yehat-subtitle` ..
+`6-current-screen`, including `5-run-diff-global`). A LIVE-mode run
+(`~/.tmp/p6014-run-convyehatlive-1798077602`, sandbox OFF) shows the
+`== GLOBAL SETTINGS ==` section listing `state.YEHAT_CONTACT_SAMPLE_SEEN = 1`
+and `$convpack.*` mirrored state, with Enter returning to the current screen.
+
+Known convpack gaps: `_showPortrait` only traces the speaker in Quick check
+and the real debug player selects the race graphics shell from the pack's
+default speaker at load time (per-page switching is not implemented yet);
+`_convpackPage`/`_convpackChoice`/`_convpackText` are optional presentation
+metadata and intentionally not required for play.
 
 ### Debug tools overlay (F12)
 
@@ -581,6 +611,18 @@ Checks:
     `screen=solarsys comm=0`; Action Trace shows `real conversation start`,
     `ACTION _GIVE_RU id=DO_GIVE`/`param amount=2500`, and `real conversation
     done`. Same flow works via `Compile & play convpack...`.
+  - **Run diff / go to current screen:** when a real or Quick check debug run
+    ends, the overlay shows **DEBUG RUN DIFF** with changed Tzo context entries
+    and changed global settings (runtime/clock/SIS/named engine state).
+    PgUp/PgDn scrolls; **Enter** closes the overlay and goes to the current
+    game screen/menu; Esc/F12 returns to Convpack. The diff must exist even
+    when there are no changes (`(no Tzo context changes)` /
+    `(no global setting changes)`).
+  - **Bundled Yehat race-gfx sample:** F12 → Convpack → Compile & play
+    convpack… with `P6014_CONVPACK_ROOTS` at
+    `src/uqm/convpack_samples/yehat_contact` (or repo root) plays with the
+    Yehat portrait/font/music (`Comm: content frame=comm.yehat.graphics`);
+    `tools/tests/convpack-yehat.sh` automates it.
   - **Backdrop restore:** start a real conversation from the overlay, finish
     it, then leave Convpack and close the debug overlay (`Esc`/`F12`). The
     screen underneath must match the pre-overlay screen (e.g. solarsys with its
@@ -702,6 +744,8 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | malformed/unsafe QuestVM script kills the whole game (`throw` did `exit(-1)`, stack underflow/indexed garbage in `i_goto`, infinite loop hang) | Tzo opcodes now record `vm->failed` + `vm->error` instead of exiting; `_pop`/`_push` guard underflow/overflow, `goto` validates label/pc bounds, blocks require a closing `}`, unknown functions fail at load, malformed JSON/instructions fail safely, and `run()` has a 1,000,000-instruction budget. Host ends the comm gracefully and logs/traces `QuestVM: VM error: ...`; quick shell appends a `VM error:` page. |
 | pkunk comm screen blank, wrong response labels, invisible/overlapping speech, or SIGSEGV/SIGABRT in `NPCPhrase`/`freeGreeting`/free | p6014's dialog parser/player was WIP: `RESPONSE_REF` is unsigned `COUNT` so the `-1 - greeting` sentinel wrapped and `ConversationManager` returned as if no options existed; parsed string-table entries were copied 1-based with `parent == NULL`, so every `SetAbsStringTableIndex`/`NPCPhrase` lookup returned NULL; the first line after `option` was never stored in `opt->say` (so response rows fell back to phrase `R-1`, showing greetings); multi-line blocks were joined with embedded NULs so only line 1 rendered; `transientState` keys pointed into consequence strings freed separately; and `pkunk_desc.AlienTextBaseline.y = 0` put the subtitle glyphs above the comm window clip. Fixed table layout/parent (0-based, NUL-safe empty entries, newline-delimited lines), signed sentinel decoding, `say` parsing and freeing, key ownership, and using classic pkunk's baseline (`RES_SIS_SCALE(75)`). Checked by `tools/tests/pkunk-conversation.sh`. |
 | static-analysis crashes: uninitialised response `extra_y`/`tmpseed`, `ady` using itself, NULL `dig->StrDigits` in `NPCNumberPhrase`, `getenv` NULL passed to `strcmp`, `planetRadii[planetByte + 1]` OOB, `% range_types` with 0, Tzo `loadFileGetJSON` with NULL stream/negative size | Fixed the high-confidence clang analyzer findings (`campaign6014/comm.c`, `control.c`, `orbits.c`, `p6014_gen_compat.c`, `conversation.c`, `commglue.c`, `debugtools.c`, `tzo.c`). `tools/tests/clang-analyzer.py` reports 0 findings. |
+| debug convpack/Tzo run ends with no way to see what changed, or overlay stays over the game | Added `DEBUG RUN DIFF` after every real/Quick check debug run: Tzo context snapshot diff (`questmarkDebugContextDiff*`) + global settings diff (runtime/clock/SIS/named state); Enter closes the overlay to the current screen (`dt_leave_overlay`), Esc/F12 returns to Convpack. Third-party/own code check: `tools/tests/convpack-yehat.sh`. |
+| convpack always draws the Starbase shell instead of the pack's alien race art | Debug conversation loader now maps `convpack.defaultSpeaker` / `display.speakers[0].name` (`race:`/`alien:` prefix allowed) to the p6014 race comm LOCDATA (copying it into a debug shell and normalising baseline y=0); `_showPortrait` is registered. Sample: `src/uqm/convpack_samples/yehat_contact/` (`Comm: content frame=comm.yehat.graphics`). |
 | QuestVM/Tzo conversation leaks memory every instruction (`makeNumber`/`makeString` `Value` wrapper, `strdup` stack strings, `asString` number temp, context replacements/deletes) | `Value` is now returned by value from `makeNumber`/`makeString`; VM-created strings (concat, charCode, host string pushes, context keys/values, program literals) live in a VM-owned `ownedStrings` arena freed by `destroyTzoVM`; `asString` formats numbers into a static ring buffer; `tzo_context_put` frees replaced/deleted value slots; foreign-function/context keys are copied/owned. Checked with `clang-analyzer.py` (0 findings) and the human QuestMark pack: goodbye exit reached `Comm: HailAlien done`, then a second `comm human` recreated the VM and ran `TzoIntro` again without crashing (runs `~/.tmp/p6014-run-qmtzo-1798075208` / `~/.tmp/p6014-run-qmtzo-1798075365`). |
 
 ## 7. Failure triage

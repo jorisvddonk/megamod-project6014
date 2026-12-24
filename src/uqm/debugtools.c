@@ -80,6 +80,7 @@ static DTTool dt_tools[DT_MAX_TOOLS];
 static int dt_tool_count = 0;
 static BOOLEAN dt_initialized = FALSE;
 static int dt_active_depth = 0;
+static BOOLEAN dt_leave_overlay = FALSE;
 
 static char dt_trace[DT_TRACE_MAX][DT_TRACE_LINE];
 static int dt_trace_head = 0;
@@ -752,6 +753,8 @@ typedef struct dt_text_state
 	int rows;
 	BOOLEAN allowClear;
 	BOOLEAN didClear;
+	BOOLEAN allowGoToScreen;
+	BOOLEAN didGoToScreen;
 	BOOLEAN redraw;
 } DTTextState;
 
@@ -786,9 +789,11 @@ dt_text_draw (DTTextState *st)
 				st->lines.lines[idx], DT_COL_FG, maxWidth);
 	}
 	dt_draw_footer (&st->page,
-			st->allowClear
-				? "Up/Down/PgUp/PgDn: scroll   Del: clear   Esc/F12: close"
-				: "Up/Down/PgUp/PgDn: scroll   Esc/F12: close",
+			st->allowGoToScreen
+				? "Enter: current screen   PgUp/PgDn: scroll   Esc/F12: back"
+				: (st->allowClear
+					? "Up/Down/PgUp/PgDn: scroll   Del: clear   Esc/F12: close"
+					: "Up/Down/PgUp/PgDn: scroll   Esc/F12: close"),
 			DT_COL_DIM);
 	dt_page_present (&st->page);
 }
@@ -802,6 +807,11 @@ dt_text_input (DTTextState *st)
 	if (PulsedInputState.menu[KEY_MENU_CANCEL]
 			|| PulsedInputState.menu[KEY_DEBUG_TOOLS])
 		return FALSE;
+	if (st->allowGoToScreen
+			&& PulsedInputState.menu[KEY_MENU_SELECT]) {
+		st->didGoToScreen = TRUE;
+		return FALSE;
+	}
 	if (PulsedInputState.menu[KEY_MENU_UP]) {
 		if (st->top > 0)
 			st->top--;
@@ -853,7 +863,8 @@ dt_text_input (DTTextState *st)
 static void
 dt_text_view (const char *title, const char *hint,
 		const char *const *paragraphs, int count, BOOLEAN clear,
-		BOOLEAN startBottom, BOOLEAN *didClear)
+		BOOLEAN startBottom, BOOLEAN *didClear,
+		BOOLEAN allowGoToScreen, BOOLEAN *didGoToScreen)
 {
 	DTTextState st;
 	int i;
@@ -866,6 +877,8 @@ dt_text_view (const char *title, const char *hint,
 	st.rows = 2;
 	st.allowClear = clear;
 	st.didClear = FALSE;
+	st.allowGoToScreen = allowGoToScreen;
+	st.didGoToScreen = FALSE;
 	st.redraw = TRUE;
 	dt_set_measure_context (&st.page);
 	for (i = 0; i < count; i++)
@@ -878,6 +891,8 @@ dt_text_view (const char *title, const char *hint,
 	DoInput (&st, TRUE);
 	if (didClear != NULL)
 		*didClear = st.didClear;
+	if (didGoToScreen != NULL)
+		*didGoToScreen = st.didGoToScreen;
 	dt_page_end (&st.page);
 	dt_lines_free (&st.lines);
 }
@@ -891,7 +906,7 @@ dt_message_view (const char *title, const char *message)
 
 	lines[count++] = message != NULL ? message : "";
 	snprintf (hint, sizeof (hint), "Esc/F12: close");
-	dt_text_view (title, hint, lines, count, FALSE, FALSE, NULL);
+	dt_text_view (title, hint, lines, count, FALSE, FALSE, NULL, FALSE, NULL);
 }
 
 /* -------------------------------------------------------------------------
@@ -1664,45 +1679,273 @@ dt_conv_label_for (const char *path, char *label, size_t size)
 	snprintf (label, size, "%s", base != NULL ? base + 1 : path);
 }
 
+typedef struct
+{
+	char *key;
+	char *value;
+} DTSnapEntry;
+
+typedef struct
+{
+	DTSnapEntry *items;
+	int count;
+	int cap;
+} DTSnapshot;
+
+static void
+dt_snap_clear (DTSnapshot *snap)
+{
+	int i;
+	for (i = 0; i < snap->count; i++) {
+		free (snap->items[i].key);
+		free (snap->items[i].value);
+	}
+	free (snap->items);
+	snap->items = NULL;
+	snap->count = 0;
+	snap->cap = 0;
+}
+
+static void
+dt_snap_add (DTSnapshot *snap, const char *key, const char *value)
+{
+	DTSnapEntry *e;
+
+	if (snap->count == snap->cap) {
+		int newCap = snap->cap ? snap->cap * 2 : 64;
+		snap->items = realloc (snap->items,
+				(size_t) newCap * sizeof (*snap->items));
+		snap->cap = newCap;
+	}
+	e = &snap->items[snap->count++];
+	e->key = strdup (key != NULL ? key : "");
+	e->value = strdup (value != NULL ? value : "");
+}
+
+static void
+dt_snap_addf (DTSnapshot *snap, const char *key, const char *fmt, ...)
+{
+	char buf[512];
+	va_list ap;
+
+	va_start (ap, fmt);
+	vsnprintf (buf, sizeof (buf), fmt, ap);
+	va_end (ap);
+	dt_snap_add (snap, key, buf);
+}
+
+static int
+dt_snap_cmp (const void *a, const void *b)
+{
+	const DTSnapEntry *ea = (const DTSnapEntry *) a;
+	const DTSnapEntry *eb = (const DTSnapEntry *) b;
+	return strcmp (ea->key, eb->key);
+}
+
+static void
+dt_snap_prop_cb (const char *name, int kind, double number,
+		const char *string, void *user)
+{
+	DTSnapshot *snap = (DTSnapshot *) user;
+	char key[320];
+
+	snprintf (key, sizeof (key), "state.%s", name);
+	if (kind == 1)
+		dt_snap_addf (snap, key, "%g", number);
+	else
+		dt_snap_add (snap, key, string != NULL ? string : "");
+}
+
+static void
+dt_global_snapshot (DTSnapshot *snap)
+{
+	char starName[128] = "(none)";
+
+	memset (snap, 0, sizeof (*snap));
+	if (CurStarDescPtr != NULL)
+		GetClusterName (CurStarDescPtr, (UNICODE *) starName);
+	dt_snap_addf (snap, "runtime.activity", "0x%04X",
+			(unsigned) GLOBAL (CurrentActivity));
+	dt_snap_addf (snap, "runtime.ip_planet", "%u",
+			(unsigned) GLOBAL (ip_planet));
+	dt_snap_addf (snap, "runtime.in_orbit", "%u",
+			(unsigned) GLOBAL (in_orbit));
+	dt_snap_addf (snap, "clock.year", "%u",
+			(unsigned) GLOBAL (GameClock.year_index));
+	dt_snap_addf (snap, "clock.month", "%u",
+			(unsigned) GLOBAL (GameClock.month_index));
+	dt_snap_addf (snap, "clock.day", "%u",
+			(unsigned) GLOBAL (GameClock.day_index));
+	dt_snap_add (snap, "sis.captain", GLOBAL_SIS (CommanderName));
+	dt_snap_add (snap, "sis.ship", GLOBAL_SIS (ShipName));
+	dt_snap_addf (snap, "sis.crew", "%u",
+			(unsigned) GLOBAL_SIS (CrewEnlisted));
+	dt_snap_addf (snap, "sis.fuel", "%u",
+			(unsigned) GLOBAL_SIS (FuelOnBoard));
+	dt_snap_addf (snap, "sis.RU", "%u",
+			(unsigned) GLOBAL_SIS (ResUnits));
+	dt_snap_addf (snap, "sis.landers", "%u",
+			(unsigned) GLOBAL_SIS (NumLanders));
+	dt_snap_addf (snap, "sis.element_mass", "%u",
+			(unsigned) GLOBAL_SIS (TotalElementMass));
+	dt_snap_addf (snap, "sis.log", "%d,%d",
+			(int) GLOBAL_SIS (log_x), (int) GLOBAL_SIS (log_y));
+	dt_snap_add (snap, "sis.star", starName);
+	forEachGameStateProp (dt_snap_prop_cb, snap);
+	if (snap->count > 1)
+		qsort (snap->items, (size_t) snap->count,
+				sizeof (*snap->items), dt_snap_cmp);
+}
+
+static void
+dt_diff_line (DTLines *lines, const char *fmt, ...)
+{
+	char buf[1024];
+	va_list ap;
+
+	va_start (ap, fmt);
+	vsnprintf (buf, sizeof (buf), fmt, ap);
+	va_end (ap);
+	dt_lines_add (lines, buf, strlen (buf));
+}
+
+static void
+dt_diff_global (DTLines *lines, const DTSnapshot *before,
+		const DTSnapshot *after)
+{
+	int i = 0, j = 0;
+	int startCount = lines->count;
+
+	while (i < before->count || j < after->count) {
+		int cmp;
+		if (i >= before->count)
+			cmp = 1;
+		else if (j >= after->count)
+			cmp = -1;
+		else
+			cmp = strcmp (before->items[i].key, after->items[j].key);
+		if (cmp < 0) {
+			dt_diff_line (lines, "- %s = %s",
+					before->items[i].key,
+					before->items[i].value);
+			i++;
+		} else if (cmp > 0) {
+			dt_diff_line (lines, "+ %s = %s",
+					after->items[j].key,
+					after->items[j].value);
+			j++;
+		} else {
+			if (strcmp (before->items[i].value,
+					after->items[j].value) != 0) {
+				dt_diff_line (lines, "~ %s: %s -> %s",
+						after->items[j].key,
+						before->items[i].value,
+						after->items[j].value);
+			}
+			i++;
+			j++;
+		}
+	}
+	if (lines->count == startCount)
+		dt_lines_add (lines, "(no global setting changes)",
+				sizeof ("(no global setting changes)") - 1);
+}
+
+static BOOLEAN
+dt_show_run_diff (const char *label, BOOLEAN sandbox, BOOLEAN quick,
+		const DTSnapshot *before)
+{
+	DTLines lines;
+	DTSnapshot after;
+	const char **ptrs;
+	char hint[320];
+	int i;
+	BOOLEAN goToScreen = FALSE;
+
+	memset (&lines, 0, sizeof (lines));
+	dt_global_snapshot (&after);
+
+	dt_lines_add (&lines, "== TZO CONTEXT ==",
+			sizeof ("== TZO CONTEXT ==") - 1);
+	if (questmarkDebugContextDiffReady()) {
+		for (i = 0; i < questmarkDebugContextDiffCount (); i++)
+			dt_lines_add (&lines,
+					questmarkDebugContextDiffLine (i),
+					strlen (questmarkDebugContextDiffLine (i)));
+	} else {
+		dt_lines_add (&lines, "(no Tzo context snapshot)",
+				sizeof ("(no Tzo context snapshot)") - 1);
+	}
+	dt_lines_add (&lines, "", 0);
+	dt_lines_add (&lines, "== GLOBAL SETTINGS ==",
+			sizeof ("== GLOBAL SETTINGS ==") - 1);
+	dt_diff_global (&lines, before, &after);
+
+	snprintf (hint, sizeof (hint), "%s [%s]%s",
+			label != NULL ? label : "",
+			sandbox ? "SANDBOX" : "LIVE",
+			quick ? " QUICK" : "");
+	ptrs = malloc ((size_t) lines.count * sizeof (*ptrs));
+	for (i = 0; i < lines.count; i++)
+		ptrs[i] = lines.lines[i];
+	dt_text_view ("DEBUG RUN DIFF", hint, ptrs, lines.count,
+			FALSE, FALSE, NULL, TRUE, &goToScreen);
+	free (ptrs);
+	dt_lines_free (&lines);
+	dt_snap_clear (&after);
+	return goToScreen;
+}
+
 static void
 dt_conv_play (const char *path, const char *label, BOOLEAN sandbox)
 {
-	FRAME backdrop;
+	FRAME backdrop = NULL;
+	DTSnapshot globalBefore;
+	BOOLEAN quick = dt_conv_quick_check;
+	BOOLEAN ran = FALSE;
 
-	if (dt_conv_quick_check) {
+	dt_global_snapshot (&globalBefore);
+	if (quick) {
 		dt_conv_shell (path, label, sandbox);
-		return;
-	}
-	/* The real comm player draws over the live Screen and does not restore
-	 * the previous screen itself (the normal game loop redraws it next
-	 * frame).  We are paused inside a modal DoInput loop, so capture the
-	 * screen underneath and put it back when playback returns; otherwise
-	 * the debug overlay's saved frame would contain the finished comm
-	 * screen and the conversation would reappear after closing the menu. */
-	backdrop = dt_getScreen ();
-	DebugTools_TraceLog ("real conversation start: %s [%s]", label,
-			sandbox ? "sandbox" : "LIVE");
-	if (!DebugPlayConversation (path, sandbox)) {
-		const char *err = questmarkDebugError ();
-		char msg[480];
-		if (err == NULL || err[0] == '\0')
-			err = "a conversation is already active";
-		snprintf (msg, sizeof (msg),
-				"Could not start real conversation playback: %s",
-				err);
-		DebugTools_TraceLog ("real conversation failed: %s", label);
+		if (questmarkDebugContextDiffReady ())
+			ran = TRUE;
+	} else {
+		/* The real comm player draws over the live Screen and does not restore
+		 * the previous screen itself (the normal game loop redraws it next
+		 * frame).  We are paused inside a modal DoInput loop, so capture the
+		 * screen underneath and put it back when playback returns; otherwise
+		 * the debug overlay's saved frame would contain the finished comm
+		 * screen and the conversation would reappear after closing the menu. */
+		backdrop = dt_getScreen ();
+		DebugTools_TraceLog ("real conversation start: %s [%s]", label,
+				sandbox ? "sandbox" : "LIVE");
+		if (!DebugPlayConversation (path, sandbox)) {
+			const char *err = questmarkDebugError ();
+			char msg[480];
+			if (err == NULL || err[0] == '\0')
+				err = "a conversation is already active";
+			snprintf (msg, sizeof (msg),
+					"Could not start real conversation playback: %s",
+					err);
+			DebugTools_TraceLog ("real conversation failed: %s", label);
+			if (backdrop != NULL) {
+				dt_putScreen (backdrop);
+				DestroyDrawable (ReleaseDrawable (backdrop));
+			}
+			dt_snap_clear (&globalBefore);
+			dt_message_view ("CONVPACK PLAYBACK", msg);
+			return;
+		}
 		if (backdrop != NULL) {
 			dt_putScreen (backdrop);
 			DestroyDrawable (ReleaseDrawable (backdrop));
 		}
-		dt_message_view ("CONVPACK PLAYBACK", msg);
-		return;
+		DebugTools_TraceLog ("real conversation done: %s", label);
+		ran = TRUE;
 	}
-	if (backdrop != NULL) {
-		dt_putScreen (backdrop);
-		DestroyDrawable (ReleaseDrawable (backdrop));
-	}
-	DebugTools_TraceLog ("real conversation done: %s", label);
+	if (ran && dt_show_run_diff (label, sandbox, quick, &globalBefore))
+		dt_leave_overlay = TRUE;
+	dt_snap_clear (&globalBefore);
 }
 
 static void
@@ -1819,9 +2062,13 @@ dt_convpack_tool (void)
 						item->label);
 					dt_conv_play (outPath, label,
 							dt_conv_sandbox);
+					if (dt_leave_overlay)
+						return;
 				} else {
 					dt_conv_play (item->path, label,
 							dt_conv_sandbox);
+					if (dt_leave_overlay)
+						return;
 				}
 			}
 		}
@@ -1989,7 +2236,7 @@ dt_state_tool (void)
 	for (i = 0; i < count; i++)
 		ptrs[i] = lines[i].text;
 	dt_text_view ("GLOBAL STATE", "Esc/F12: close   PgUp/PgDn: scroll",
-			ptrs, count, FALSE, FALSE, NULL);
+			ptrs, count, FALSE, FALSE, NULL, FALSE, NULL);
 	free (ptrs);
 	for (i = 0; i < count; i++)
 		free (lines[i].text);
@@ -2027,7 +2274,7 @@ dt_trace_tool (void)
 	for (i = 0; i < n; i++)
 		ptrs[i] = lines[i].text;
 	dt_text_view ("ACTION TRACE", "Esc/F12: close   Del: clear",
-			ptrs, n, TRUE, TRUE, &didClear);
+			ptrs, n, TRUE, TRUE, &didClear, FALSE, NULL);
 	if (didClear)
 		DebugTools_TraceClear ();
 	free (ptrs);
@@ -2093,8 +2340,9 @@ DebugTools_Open (void)
 	dt_register_builtins ();
 	if (dt_tool_count == 0)
 		return;
+	dt_leave_overlay = FALSE;
 	dt_active_depth++;
-	while (TRUE) {
+	while (!dt_leave_overlay) {
 		int chosen;
 		for (i = 0; i < dt_tool_count; i++) {
 			labels[i] = dt_tools[i].label;
