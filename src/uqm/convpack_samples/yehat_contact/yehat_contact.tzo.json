@@ -71,6 +71,18 @@
     },
     {
       "type": "push-string-instruction",
+      "value": "comm.yehat.font"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_setFont"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "pop"
+    },
+    {
+      "type": "push-string-instruction",
       "value": "$convpack.yehat_contact_sample.choice.ask_fleet.meeting"
     },
     {
@@ -451,6 +463,18 @@
     },
     {
       "type": "push-string-instruction",
+      "value": "comm.yehat.font"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_setFont"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "pop"
+    },
+    {
+      "type": "push-string-instruction",
       "value": "{\"line\":\"GREETING\",\"page\":0,\"pages\":1,\"speaker\":\"Yehat\",\"time\":null,\"voice\":null}"
     },
     {
@@ -555,6 +579,18 @@
     },
     {
       "type": "push-string-instruction",
+      "value": "comm.yehat.font"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_setFont"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "pop"
+    },
+    {
+      "type": "push-string-instruction",
       "value": "{\"line\":\"FLEET_REPLY\",\"page\":0,\"pages\":1,\"speaker\":\"Yehat\",\"time\":null,\"voice\":null}"
     },
     {
@@ -652,6 +688,18 @@
     {
       "type": "invoke-function-instruction",
       "functionName": "_setSpeaker"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "pop"
+    },
+    {
+      "type": "push-string-instruction",
+      "value": "comm.yehat.font"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_setFont"
     },
     {
       "type": "invoke-function-instruction",
@@ -1633,44 +1681,44 @@
   "labelMap": {
     "then_0": 10,
     "if_end_2": 13,
-    "__start": 16,
-    "has_3": 42,
-    "has_end_4": 44,
-    "has_8": 58,
-    "has_end_9": 60,
-    "then_5": 69,
-    "if_end_7": 77,
-    "then_10": 85,
-    "if_end_12": 90,
-    "node:GREETING": 95,
-    "node:FLEET_REPLY": 121,
-    "node:BYE_REPLY": 147,
-    "node:MENU": 173,
-    "has_16": 183,
-    "has_end_17": 185,
-    "then_13": 195,
-    "if_end_15": 199,
-    "has_21": 218,
-    "has_end_22": 220,
-    "then_18": 230,
-    "has_26": 262,
-    "has_end_27": 264,
-    "then_23": 274,
-    "has_28": 284,
-    "has_end_29": 286,
-    "if_end_25": 288,
-    "if_end_20": 299,
-    "then_30": 307,
-    "has_36": 339,
-    "has_end_37": 341,
-    "then_33": 351,
-    "has_38": 361,
-    "has_end_39": 363,
-    "if_end_35": 365,
-    "if_end_32": 376,
-    "then_40": 387,
-    "if_end_42": 392,
-    "node:BYE_NODE": 394
+    "__start": 19,
+    "has_3": 45,
+    "has_end_4": 47,
+    "has_8": 61,
+    "has_end_9": 63,
+    "then_5": 72,
+    "if_end_7": 80,
+    "then_10": 88,
+    "if_end_12": 93,
+    "node:GREETING": 98,
+    "node:FLEET_REPLY": 127,
+    "node:BYE_REPLY": 156,
+    "node:MENU": 185,
+    "has_16": 195,
+    "has_end_17": 197,
+    "then_13": 207,
+    "if_end_15": 211,
+    "has_21": 230,
+    "has_end_22": 232,
+    "then_18": 242,
+    "has_26": 274,
+    "has_end_27": 276,
+    "then_23": 286,
+    "has_28": 296,
+    "has_end_29": 298,
+    "if_end_25": 300,
+    "if_end_20": 311,
+    "then_30": 319,
+    "has_36": 351,
+    "has_end_37": 353,
+    "then_33": 363,
+    "has_38": 373,
+    "has_end_39": 375,
+    "if_end_35": 377,
+    "if_end_32": 388,
+    "then_40": 399,
+    "if_end_42": 404,
+    "node:BYE_NODE": 406
   },
   "programCounter": 0,
   "exit": false,
@@ -1685,7 +1733,10 @@
         {
           "name": "Yehat"
         }
-      ]
+      ],
+      "font": {
+        "file": "comm.yehat.font"
+      }
     },
     "sphere": null,
     "home": null,
@@ -1741,6 +1792,8 @@
       "_npcPhrase",
       "_npcPhraseTs",
       "_setSpeaker",
+      "_setSpeakerTextLayout",
+      "_setFont",
       "_playMod",
       "_convpackText",
       "_convpackPage",

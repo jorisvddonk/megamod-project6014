@@ -156,6 +156,7 @@ static void quest_signal_set_speaker (TzoVM *vmPtr);
 static void quest_signal_set_text_layout (TzoVM *vmPtr);
 static void quest_signal_set_font (TzoVM *vmPtr);
 static char quest_active_speaker[128] = "";
+static char quest_active_font[128] = "";
 
 static void
 quest_ctx_snap_free (QuestCtxSnapEntry *entries, int count)
@@ -3458,6 +3459,7 @@ quest_load_vm (const char *bytecodeFile, BOOLEAN debugHandlers,
     }
     log_add (log_Info, "QuestVM: loaded bytecode from '%s'.", bytecodeFile);
     quest_active_speaker[0] = '\0';
+    quest_active_font[0] = '\0';
 
     rootObj = json_value_as_object (root);
     if (rootObj == NULL || get_object_key_as_array (rootObj, "programList") == NULL) {
@@ -3733,6 +3735,11 @@ quest_apply_comm_shell (LOCDATA *newBase, const char *speaker, const char *raceN
 
     snprintf (quest_active_speaker, sizeof quest_active_speaker, "%s",
             speaker != NULL ? speaker : "");
+    if (newBase->AlienFontRes != NULL)
+        snprintf (quest_active_font, sizeof quest_active_font, "%s",
+                newBase->AlienFontRes);
+    else
+        quest_active_font[0] = '\0';
     quest_trace ("speaker '%s' -> race '%s'", speaker != NULL ? speaker : "",
             raceName != NULL ? raceName : "?");
 #ifdef P6014_CAMPAIGN
@@ -3896,6 +3903,8 @@ quest_signal_set_font (TzoVM *vmPtr)
         quest_trace ("font '%s'", fontId);
         return;
     }
+    if (strcmp (fontId, quest_active_font) == 0)
+        return;
     newFont = LoadFont ((RESOURCE) fontId);
     if (newFont == 0) {
         log_add (log_Warning,
@@ -3906,6 +3915,7 @@ quest_signal_set_font (TzoVM *vmPtr)
     if (CommData.AlienFont)
         DestroyFont (CommData.AlienFont);
     CommData.AlienFont = newFont;
+    snprintf (quest_active_font, sizeof quest_active_font, "%s", fontId);
     quest_trace ("font '%s'", fontId);
 #ifdef P6014_CAMPAIGN
     p6014_log ("QuestVM: font '%s'", fontId);
@@ -3954,6 +3964,7 @@ init_questmark_debug_conversation (const char *bytecodeFile, BOOLEAN sandbox)
     base = init_starbase_comm ();
 #endif
     quest_active_speaker[0] = '\0';
+    quest_active_font[0] = '\0';
     if (base == NULL) {
         uninit_questmark ();
         snprintf (quest_debug_error, sizeof (quest_debug_error),

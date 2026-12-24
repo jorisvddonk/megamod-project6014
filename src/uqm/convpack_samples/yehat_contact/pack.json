@@ -29,7 +29,10 @@
       {
         "name": "Yehat"
       }
-    ]
+    ],
+    "font": {
+      "file": "comm.yehat.font"
+    }
   },
   "starters": [
     {

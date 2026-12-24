@@ -151,8 +151,11 @@ matching `pop`s. Unresolved `_` signals are no-ops in plain Tzo hosts.
   `top`/`middle`/`bottom`); `x`, `y` and `width` are normalized `0..1` over
   the comm picture (converted to engine pixels with the 242-wide SIS scale).
   Call `pop` five times after the signal.
-- `"<font-resource-id>" _setFont`: loads and swaps the alien text font, e.g.
-  `"comm.yehat.font" _setFont pop`.
+- `"<font-name>" _setFont`: loads and swaps the host game's font by resource
+  name, e.g. `"comm.yehat.font" _setFont pop`. Fonts are not TTF/OTF/WOFF2
+  files: the pack format's `display.font.file` (and per-speaker `font`) carry
+  the game font name, and the compiler emits `_setFont` in the setup block and
+  per page.
 - `"<music-path>" _playMod`: existing music signal (loads a supported audio
   file, e.g. OGG; no MP3 support). Emitted by the compiler at `__start` when
   `display.music` is set.
@@ -173,8 +176,9 @@ Check `QuestVM: debug portrait race 'yehat' for speaker 'yehat'`,
 ## Included samples
 
 - `src/uqm/convpack_samples/yehat_contact/` — bundled Conversation Pack
-  (`pack.json` + `world.json` + precompiled `yehat_contact.tzo.json`). The compiler emits `_setSpeaker "Yehat"` in the setup block before
-  `__start` (and per page), selecting the Yehat comm graphics set. Point `P6014_CONVPACK_ROOTS` at that folder (or at the
+  (`pack.json` + `world.json` + precompiled `yehat_contact.tzo.json`). The compiler emits `_setSpeaker "Yehat"` and `_setFont "comm.yehat.font"`
+  in the setup block before `__start` (and per page), selecting the Yehat comm
+  graphics set. Point `P6014_CONVPACK_ROOTS` at that folder (or at the
   repository root; the scanner finds `pack.json` up to depth 6) and use
   **Compile & play convpack...** or **Play Tzo script...**.
 - `questmark/` contains legacy Questmark sample conversations (plus regenerated
