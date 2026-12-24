@@ -146,10 +146,11 @@ matching `pop`s. Unresolved `_` signals are no-ops in plain Tzo hosts.
   as an alias for `pkunk`. No automatic speaker-name guessing: an unknown key
   logs a warning and leaves the current shell (the debug player starts on the
   Starbase shell).
-- `<x> <y> <width> "<halign>" "<valign>" _setSpeakerText`: sets
-  `AlienTextBaseline.x/y`, `AlienTextWidth`, and text alignment
-  (`left`/`center`/`right`, `top`/`middle`/`bottom`) in game pixels; call
-  `pop` five times after the signal.
+- `<x> <y> <width> "<halign>" "<valign>" _setSpeakerTextLayout`: sets the
+  speaker text anchor/width and alignment (`left`/`center`/`right`,
+  `top`/`middle`/`bottom`); `x`, `y` and `width` are normalized `0..1` over
+  the comm picture (converted to engine pixels with the 242-wide SIS scale).
+  Call `pop` five times after the signal.
 - `"<font-resource-id>" _setFont`: loads and swaps the alien text font, e.g.
   `"comm.yehat.font" _setFont pop`.
 - `"<music-path>" _playMod`: existing music signal (loads a supported audio
@@ -161,7 +162,7 @@ Example setup block (before `__start`):
 
 ```text
 "yehat" _setSpeaker pop
-120 120 300 "center" "bottom" _setSpeakerText pop pop pop pop pop
+0.5 0.25 0.75 "center" "bottom" _setSpeakerTextLayout pop pop pop pop pop
 "comm.yehat.font" _setFont pop
 ```
 
@@ -172,8 +173,8 @@ Check `QuestVM: debug portrait race 'yehat' for speaker 'yehat'`,
 ## Included samples
 
 - `src/uqm/convpack_samples/yehat_contact/` — bundled Conversation Pack
-  (`pack.json` + `world.json` + precompiled `yehat_contact.tzo.json`). Its per-page `_showPortrait "Yehat"` signal selects the Yehat comm
-  graphics set. Point `P6014_CONVPACK_ROOTS` at that folder (or at the
+  (`pack.json` + `world.json` + precompiled `yehat_contact.tzo.json`). The compiler emits `_setSpeaker "Yehat"` in the setup block before
+  `__start` (and per page), selecting the Yehat comm graphics set. Point `P6014_CONVPACK_ROOTS` at that folder (or at the
   repository root; the scanner finds `pack.json` up to depth 6) and use
   **Compile & play convpack...** or **Play Tzo script...**.
 - `questmark/` contains legacy Questmark sample conversations (plus regenerated

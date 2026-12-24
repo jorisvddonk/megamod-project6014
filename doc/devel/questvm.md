@@ -20,7 +20,7 @@ is tool/compiler output, not the in-game interface.
   page metadata) are explicit Tzo calls, not inferred from JSON metadata or
   names. No magic speaker-name-to-race mapping.
 - **Signals are underscore-prefixed optional host hooks.** Canonical form is
-  `_setSpeaker`, `_setSpeakerText`, `_setFont`, `_playMod`, ... An unknown
+  `_setSpeaker`, `_setSpeakerTextLayout`, `_setFont`, `_playMod`, ... An unknown
   `_name` is a no-op in other Tzo hosts (the VM defaults unresolved `_`
   functions to nop), so scripts/packs stay compatible with OG Tzo.
 - **Signals and foreign functions differ in stack consumption.** Foreign
@@ -53,7 +53,7 @@ is tool/compiler output, not the in-game interface.
   chunk. All current named-state properties are written; missing keys fall
   back to pack/world defaults on load.
 - **Presentation signals implemented:** `_setSpeaker` (also used for legacy
-  `_showPortrait`), `_setSpeakerText` (`x y width halign valign`), `_setFont`
+  `_showPortrait`), `_setSpeakerTextLayout` (normalized `x y width halign valign`, 0..1), `_setFont`
   (font resource id), and existing `_playMod`. All are peek-only signals;
   the emitter pops their arguments.
 

@@ -153,7 +153,7 @@ static void TzoIntro (void);
 static BOOLEAN quest_load_vm (const char *bytecodeFile,
 		BOOLEAN debugHandlers, BOOLEAN *ownsMusic);
 static void quest_signal_set_speaker (TzoVM *vmPtr);
-static void quest_signal_set_speaker_text (TzoVM *vmPtr);
+static void quest_signal_set_text_layout (TzoVM *vmPtr);
 static void quest_signal_set_font (TzoVM *vmPtr);
 static char quest_active_speaker[128] = "";
 
@@ -3441,8 +3441,8 @@ quest_load_vm (const char *bytecodeFile, BOOLEAN debugHandlers,
             (void *) quest_signal_set_speaker);
     registerForeignFunction (vm, "_setSpeaker",
             (void *) quest_signal_set_speaker);
-    registerForeignFunction (vm, "_setSpeakerText",
-            (void *) quest_signal_set_speaker_text);
+    registerForeignFunction (vm, "_setSpeakerTextLayout",
+            (void *) quest_signal_set_text_layout);
     registerForeignFunction (vm, "_setFont",
             (void *) quest_signal_set_font);
 
@@ -3823,11 +3823,25 @@ quest_stack_align_v (const Value *value)
     return VALIGN_TOP;
 }
 
+/* Speaker text layout values in Tzo are normalized 0..1 over the comm
+ * picture (the 242-wide logical frame used by RES_SIS_SCALE), for both axes
+ * and width.  Convert to the engine's SIS_SCREEN_WIDTH pixel space here. */
+static int
+quest_norm_to_pixels (double fraction)
+{
+    if (fraction < 0.0)
+        fraction = 0.0;
+    if (fraction > 1.0)
+        fraction = 1.0;
+    return (int) (fraction * SIS_SCREEN_WIDTH + 0.5);
+}
+
 static void
-quest_signal_set_speaker_text (TzoVM *vmPtr)
+quest_signal_set_text_layout (TzoVM *vmPtr)
 {
     int top;
     Value *xVal, *yVal, *wVal, *hVal, *vVal;
+    double nx, ny, nw;
 
     if (vmPtr == NULL || vmPtr->stackSize < 5)
         return;
@@ -3837,28 +3851,32 @@ quest_signal_set_speaker_text (TzoVM *vmPtr)
     wVal = &vmPtr->stack[top - 3];
     hVal = &vmPtr->stack[top - 2];
     vVal = &vmPtr->stack[top - 1];
+    nx = xVal->number_value;
+    ny = yVal->number_value;
+    nw = wVal->number_value;
     if (quest_debug_active && CommData.ConversationPhrasesRes == 0) {
         quest_trace ("speaker text %g %g %g '%s' '%s'",
-                xVal->number_value, yVal->number_value,
-                wVal->number_value, asString (*hVal), asString (*vVal));
+                nx, ny, nw, asString (*hVal), asString (*vVal));
         return;
     }
-    CommData.AlienTextBaseline.x = (SWORD) xVal->number_value;
-    CommData.AlienTextBaseline.y = (COORD) yVal->number_value;
-    CommData.AlienTextWidth = (COUNT) wVal->number_value;
+    CommData.AlienTextBaseline.x = (SWORD) quest_norm_to_pixels (nx);
+    CommData.AlienTextBaseline.y = (COORD) quest_norm_to_pixels (ny);
+    CommData.AlienTextWidth = (COUNT) quest_norm_to_pixels (nw);
     CommData.AlienTextAlign = (TEXT_ALIGN) quest_stack_align_h (hVal);
     CommData.AlienTextValign = (TEXT_VALIGN) quest_stack_align_v (vVal);
-    quest_trace ("speaker text x=%d y=%d width=%d h=%d v=%d",
+    quest_trace ("speaker text x=%g y=%g width=%g h=%d v=%d px=(%d,%d,%d)",
+            nx, ny, nw,
+            (int) CommData.AlienTextAlign, (int) CommData.AlienTextValign,
             (int) CommData.AlienTextBaseline.x,
             (int) CommData.AlienTextBaseline.y,
-            (int) CommData.AlienTextWidth,
-            (int) CommData.AlienTextAlign, (int) CommData.AlienTextValign);
+            (int) CommData.AlienTextWidth);
 #ifdef P6014_CAMPAIGN
-    p6014_log ("QuestVM: speaker text x=%d y=%d width=%d h=%d v=%d",
+    p6014_log ("QuestVM: speaker text x=%g y=%g width=%g h=%d v=%d px=(%d,%d,%d)",
+            nx, ny, nw,
+            (int) CommData.AlienTextAlign, (int) CommData.AlienTextValign,
             (int) CommData.AlienTextBaseline.x,
             (int) CommData.AlienTextBaseline.y,
-            (int) CommData.AlienTextWidth,
-            (int) CommData.AlienTextAlign, (int) CommData.AlienTextValign);
+            (int) CommData.AlienTextWidth);
 #endif
 }
 

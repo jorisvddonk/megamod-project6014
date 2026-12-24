@@ -59,6 +59,18 @@
     },
     {
       "type": "push-string-instruction",
+      "value": "Yehat"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "_setSpeaker"
+    },
+    {
+      "type": "invoke-function-instruction",
+      "functionName": "pop"
+    },
+    {
+      "type": "push-string-instruction",
       "value": "$convpack.yehat_contact_sample.choice.ask_fleet.meeting"
     },
     {
@@ -431,7 +443,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "_showPortrait"
+      "functionName": "_setSpeaker"
     },
     {
       "type": "invoke-function-instruction",
@@ -535,7 +547,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "_showPortrait"
+      "functionName": "_setSpeaker"
     },
     {
       "type": "invoke-function-instruction",
@@ -639,7 +651,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "_showPortrait"
+      "functionName": "_setSpeaker"
     },
     {
       "type": "invoke-function-instruction",
@@ -1621,44 +1633,44 @@
   "labelMap": {
     "then_0": 10,
     "if_end_2": 13,
-    "__start": 13,
-    "has_3": 39,
-    "has_end_4": 41,
-    "has_8": 55,
-    "has_end_9": 57,
-    "then_5": 66,
-    "if_end_7": 74,
-    "then_10": 82,
-    "if_end_12": 87,
-    "node:GREETING": 92,
-    "node:FLEET_REPLY": 118,
-    "node:BYE_REPLY": 144,
-    "node:MENU": 170,
-    "has_16": 180,
-    "has_end_17": 182,
-    "then_13": 192,
-    "if_end_15": 196,
-    "has_21": 215,
-    "has_end_22": 217,
-    "then_18": 227,
-    "has_26": 259,
-    "has_end_27": 261,
-    "then_23": 271,
-    "has_28": 281,
-    "has_end_29": 283,
-    "if_end_25": 285,
-    "if_end_20": 296,
-    "then_30": 304,
-    "has_36": 336,
-    "has_end_37": 338,
-    "then_33": 348,
-    "has_38": 358,
-    "has_end_39": 360,
-    "if_end_35": 362,
-    "if_end_32": 373,
-    "then_40": 384,
-    "if_end_42": 389,
-    "node:BYE_NODE": 391
+    "__start": 16,
+    "has_3": 42,
+    "has_end_4": 44,
+    "has_8": 58,
+    "has_end_9": 60,
+    "then_5": 69,
+    "if_end_7": 77,
+    "then_10": 85,
+    "if_end_12": 90,
+    "node:GREETING": 95,
+    "node:FLEET_REPLY": 121,
+    "node:BYE_REPLY": 147,
+    "node:MENU": 173,
+    "has_16": 183,
+    "has_end_17": 185,
+    "then_13": 195,
+    "if_end_15": 199,
+    "has_21": 218,
+    "has_end_22": 220,
+    "then_18": 230,
+    "has_26": 262,
+    "has_end_27": 264,
+    "then_23": 274,
+    "has_28": 284,
+    "has_end_29": 286,
+    "if_end_25": 288,
+    "if_end_20": 299,
+    "then_30": 307,
+    "has_36": 339,
+    "has_end_37": 341,
+    "then_33": 351,
+    "has_38": 361,
+    "has_end_39": 363,
+    "if_end_35": 365,
+    "if_end_32": 376,
+    "then_40": 387,
+    "if_end_42": 392,
+    "node:BYE_NODE": 394
   },
   "programCounter": 0,
   "exit": false,
@@ -1728,7 +1740,7 @@
       "_convpackLineEnd",
       "_npcPhrase",
       "_npcPhraseTs",
-      "_showPortrait",
+      "_setSpeaker",
       "_playMod",
       "_convpackText",
       "_convpackPage",

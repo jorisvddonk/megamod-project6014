@@ -537,16 +537,16 @@ Presentation signals (see `CONVPACK_README.md`): initial setup goes in the Tzo
 setup block before `__start` (the VM now starts at instruction 0 on every
 meeting, so setup signals run again when `meetingCount > 0`), and the same
 underscore signals may be called dynamically later. `_setSpeaker`/`_showPortrait` switch the comm race shell
-explicitly (no metadata speaker-name guessing), `_setSpeakerText` sets
-`x y width halign valign`, `_setFont` swaps a font resource, and `_playMod`
-remains music. Check: prepending `"yehat" _setSpeaker pop`, `120 120 300
-"center" "bottom" _setSpeakerText pop pop pop pop pop`, `"comm.yehat.font"
-_setFont pop` before `__start` logs `debug portrait race 'yehat' for speaker
-'yehat'`, `Comm: content frame=comm.yehat.graphics ...`,
-`QuestVM: speaker text x=120 y=120 width=300 h=1 v=2` and
-`QuestVM: font 'comm.yehat.font'` (run `~/.tmp/p6014-run-14220556`,
-screenshot `setup-signals`); `tools/tests/convpack-yehat.sh` still passes all
-8 checks.
+explicitly (no metadata speaker-name guessing), `_setSpeakerTextLayout` sets
+normalized `x y width halign valign` (0..1 over the comm picture), `_setFont` swaps a font resource, and `_playMod`
+remains music. Check: prepending `"yehat" _setSpeaker pop`, `0.5 0.25 0.75
+"center" "bottom" _setSpeakerTextLayout pop pop pop pop pop`,
+`"comm.yehat.font" _setFont pop` before `__start` logs `debug portrait race
+'yehat' for speaker 'yehat'`, `Comm: content frame=comm.yehat.graphics ...`,
+`QuestVM: speaker text x=0.5 y=0.25 width=0.75 h=1 v=2 px=(486,243,729)` and
+`QuestVM: font 'comm.yehat.font'` (run `~/.tmp/p6014-run-310042`,
+screenshot `setup-signals-normalized`); `tools/tests/convpack-yehat.sh` still
+passes all 8 checks.
 
 Homeworlds: `PLACE` falls back to the pack's compiled `home` entry for the
 current `ERA` (with `"*"` as wildcard) when no named place matches: the
