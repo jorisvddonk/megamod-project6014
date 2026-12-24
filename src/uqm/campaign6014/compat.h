@@ -80,6 +80,7 @@ extern "C" {
 extern BOOLEAN resFactorWasChanged;
 extern BOOLEAN hires2xPackPresent;
 extern BOOLEAN hires4xPackPresent;
+extern volatile int MouseButtonDown;
 
 #define MAINMENU_MUSIC "music.mainmenu1"
 

@@ -54,7 +54,9 @@ const char *gameStateBitMapRevTag[] = {
 	"MegaMod v0.8.2",
 	"MegaMod v0.8.3",
 	"MegaMod v0.8.4/v0.8.5",
-	"MegaMod v0.8.6"
+	"MegaMod v0.8.6",
+	"p6014 syreen story states",
+	"Project 6014 campaign states"
 };
 
 BYTE
@@ -68,7 +70,7 @@ RaceIDSwapper (BYTE race_id, BOOLEAN is_vanilla)
 	case 22: // Vanilla YEHAT_REBEL_SHIP
 		return YEHAT_REBEL_SHIP;
 	case 23: // Vanilla URQUAN_DRONE_SHIP
-		return URQUAN_DRONE_SHIP;
+		return TRANSPORT_SHIP;
 	default:
 		return race_id;
 	}
@@ -474,7 +476,8 @@ LoadGameState (GAME_STATE *GSPtr, void *fh, BOOLEAN try_core)
 		}
 
 		log_add (log_Debug, "Detected save game state rev %d: %s",
-				rev, gameStateBitMapRevTag[rev]);
+				rev, (size_t) rev < ARRAY_SIZE (gameStateBitMapRevTag)
+						? gameStateBitMapRevTag[rev] : "(unknown)");
 
 		buf = HMalloc (gameStateByteCount);
 		if (buf == NULL)

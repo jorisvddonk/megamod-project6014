@@ -413,10 +413,13 @@ InitKernel (void)
 		BYTE i;
 		FRAME cursor_frame = CaptureDrawable (LoadGraphic (CURSOR_MASK_PMAP_ANIM));
 
-		for (i = 0; i < NUM_CURSORS; i++)
-			LoadCustomCursor (&UQM_Cursors[i], SetAbsFrameIndex (cursor_frame, i));
+		if (cursor_frame != NULL)
+		{
+			for (i = 0; i < NUM_CURSORS; i++)
+				LoadCustomCursor (&UQM_Cursors[i], SetAbsFrameIndex (cursor_frame, i));
 
-		DestroyDrawable (ReleaseDrawable (cursor_frame));
+			DestroyDrawable (ReleaseDrawable (cursor_frame));
+		}
 	}
 
 	return TRUE;

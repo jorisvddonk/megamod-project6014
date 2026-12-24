@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assemble a Project 6014 campaign content directory.
 
-Combines a MegaMod 0.8.5 content install (packages + HD addon) with the
+Combines a MegaMod content install (packages + HD addon) with the
 p6014 archive content: p6014-unique ships/comms/nav resources are exposed
 through an extra resource index, and p6014 HD ship art is wired into the
 mm-hd addon as a second extra index.
@@ -13,6 +13,23 @@ Usage:
 import argparse, os, pathlib, re, shutil, subprocess, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def read_uqm_version():
+    """Read the engine version from src/uqmversion.h (non-RC defines)."""
+    text = (ROOT / "src" / "uqmversion.h").read_text(encoding="utf-8")
+    versions = {}
+    for name in ("MAJOR", "MINOR", "PATCH"):
+        matches = re.findall(
+                r"^\s*#\s*define\s+UQM_%s_VERSION\s+(\d+)" % name,
+                text, re.M)
+        if not matches:
+            raise SystemExit("could not read UQM_%s_VERSION" % name)
+        versions[name] = int(matches[-1])
+    return (versions["MAJOR"], versions["MINOR"], versions["PATCH"])
+
+
+UQM_MAJOR_VERSION, UQM_MINOR_VERSION, UQM_PATCH_VERSION = read_uqm_version()
 
 SHIPS = ["baul", "foonfoon", "isd", "lurg", "slykohr", "transport"]
 COMMS = ["androsynth", "chmmr", "human", "lurg", "transport", "shofixticolony",
@@ -786,8 +803,18 @@ def main():
     # MegaMod base package + HD addon (HD zip lives at addons/ root by design)
     base = next(mm.glob("packages/mm-*-content.uqm"))
     os.symlink(base.resolve(), out / "packages" / base.name)
+    # The engine's content package name follows the source version (0.8.6);
+    # point that name at the installed package when no matching file exists.
+    expected_base = "mm-%d.%d.%d-content.uqm" % (
+            UQM_MAJOR_VERSION, UQM_MINOR_VERSION, UQM_PATCH_VERSION)
+    if expected_base != base.name:
+        os.symlink(base.resolve(), out / "packages" / expected_base)
     hd = next(mm.glob("addons/mm-*-hd-content.uqm"))
     os.symlink(hd.resolve(), out / "addons" / hd.name)
+    expected_hd = "mm-%d.%d.%d-hd-content.uqm" % (
+            UQM_MAJOR_VERSION, UQM_MINOR_VERSION, UQM_PATCH_VERSION)
+    if expected_hd != hd.name:
+        os.symlink(hd.resolve(), out / "addons" / expected_hd)
     shutil.copy(mm / "version", out / "version")
 
     # Screenshot hotkey: expose F2 in the menu key map (menu.key is loaded

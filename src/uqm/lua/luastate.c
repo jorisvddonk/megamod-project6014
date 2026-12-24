@@ -31,6 +31,7 @@
 
 static void luaUqm_initStatePropertyTable(lua_State *luaState);
 static void luaUqm_initEventTable(lua_State *luaState);
+static void luaUqm_registerExtraGameStateProps(lua_State *luaState);
 
 lua_State *luaUqm_globalState = NULL;
 static const char statePropRegistryKey[] = "uqm_state_prop_registryKey";
@@ -38,6 +39,175 @@ static const char statePropBitWidthKey[] = "uqm_state_prop_bitwidthKey";
 static const char statePropRevisionKey[] = "uqm_state_prop_revisionKey";
 static const char statePropOrderKey[] =    "uqm_state_prop_orderKey";
 static const char eventRegistryKey[] =     "uqm_event_registryKey";
+
+/* Extra game states that p6014 added before MegaMod moved the save-state
+ * bitmap into Lua (content/script/initgame/initprops.lua).  They are registered
+ * here, after the content init script, so the runtime Lua bitmap still saves
+ * them without requiring a patched content pack.  Revision 7 carries the
+ * syreen story states that both campaigns use; revision 8 carries the
+ * Project 6014 campaign states. */
+static const GameStateBitMap p6014SyreenStates[] = {
+	{ "SYREEN_MET", 2 },
+	{ "SYREEN_WILL_GIVE_VESSEL", 1 },
+	{ NULL, 0 }
+};
+
+#ifdef P6014_CAMPAIGN
+static const GameStateBitMap p6014CampaignStates[] = {
+	{ "PLAYER_VISITED_BETA_NAOS", 1 },
+	{ "MELNORME_ECHINOSOL_TYPE_FOUND", 2 },
+	{ "MELNORME_FLORA_FLATULENSIS_TYPE_FOUND", 2 },
+	{ "MELNORME_HOPPING_HATCHLING_TYPE_FOUND", 2 },
+	{ "MELNORME_DIZZY_FNARBLE_TYPE_FOUND", 2 },
+	{ "MELNORME_FLAGELLUM_PEST_TYPE_FOUND", 2 },
+	{ "MELNORME_FLYING_OHAIRY_TYPE_FOUND", 2 },
+	{ "MELNORME_BOBBING_WHIBBIT_TYPE_FOUND", 2 },
+	{ "MELNORME_MUDDY_MORPHLEGM_TYPE_FOUND", 2 },
+	{ "MELNORME_ULTRAMOEBA_TYPE_FOUND", 2 },
+	{ "MELNORME_ELECTROPTERA_TYPE_FOUND", 2 },
+	{ "MELNORME_QUARTZERBACK_TYPE_FOUND", 2 },
+	{ "MELNORME_TUBERUS_HUMUNGUS_TYPE_FOUND", 2 },
+	{ "MELNORME_VENUS_FRYTRAP_TYPE_FOUND", 2 },
+	{ "MELNORME_WATCHFUL_WILLOW_TYPE_FOUND", 2 },
+	{ "MELNORME_XEROPHYTIC_AUTOVORE_TYPE_FOUND", 2 },
+	{ "MELNORME_MIGRATOR_BLIMP_TYPE_FOUND", 2 },
+	{ "MELNORME_TENTACLE_DUJOUR_TYPE_FOUND", 2 },
+	{ "MELNORME_VANISHING_VERMIN_TYPE_FOUND", 2 },
+	{ "MELNORME_TRIPAZOID_TUMBLER_TYPE_FOUND", 2 },
+	{ "MELNORME_DUMPY_DWEEJUS_TYPE_FOUND", 2 },
+	{ "MELNORME_RADIAL_ARACHNID_TYPE_FOUND", 2 },
+	{ "MELNORME_WACKODEMON_TYPE_FOUND", 2 },
+	{ "MELNORME_CRABBY_OCTOPUS_TYPE_FOUND", 2 },
+	{ "MELNORME_BLINKING_BEHOLDER_TYPE_FOUND", 2 },
+	{ "MELNORME_CREEPING_HEAD_TYPE_FOUND", 2 },
+	{ "MELNORME_ALL_LIFE_TYPE_FOUND", 2 },
+	{ "SHOFIXTI_RELIGIOUS_MET", 1 },
+	{ "SHOFIXTI_TECH_MET", 1 },
+	{ "SHOFIXTI_MET", 1 },
+	{ "SHOFIXTI_RELIGIOUS_GROUP", 1 },
+	{ "SHOFIXTI_ANGRY", 2 },
+	{ "SPATHIHOME_MET", 1 },
+	{ "LURG_GRPOFFS0", 8 },
+	{ "SHOFIXTI_GRPOFFS0", 8 },
+	{ "SHOFIXTI_GRPOFFS1", 8 },
+	{ "SHOFIXTI_GRPOFFS2", 8 },
+	{ "SHOFIXTI_GRPOFFS3", 8 },
+	{ "ZOQFOT_GRPOFFS0", 8 },
+	{ "ZOQFOT_GRPOFFS1", 8 },
+	{ "ZOQFOT_GRPOFFS2", 8 },
+	{ "ZOQFOT_GRPOFFS3", 8 },
+	{ "MELNORME0_GRPOFFS0", 8 },
+	{ "MELNORME0_GRPOFFS1", 8 },
+	{ "MELNORME0_GRPOFFS2", 8 },
+	{ "MELNORME0_GRPOFFS3", 8 },
+	{ "MELNORME1_GRPOFFS0", 8 },
+	{ "MELNORME1_GRPOFFS1", 8 },
+	{ "MELNORME1_GRPOFFS2", 8 },
+	{ "MELNORME1_GRPOFFS3", 8 },
+	{ "MELNORME2_GRPOFFS0", 8 },
+	{ "MELNORME2_GRPOFFS1", 8 },
+	{ "MELNORME2_GRPOFFS2", 8 },
+	{ "MELNORME2_GRPOFFS3", 8 },
+	{ "MELNORME3_GRPOFFS0", 8 },
+	{ "MELNORME3_GRPOFFS1", 8 },
+	{ "MELNORME3_GRPOFFS2", 8 },
+	{ "MELNORME3_GRPOFFS3", 8 },
+	{ "MELNORME4_GRPOFFS0", 8 },
+	{ "MELNORME4_GRPOFFS1", 8 },
+	{ "MELNORME4_GRPOFFS2", 8 },
+	{ "MELNORME4_GRPOFFS3", 8 },
+	{ "MELNORME5_GRPOFFS0", 8 },
+	{ "MELNORME5_GRPOFFS1", 8 },
+	{ "MELNORME5_GRPOFFS2", 8 },
+	{ "MELNORME5_GRPOFFS3", 8 },
+	{ "MELNORME6_GRPOFFS0", 8 },
+	{ "MELNORME6_GRPOFFS1", 8 },
+	{ "MELNORME6_GRPOFFS2", 8 },
+	{ "MELNORME6_GRPOFFS3", 8 },
+	{ "MELNORME7_GRPOFFS0", 8 },
+	{ "MELNORME7_GRPOFFS1", 8 },
+	{ "MELNORME7_GRPOFFS2", 8 },
+	{ "MELNORME7_GRPOFFS3", 8 },
+	{ "MELNORME8_GRPOFFS0", 8 },
+	{ "MELNORME8_GRPOFFS1", 8 },
+	{ "MELNORME8_GRPOFFS2", 8 },
+	{ "MELNORME8_GRPOFFS3", 8 },
+	{ "URQUAN_PROBE_GRPOFFS0", 8 },
+	{ "URQUAN_PROBE_GRPOFFS1", 8 },
+	{ "URQUAN_PROBE_GRPOFFS2", 8 },
+	{ "URQUAN_PROBE_GRPOFFS3", 8 },
+	{ "ARTIFACT_2_ON_SHIP", 1 },
+	{ "ARTIFACT_3_ON_SHIP", 1 },
+	{ "DISCUSSED_ARTIFACT_2", 1 },
+	{ "DISCUSSED_ARTIFACT_3", 1 },
+	{ "ORZ_MET", 1 },
+	{ "CHMMR_MET", 2 },
+	{ "YEHAT_MET", 2 },
+	{ "FOUND_KNOWN_RAINBOW_WORLD", 2 },
+	{ "STARBASE_BULLETS0", 8 },
+	{ "STARBASE_BULLETS1", 8 },
+	{ "STARBASE_BULLETS2", 8 },
+	{ "STARBASE_BULLETS3", 8 },
+	{ "COLONY_GRPOFFS0", 8 },
+	{ "COLONY_GRPOFFS1", 8 },
+	{ "COLONY_GRPOFFS2", 8 },
+	{ "COLONY_GRPOFFS3", 8 },
+	{ "SAMATRA_GRPOFFS0", 8 },
+	{ "SAMATRA_GRPOFFS1", 8 },
+	{ "SAMATRA_GRPOFFS2", 8 },
+	{ "SAMATRA_GRPOFFS3", 8 },
+	{ "PKUNK_JOKE", 1 },
+	{ "VUX_MET", 2 },
+	{ "ANDROSYNTH_VISITS", 3 },
+	{ "ANDROSYNTH_HOSTILE", 1 },
+	{ "ANDROSYNTH_MET", 1 },
+	{ "KNOW_ANDROSYNTH_STATE", 1 },
+	{ "ANDROSYNTH_STACK_1", 3 },
+	{ "ANDROSYNTH_STACK_2", 1 },
+	{ "CHMMR_SPACE_VISITS", 2 },
+	{ "HUMAN_VISITS", 3 },
+	{ "HUMAN_NEWS", 3 },
+	{ "HUMAN_FUEL_INFO", 3 },
+	{ "HUMAN_NUKES_DONE", 1 },
+	{ "ORZ_SPACE_SIDE", 2 },
+	{ "LEAVING_ORZ_SPACE", 1 },
+	{ "VELA_FACTORY_VISITED", 1 },
+	{ "WHICH_SHIP_PLAYER_HAS", 2 },
+	{ "BLACK_ORB_ON_SHIP", 1 },
+	{ "BLACK_ORB", 1 },
+	{ "TEMPORAL_WRAPPER_ON_SHIP", 1 },
+	{ "SHIELD_BUSTER_ON_SHIP", 1 },
+	{ "TRANSPORT_SHIP_0_STATUS", 3 },
+	{ "USED_BUSTER", 1 },
+	{ "SLYLANDRO_KOHRAH_MET_TIMES", 2 },
+	{ "KNOW_SLYLANDRO_KOHRAH", 1 },
+	{ "SLYLANDRO_KOHRAH_PANIC", 1 },
+	{ "ENEMY_ESCAPE_OCCURRED", 1 },
+	{ "STARBASE_VISITED_FOR_FIRST_TIME", 1 },
+	{ "TRIANGULATION_SPHERES_CHMMR", 1 },
+	{ "TRIANGULATION_SPHERES_SHOFIXTI", 1 },
+	{ "HIDE_TRIANGULATION_SPHERES", 1 },
+	{ "SHOFIXTI_PATROL_RETURNED", 1 },
+	{ "SHOFIXTI_GREAT_NEWS_HEARD", 1 },
+	{ "SHOFIXTI_COLONY_MET", 2 },
+	{ "SHOFIXTI_COLONY_INTRODUCED", 1 },
+	{ "SHOFIXTICOL_CURRENT_NEWS_STACK", 3 },
+	{ "CRASH_SITE_UNPROTECTED", 1 },
+	{ "CRASH_SITE_VISITED", 1 },
+	{ "CRASH_SITE_LURG_SURVIVORS", 3 },
+	{ "BLACK_ORB_STATE", 2 },
+	{ "SYREEN_SHIP_MONTH", 4 },
+	{ "SYREEN_SHIP_DAY", 5 },
+	{ "SYREEN_SHIP_YEAR", 5 },
+	{ "YEHAT_PRECURSOR_ARTIFACT", 2 },
+	{ "HINT_WORLD_LOCATION", 2 },
+	{ "STRONGER_LANDER_SHOT", 1 },
+	{ "TZZRAK_TZON_PICS", 1 },
+	{ "VUX_APOLOGY_TRIED", 1 },
+	{ "VUX_RANT_HEARD", 1 },
+	{ NULL, 0 }
+};
+#endif
 
 // Caching the bitmap so it doesn't need to be reinitialized every save/load
 const GameStateBitMap *gameStateBitMap = NULL;
@@ -61,6 +231,7 @@ luaUqm_initState(void) {
 	// which makes use of uio.
 
 	luaUqm_runInitScripts();
+	luaUqm_registerExtraGameStateProps(luaUqm_globalState);
 }
 
 // Uninit the global Lua state.
@@ -278,6 +449,54 @@ luaUqm_setRevision (lua_State *luaState, int revision)
 	lua_pushstring (luaState, rev_key);
 	lua_settable (luaState, -3);
 	lua_pop (luaState, 1);
+}
+
+static BOOLEAN
+luaUqm_propIsRegistered (lua_State *luaState, const char *name)
+{
+	BOOLEAN registered;
+
+	lua_getfield (luaState, LUA_REGISTRYINDEX, statePropBitWidthKey);
+	lua_pushstring (luaState, name);
+	lua_gettable (luaState, -2);
+	registered = !lua_isnil (luaState, -1);
+	lua_pop (luaState, 2);
+	return registered;
+}
+
+static void
+luaUqm_registerStateRevision (lua_State *luaState, int revision,
+		const GameStateBitMap *states)
+{
+	const GameStateBitMap *state;
+	BOOLEAN missing = FALSE;
+
+	for (state = states; state->name != NULL; ++state)
+	{
+		if (!luaUqm_propIsRegistered (luaState, state->name))
+		{
+			missing = TRUE;
+			break;
+		}
+	}
+	if (!missing)
+		return;
+
+	luaUqm_setRevision (luaState, revision);
+	for (state = states; state->name != NULL; ++state)
+	{
+		if (!luaUqm_propIsRegistered (luaState, state->name))
+			luaUqm_initProp (luaState, state->name, 0, state->numBits);
+	}
+}
+
+static void
+luaUqm_registerExtraGameStateProps (lua_State *luaState)
+{
+	luaUqm_registerStateRevision (luaState, 7, p6014SyreenStates);
+#ifdef P6014_CAMPAIGN
+	luaUqm_registerStateRevision (luaState, 8, p6014CampaignStates);
+#endif
 }
 
 void
