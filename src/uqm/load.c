@@ -17,6 +17,9 @@
  */
 
 #include <assert.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "build.h"
 #include "encount.h"
@@ -554,6 +557,90 @@ LoadSisState (SIS_STATE *SSPtr, void *fp, BOOLEAN try_core,
 	}
 }
 
+static void
+LoadNamedState (uio_Stream *fh, DWORD chunkSize)
+{
+	DWORD count, i;
+
+	if (chunkSize < 4 || read_32 (fh, &count) != 1) {
+		if (chunkSize > 0)
+			skip_8 (fh, (COUNT) chunkSize);
+		return;
+	}
+	chunkSize -= 4;
+	for (i = 0; i < count && chunkSize > 0; i++) {
+		DWORD keyLen, strLen;
+		BYTE type;
+		char *key, *value = NULL;
+
+		if (chunkSize < 4 || read_32 (fh, &keyLen) != 1)
+			break;
+		chunkSize -= 4;
+		if (keyLen == 0 || keyLen > chunkSize || keyLen > 0xffff)
+			break;
+		key = (char *) HMalloc (keyLen + 1);
+		if (key == NULL)
+			break;
+		if (read_a8 (fh, (BYTE *) key, (COUNT) keyLen) != 1) {
+			HFree (key);
+			break;
+		}
+		key[keyLen] = '\0';
+		chunkSize -= keyLen;
+
+		if (chunkSize < 1 || read_8 (fh, &type) != 1) {
+			HFree (key);
+			break;
+		}
+		chunkSize -= 1;
+		if (type == 1) {
+			BYTE b[8];
+			uint64_t bits = 0;
+			double number;
+			int j;
+			if (chunkSize < 8 || read_a8 (fh, b, 8) != 1) {
+				HFree (key);
+				break;
+			}
+			chunkSize -= 8;
+			for (j = 0; j < 8; j++)
+				bits |= ((uint64_t) b[j]) << (8 * j);
+			memcpy (&number, &bits, sizeof number);
+			setGameStateNumberValue (key, number);
+		} else if (type == 2) {
+			if (chunkSize < 4 || read_32 (fh, &strLen) != 1) {
+				HFree (key);
+				break;
+			}
+			chunkSize -= 4;
+			if (strLen > chunkSize) {
+				HFree (key);
+				break;
+			}
+			value = (char *) HMalloc (strLen + 1);
+			if (value == NULL) {
+				HFree (key);
+				break;
+			}
+			if (strLen > 0 && read_a8 (fh, (BYTE *) value, (COUNT) strLen) != 1) {
+				HFree (value);
+				HFree (key);
+				break;
+			}
+			value[strLen] = '\0';
+			chunkSize -= strLen;
+			setGameStateStringValue (key, value);
+			HFree (value);
+		} else {
+			HFree (key);
+			break;
+		}
+		HFree (key);
+	}
+	if (chunkSize > 0)
+		skip_8 (fh, (COUNT) chunkSize);
+}
+
 static BOOLEAN
 LoadSummary (SUMMARY_DESC *SummPtr, void *fp, BOOLEAN try_core)
 {
@@ -1031,6 +1118,9 @@ LoadGame (COUNT which_game, SUMMARY_DESC *SummPtr, uio_Stream *in_fp, BOOLEAN tr
 				first_group_spec = FALSE;
 			}
 			LoadBattleGroup (in_fp, chunkSize);
+			break;
+		case NAMED_STATE_TAG:
+			LoadNamedState (in_fp, chunkSize);
 			break;
 		default:
 			log_add (log_Debug, "Skipping chunk of tag %08X (size %u)", chunk, chunkSize);

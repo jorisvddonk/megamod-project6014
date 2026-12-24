@@ -17,6 +17,8 @@
  */
 
 #include <assert.h>
+#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "save.h"
@@ -345,6 +347,108 @@ SaveClockState (const CLOCK_STATE *ClockPtr, uio_Stream *fh)
 /* Save out the game state chunks. There are two of these; the Global
  * State chunk is fixed size, but the Game State tag can be extended
  * by modders. */
+typedef struct
+{
+	BYTE *data;
+	size_t len;
+	size_t cap;
+	BOOLEAN ok;
+	DWORD count;
+} NamedStateBuffer;
+
+static BOOLEAN
+named_state_append (NamedStateBuffer *buf, const void *data, size_t len)
+{
+	if (!buf->ok)
+		return FALSE;
+	if (buf->len + len > buf->cap) {
+		size_t newCap = buf->cap != 0 ? buf->cap : 256;
+		BYTE *newData;
+		while (newCap < buf->len + len)
+			newCap *= 2;
+		newData = realloc (buf->data, newCap);
+		if (newData == NULL) {
+			buf->ok = FALSE;
+			return FALSE;
+		}
+		buf->data = newData;
+		buf->cap = newCap;
+	}
+	memcpy (buf->data + buf->len, data, len);
+	buf->len += len;
+	return TRUE;
+}
+
+static BOOLEAN
+named_state_append_32 (NamedStateBuffer *buf, DWORD value)
+{
+	BYTE b[4];
+	b[0] = (BYTE) value;
+	b[1] = (BYTE) (value >> 8);
+	b[2] = (BYTE) (value >> 16);
+	b[3] = (BYTE) (value >> 24);
+	return named_state_append (buf, b, sizeof b);
+}
+
+static void
+SaveNamedStateProp (const char *name, int kind, double number,
+		const char *string, void *user)
+{
+	NamedStateBuffer *buf = (NamedStateBuffer *) user;
+	size_t keyLen;
+
+	if (buf == NULL || name == NULL || !buf->ok)
+		return;
+	keyLen = strlen (name);
+	if (keyLen == 0 || keyLen > 0xffff)
+		return;
+	if (!named_state_append_32 (buf, (DWORD) keyLen)
+			|| !named_state_append (buf, name, keyLen))
+		return;
+	if (kind == 2) {
+		size_t strLen = string != NULL ? strlen (string) : 0;
+		BYTE type = 2;
+		if (strLen > 0xffffffffu
+				|| !named_state_append (buf, &type, 1)
+				|| !named_state_append_32 (buf, (DWORD) strLen)
+				|| !named_state_append (buf, string != NULL ? string : "",
+						strLen))
+			return;
+	} else {
+		union { double d; uint64_t u; } bits;
+		BYTE type = 1;
+		BYTE b[8];
+		int i;
+		bits.d = number;
+		for (i = 0; i < 8; i++)
+			b[i] = (BYTE) (bits.u >> (8 * i));
+		if (!named_state_append (buf, &type, 1)
+				|| !named_state_append (buf, b, sizeof b))
+			return;
+	}
+	buf->count++;
+}
+
+static BOOLEAN
+SaveNamedState (uio_Stream *fh)
+{
+	NamedStateBuffer buf;
+	memset (&buf, 0, sizeof buf);
+	buf.ok = TRUE;
+	forEachGameStateProp (SaveNamedStateProp, &buf);
+	if (!buf.ok) {
+		if (buf.data != NULL)
+			free (buf.data);
+		return FALSE;
+	}
+	write_32 (fh, NAMED_STATE_TAG);
+	write_32 (fh, (DWORD) (buf.len + 4));
+	write_32 (fh, buf.count);
+	write_a8 (fh, buf.data, (COUNT) buf.len);
+	free (buf.data);
+	return io_ok;
+}
+
 static BOOLEAN
 SaveGameState (const GAME_STATE *GSPtr, uio_Stream *fh)
 {
@@ -408,6 +512,8 @@ SaveGameState (const GAME_STATE *GSPtr, uio_Stream *fh)
 		else
 			return FALSE;
 	}
+	if (!SaveNamedState (fh))
+		return FALSE;
 	return TRUE;
 }
 

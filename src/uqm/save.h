@@ -52,6 +52,7 @@ extern "C" {
 #define SCAN_TAG         0x6e616353 // "Scan": Scan Masks (stuff picked up)
 #define BATTLE_GROUP_TAG 0x70477442 // "BtGp": Battle Group definition
 #define GROUP_LIST_TAG   0x73707247 // "Grps": Group List
+#define NAMED_STATE_TAG  0x564b7453 // "StKV": named state key/value pairs
 
 typedef struct
 {
