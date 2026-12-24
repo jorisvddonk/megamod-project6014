@@ -486,9 +486,11 @@ prepareScrShotDir (void)
 			//       "screenshots" in the SCRSHOTDIR macro.
 	if (scrShotDir == NULL)
 	{
-		log_add (log_Fatal, "Fatal error: Could not open screenshot dir: %s",
+		// UQM_SCR_SHOT_DIR may point outside the config directory; the
+		// screenshot writer uses the expanded env var directly, so a
+		// missing <config>/screenshots must not stop the game.
+		log_add (log_Warning, "Could not open screenshot dir: %s",
 				strerror (errno));
-		exit (EXIT_FAILURE);
 	}
 }
 

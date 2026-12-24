@@ -16,8 +16,8 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
-#ifndef _STRINGS_H
-#define _STRINGS_H
+#ifndef UQM_SRC_UQM_CAMPAIGN6014_COMM_LURG_STRINGS_H
+#define UQM_SRC_UQM_CAMPAIGN6014_COMM_LURG_STRINGS_H
 
 enum
 {
@@ -57,4 +57,4 @@ enum
     GOODBYE
 };
 
-#endif /* _STRINGS_H */
+#endif /* UQM_SRC_UQM_CAMPAIGN6014_COMM_LURG_STRINGS_H */

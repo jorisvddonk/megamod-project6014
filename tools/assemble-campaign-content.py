@@ -92,10 +92,38 @@ def _png_dims(path):
 def _scale_png(src, dst, w, h):
     import subprocess
     dst.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["sips", "-z", str(int(round(h))), str(int(round(w))),
-                    str(src), "--out", str(dst)],
-                   check=True, stdout=subprocess.DEVNULL,
-                   stderr=subprocess.DEVNULL)
+    if shutil.which("sips"):
+        subprocess.run(["sips", "-z", str(int(round(h))), str(int(round(w))),
+                        str(src), "--out", str(dst)],
+                       check=True, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL)
+        return
+    # Non-macOS fallback: the pure-Python Lanczos resampler below.
+    sw, sh, rows = _read_png(src)
+    _, _, scaled = _scale_rgba(sw, sh, rows, max(1, int(round(w))),
+                               max(1, int(round(h))))
+    _write_png(dst, max(1, int(round(w))), max(1, int(round(h))), scaled)
+
+
+def _compose_rects(src, over, dst, rects):
+    """Paste overlapping rects (x0 y0 x1 y1, inclusive) from over onto src."""
+    if shutil.which("swift") and (ROOT / "tools" / "compose-rects.swift").exists():
+        subprocess.run(
+            ["swift", str(ROOT / "tools" / "compose-rects.swift"),
+             str(src), str(over), str(dst)] + [str(n) for n in rects],
+            check=True)
+        return
+    w, h, rows = _read_png(src)
+    ow, oh, orows = _read_png(over)
+    if (w, h) != (ow, oh):
+        raise SystemExit("size mismatch")
+    for i in range(0, len(rects), 4):
+        x0, y0, x1, y1 = rects[i:i + 4]
+        for y in range(max(0, y0), min(h - 1, y1) + 1):
+            for x in range(max(0, x0), min(w - 1, x1) + 1):
+                o = x * 4
+                rows[y][o:o + 4] = orows[y][o:o + 4]
+    _write_png(dst, w, h, rows)
 
 
 def _read_png(src):
@@ -1201,11 +1229,8 @@ def main():
                     if not src.exists():
                         continue
                     out_png = ui / src_png.replace(".png", "-mmod.png")
-                    subprocess.run(
-                        ["swift", str(ROOT / "tools" / "compose-rects.swift"),
-                         str(src), str(mm_base_png), str(out_png)]
-                        + [str(n) for n in button_rects],
-                        check=True)
+                    _compose_rects(src, mm_base_png, out_png,
+                                   button_rects)
                     ani = ui / (name + "-mmod.ani")
                     ani.write_text(
                         f"{out_png.name} -1 70 0 0\n"
