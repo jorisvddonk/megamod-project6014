@@ -1,9 +1,6 @@
 {
   "stack": [],
-  "context": {
-    "YEHAT_CONTACT_SAMPLE_SEEN": 0,
-    "$convpack.yehat_contact_sample.meetingCount": 0
-  },
+  "context": {},
   "programList": [
     {
       "type": "push-string-instruction",
@@ -11,7 +8,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "hasContext"
+      "functionName": "flagHas"
     },
     {
       "type": "invoke-function-instruction",
@@ -55,7 +52,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "setContext"
+      "functionName": "flagSet"
     },
     {
       "type": "push-string-instruction",
@@ -111,7 +108,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "delContext"
+      "functionName": "flagDel"
     },
     {
       "type": "push-string-instruction",
@@ -119,7 +116,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "delContext"
+      "functionName": "flagDel"
     },
     {
       "type": "push-string-instruction",
@@ -127,7 +124,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "delContext"
+      "functionName": "flagDel"
     },
     {
       "type": "push-string-instruction",
@@ -135,7 +132,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "delContext"
+      "functionName": "flagDel"
     },
     {
       "type": "push-string-instruction",
@@ -175,7 +172,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "hasContext"
+      "functionName": "flagHas"
     },
     {
       "type": "invoke-function-instruction",
@@ -215,7 +212,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "getContext"
+      "functionName": "flagGet"
     },
     {
       "type": "push-number-instruction",
@@ -231,7 +228,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "setContext"
+      "functionName": "flagSet"
     },
     {
       "type": "push-string-instruction",
@@ -239,7 +236,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "hasContext"
+      "functionName": "flagHas"
     },
     {
       "type": "invoke-function-instruction",
@@ -279,7 +276,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "getContext"
+      "functionName": "flagGet"
     },
     {
       "type": "push-number-instruction",
@@ -339,7 +336,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "setContext"
+      "functionName": "flagSet"
     },
     {
       "type": "push-string-instruction",
@@ -863,7 +860,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "delContext"
+      "functionName": "flagDel"
     },
     {
       "type": "push-string-instruction",
@@ -871,7 +868,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "delContext"
+      "functionName": "flagDel"
     },
     {
       "type": "push-string-instruction",
@@ -915,7 +912,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "hasContext"
+      "functionName": "flagHas"
     },
     {
       "type": "invoke-function-instruction",
@@ -955,7 +952,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "getContext"
+      "functionName": "flagGet"
     },
     {
       "type": "push-number-instruction",
@@ -1083,7 +1080,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "setContext"
+      "functionName": "flagSet"
     },
     {
       "type": "push-string-instruction",
@@ -1091,7 +1088,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "hasContext"
+      "functionName": "flagHas"
     },
     {
       "type": "invoke-function-instruction",
@@ -1131,7 +1128,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "getContext"
+      "functionName": "flagGet"
     },
     {
       "type": "push-number-instruction",
@@ -1179,7 +1176,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "hasContext"
+      "functionName": "flagHas"
     },
     {
       "type": "invoke-function-instruction",
@@ -1219,7 +1216,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "getContext"
+      "functionName": "flagGet"
     },
     {
       "type": "push-string-instruction",
@@ -1227,7 +1224,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "setContext"
+      "functionName": "flagSet"
     },
     {
       "type": "push-number-instruction",
@@ -1239,7 +1236,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "setContext"
+      "functionName": "flagSet"
     },
     {
       "type": "push-number-instruction",
@@ -1251,7 +1248,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "setContext"
+      "functionName": "flagSet"
     },
     {
       "type": "push-string-instruction",
@@ -1391,7 +1388,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "setContext"
+      "functionName": "flagSet"
     },
     {
       "type": "push-string-instruction",
@@ -1399,7 +1396,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "hasContext"
+      "functionName": "flagHas"
     },
     {
       "type": "invoke-function-instruction",
@@ -1439,7 +1436,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "getContext"
+      "functionName": "flagGet"
     },
     {
       "type": "push-number-instruction",
@@ -1487,7 +1484,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "hasContext"
+      "functionName": "flagHas"
     },
     {
       "type": "invoke-function-instruction",
@@ -1527,7 +1524,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "getContext"
+      "functionName": "flagGet"
     },
     {
       "type": "push-string-instruction",
@@ -1535,7 +1532,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "setContext"
+      "functionName": "flagSet"
     },
     {
       "type": "push-number-instruction",
@@ -1547,7 +1544,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "setContext"
+      "functionName": "flagSet"
     },
     {
       "type": "push-number-instruction",
@@ -1559,7 +1556,7 @@
     },
     {
       "type": "invoke-function-instruction",
-      "functionName": "setContext"
+      "functionName": "flagSet"
     },
     {
       "type": "push-string-instruction",

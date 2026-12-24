@@ -512,26 +512,33 @@ Check that a compiled pack plays in the game (do not commit sample content):
    such as `GIVE_RU` must raise it, and a second conversation in the same run
    must still see the raised value; the SIS/live field and the engine named
    state prop must agree.  `PLACE`/`MAP`/`ERA` must be derived engine-side and
-   written to both the engine state and the VM context.  Quitting the comm must
+   staged into named state at conversation load (writes during the
+   conversation go through the same state functions).  Quitting the comm must
    not crash in `destroyTzoVM()`.
 
 Engine integration is via Tzo foreign functions and underscore signals only;
-there is no serialized Tzo context blob in the save game.  Convpack flags and
-memory mirror into the engine's named-state table (and live SIS/engine fields
-via the special sync bindings).  Saves keep the legacy `gameStateBitMap` chunk
-unchanged and add an optional `StKV` named key/value chunk (`name`, numeric
-double or string) written from `forEachGameStateProp` and restored with
-`setGameStateNumberValue`/`setGameStateStringValue`; old saves without it load
-unchanged, old builds skip the unknown chunk. Check: in a LIVE debug run a
-pack sets a text flag and a number flag, then `save 0`; the save file contains
-a `StKV` chunk with `TEST_TEXT="hello"`, `TEST_NUM=42` and
-`$convpack.save_probe.meetingCount`; after a fresh process `load 0` and playing
-the probe again takes the `RECOVERED` starter and logs/diffs
-`starter: "FIRST" -> "RECOVERED"` and `meetingCount: 1 -> 2`. Passing evidence
-(2026-12-24): `~/.tmp/p6014-run-15450837` (save) and
-`~/.tmp/p6014-run-15445260` (`loaded-recovered`/`loaded-diff` screenshots);
-stripping `StKV` from the save still loads as an old-style save
-(`~/.tmp/p6014-run-4416529`).
+there is no serialized Tzo context blob in the save game.  The Tzo `context`
+is VM-local scratch (page metadata, `.tmp.*`, `.action.*`) and is never copied
+to or from game state.  World flags and persistent pack memory go through the
+host foreign functions `flagGet`, `flagSet`, `flagHas`, `flagDel`; special
+flags read/write live engine fields (`RU` ↔ `ResUnits`, etc.) on each call,
+and `PLACE`/`MAP`/`ERA` are staged into named state at conversation load.
+Old compiled bytecode that used `getContext`/`setContext` for flags must be
+recompiled with the updated compiler.  Saves keep the legacy
+`gameStateBitMap` chunk unchanged and add an optional `StKV` named key/value
+chunk (`name`, numeric double or string) written from
+`forEachGameStateProp` and restored with `setGameStateNumberValue` /
+`setGameStateStringValue`; old saves without it load unchanged, old builds
+skip the unknown chunk. Check: in a LIVE debug run a pack sets a text flag and
+a number flag, then `save 0`; the save contains a `StKV` chunk with
+`TEST_TEXT="hello"`, `TEST_NUM=42` and `$convpack.save_probe.meetingCount`;
+after a fresh process `load 0`, playing the probe again takes the `RECOVERED`
+starter and logs `starter: "RECOVERED"` / `pageText="RECOVERED TEXT AND
+NUMBER"` (`~/.tmp/p6014-run-4403517` save, `~/.tmp/p6014-run-10914236`
+screenshot `state-local-recovered`). Live-flag check: a setup block calling
+`flagGet "RU"`, `275 flagSet "RU"`, `flagGet "RU"` and `sisGetResUnits` logs
+`6500`, `275`, `275` (`~/.tmp/p6014-run-4934404`), proving the value is read
+from the live engine field, not a stale context copy.
 
 Presentation signals (see `CONVPACK_README.md`): initial setup goes in the Tzo
 setup block before `__start` (the VM now starts at instruction 0 on every
@@ -582,7 +589,7 @@ setup block. The game logs `QuestVM: preflight missing flag '<name>'` /
 injecting `MADE_UP_FLAG`/`MADE_UP_ACTION` plus a live
 `"pkunk" 1000 2000 10 5 _CHANGE_SPHERE` setup (five pops) logs both missing
 warnings and `QuestVM: CHANGE_SPHERE pkunk -> (1000,2000) days=10 growth=5`
-(run `~/.tmp/p6014-run-5361302`). `CHANGE_SPHERE` applies destination,
+(run `~/.tmp/p6014-run-15774421`). `CHANGE_SPHERE` applies destination,
 `days_left` and signed `growth` to `FLEET_INFO` and calls
 `StartSphereTracking`; sandbox skips it.
 
@@ -681,8 +688,8 @@ Checks:
     sidebar), **not** the last comm frame stuck behind where the overlay was.
     The debug menu captures the screen before `DebugPlayConversation` and
     restores it when playback returns.
-  - **Sandbox** (`[sandbox]`): engine state is read into VM context but never
-    written back; engine action hooks and the exit segue are skipped (trace
+  - **Sandbox** (`[sandbox]`): engine state is read live through `flagGet` but
+    writes stay in a VM-local overlay; engine action hooks and the exit segue are skipped (trace
     logs `sandbox: skipped engine hook` / `sandbox: skipped exit segue`).
     Verify with the mini test pack: `RU=6500` initially, `RU=9000` after
     `GIVE_RU` (visible in the real comm next line or the quick-check transcript),

@@ -89,12 +89,13 @@ Playback modes:
 
 Sandbox/live:
 
-- **Sandbox ON:** the VM reads current engine state at load, but never writes
-  it back and skips engine hooks/actions (GIVE_RU, events, escorts, segue,
+- **Sandbox ON:** the VM reads live engine state when it asks for a flag or
+  engine value, but writes go to a VM-local sandbox overlay (never the engine)
+  and engine hooks/actions are skipped (GIVE_RU, events, escorts, segue,
   legacy `propSet`/`sisAdd*`/minerals, etc.). Good for trying a conversation
   without changing your campaign.
-- **Sandbox OFF (LIVE):** changes sync back into engine state and live engine
-  hooks run (with action/engine trace entries).
+- **Sandbox OFF (LIVE):** flag writes and engine hooks act on live engine
+  state immediately (with action/engine trace entries).
 
 During a real conversation, `Esc` cancels/skips the current talking segment and
 returns to the debug menu when the conversation ends. On the conversation
@@ -161,12 +162,31 @@ matching `pop`s. Unresolved `_` signals are no-ops in plain Tzo hosts.
   `display.music` is set.
 - In the Quick check terminal shell these signals only add trace entries.
 
+Engine state access: the Tzo `context` is VM-local scratch only (page
+metadata, temporaries, action parameters); it is never copied to or from game
+state. World flags and persistent pack memory (`$convpack.<pack>.*` except
+scratch keys) use the host state foreign functions:
+
+| Function | Stack | Meaning |
+| --- | --- | --- |
+| `flagGet` | name → value | read live state / saved named state / declared default |
+| `flagSet` | value, name → — | write game state or live field immediately |
+| `flagHas` | name → 1/0 | whether host state currently has that key |
+| `flagDel` | name → — | remove the key from host state |
+
+Special flags (`RU`, `FUEL`, `CREW`, `LANDERS`, `FLEET_ROOM`, `CAPTAIN_NAME`,
+`SHIP_NAME`, `WON_LAST_BATTLE`, `IN_LAST_BATTLE`, …) read and write the live
+engine fields directly on each call, so they cannot go stale while a
+conversation is open. Bytecode compiled before this change (using
+`getContext`/`setContext` for flags) must be recompiled with the updated
+compiler.
+
 Preflight checks (emitted by the compiler in the setup block from the pack's
 `interface`):
 
 - `"<FLAG>" _requireFlag pop`: warns
   `QuestVM: preflight missing flag '<FLAG>'` if the game does not know that
-  flag. A pack still plays; unknown flags keep their context defaults.
+  flag. A pack still plays; unknown flags keep their declared defaults.
 - `"<ACTION>" _requireAction pop`: warns
   `QuestVM: preflight missing action '<ACTION>'` if the game has no handler
   for that action. The pack still plays and unknown actions remain no-ops.

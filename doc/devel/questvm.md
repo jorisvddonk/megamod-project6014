@@ -47,11 +47,15 @@ is tool/compiler output, not the in-game interface.
   `_requireFlag`/`_requireAction` calls if ever wanted) and never refuses a
   pack.
 - **Persistence:** pack memory and flags go through the engine's existing
-  named state table, not a Tzo context blob. Saves add an optional `StKV`
-  named key/value chunk (name, type, number/string value) alongside the
-  legacy bitmap chunk; old saves load unchanged and old builds skip the new
-  chunk. All current named-state properties are written; missing keys fall
-  back to pack/world defaults on load.
+  named state table, not a Tzo context blob. Tzo context is VM-local scratch
+  only; world flags and persistent pack memory use `flagGet`, `flagSet`,
+  `flagHas`, `flagDel` foreign functions, with special flags mapped to live
+  engine fields on every call. Saves add an optional `StKV` named key/value
+  chunk (name, type, number/string value) alongside the legacy bitmap chunk;
+  old saves load unchanged and old builds skip the new chunk. All current
+  named-state properties are written; missing keys fall back to pack/world
+  defaults on load. Old bytecode using `getContext`/`setContext` for flags
+  must be recompiled.
 - **Presentation signals implemented:** `_setSpeaker` (also used for legacy
   `_showPortrait`), `_setSpeakerTextLayout` (normalized `x y width halign valign`, 0..1), `_setFont`
   (font resource name), and existing `_playMod`. All are peek-only signals;

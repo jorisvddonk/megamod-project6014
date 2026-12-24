@@ -466,6 +466,19 @@ setGameStateStringValue (const char *name, const char *val)
 }
 
 void
+removeGameStateProp (const char *name)
+{
+	if (luaUqm_globalState == NULL || name == NULL)
+		return;
+	lua_getfield (luaUqm_globalState, LUA_REGISTRYINDEX,
+			statePropRegistryKey);
+	lua_pushstring (luaUqm_globalState, name);
+	lua_pushnil (luaUqm_globalState);
+	lua_settable (luaUqm_globalState, -3);
+	lua_pop (luaUqm_globalState, 1);
+}
+
+void
 forEachGameStateProp (GameStatePropVisitor visitor, void *user)
 {
 	if (luaUqm_globalState == NULL || visitor == NULL)

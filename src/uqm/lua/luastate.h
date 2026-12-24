@@ -54,6 +54,7 @@ BOOLEAN getGameStateNumberValue (const char *name, double *out);
 BOOLEAN getGameStateStringValue (const char *name, char *buf, size_t size);
 void setGameStateNumberValue (const char *name, double val);
 void setGameStateStringValue (const char *name, const char *val);
+void removeGameStateProp (const char *name);
 typedef void (*GameStatePropVisitor) (const char *name, int kind,
 		double number, const char *string, void *user);
 void forEachGameStateProp (GameStatePropVisitor visitor, void *user);
