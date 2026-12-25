@@ -6,12 +6,12 @@ A row is *SD-in-HD* when the art the campaign supplies in HD mode (resolution fa
 
 ## Summary
 
-- resource ids the campaign supplies art for: 481
+- resource ids the campaign supplies art for: 483
 - HD (or MegaMod art kept): 377
 - overridden in SD only (HD keeps MegaMod art): 10
 - campaign-only art with no HD counterpart to compare: 0
 - **SD-in-HD, needs fixing: 0**
-- SD-in-HD, allow-listed deliberate exceptions: 94
+- SD-in-HD, allow-listed deliberate exceptions: 96
 
 ## 1. SD-in-HD (needs fixing or an allow-list entry)
 
@@ -23,6 +23,7 @@ These are reported by the tool but never fail the audit and never warn at runtim
 
 | allow-list pattern | ids | example (HD frame) | why it is allowed |
 | --- | --- | --- | --- |
+| `comm.*.graphics*` | 2 | `comm.androsyn.graphics` (1074x474) | p6014 comm portraits are authored at 4.4x of its 1x portraits (1074x474), which is HD for the campaign's geometry. |
 | `graphics.blueprints` | 1 | `graphics.blueprints` (40x24) | Blueprint thumbnails: rebuilt from p6014's 10x6 1x frames at 40x24, which is already larger than MegaMod's own HD art for the id (18x16) and drawn 1:1 in the shipyard list. |
 | `graphics.hyperholes` | 1 | `graphics.hyperholes` (100x100) | Hyperspace portals: same reason as graphics.hyperstars - p6014's 127-frame layout (32 per type/block) is what hyper.c indexes. |
 | `graphics.hypersuns` | 1 | `graphics.hypersuns` (45x45) | Hyperspace suns: same reason as graphics.hyperstars - p6014's 575-frame layout is what hyper.c indexes. |

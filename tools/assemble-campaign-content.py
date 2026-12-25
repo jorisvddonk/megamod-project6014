@@ -13,6 +13,11 @@ Usage:
 import argparse, os, pathlib, re, shutil, subprocess, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# p6014 assets that were deleted from the public p6014 content tree in its
+# "Spring file cleaning" commits, but are still referenced by uqm.rmp / its
+# conversation modules (Androsynth + the unused SlaveRace shell). Kept in the
+# repo so the campaign content works without patching the p6014 checkout.
+P6014_RESTORED = ROOT / "assets" / "p6014-restored"
 
 
 def read_uqm_version():
@@ -660,6 +665,58 @@ def mmod_scale_ani(srcdir, srcani, mmzipname, mm_member, outdir, outname,
     (outdir / outname).write_text("".join(out_lines))
     return outname
 
+def p6014_source(p6, rel):
+    """Resolve a p6014 content-relative path, allowing repo-restored files."""
+    candidate = p6 / rel
+    if candidate.exists():
+        return candidate
+    restored = P6014_RESTORED / rel
+    if restored.exists():
+        return restored
+    return candidate
+
+
+def _materialize_dir(path):
+    """Turn a symlink to a directory into a real dir of symlinks."""
+    if path.is_symlink():
+        target = path.resolve()
+        path.unlink()
+        path.mkdir(parents=True)
+        for child in target.iterdir():
+            os.symlink(child.resolve(), path / child.name)
+    elif not path.exists():
+        path.mkdir(parents=True)
+
+
+def merge_restored_tree(src, dst):
+    """Overlay repo-restored files into an assembled addon directory."""
+    if not src.is_dir():
+        return
+    for child in src.iterdir():
+        if child.suffix == ".rmp":
+            continue
+        target = dst / child.name
+        if child.is_dir():
+            _materialize_dir(target)
+            merge_restored_tree(child, target)
+        elif not target.exists() and not target.is_symlink():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            os.symlink(child.resolve(), target)
+
+
+def merge_restored_rmp(rmp_path, restored_rmp, old_prefix, new_prefix):
+    """Append restored rmp entries (with addon path rewritten)."""
+    if not restored_rmp.exists():
+        return
+    data = rmp_path.read_text(encoding="utf-8", errors="ignore")
+    if data and not data.endswith("\n"):
+        rmp_path.write_text(data + "\n", encoding="utf-8")
+    extra = parse_rmp(restored_rmp)
+    with rmp_path.open("a", encoding="utf-8") as fp:
+        for k, v in sorted(extra.items()):
+            fp.write(f"{k} = {v.replace(old_prefix, new_prefix)}\n")
+
+
 def parse_rmp(path):
     d = {}
     for line in open(path, encoding="utf-8", errors="ignore"):
@@ -848,6 +905,10 @@ def main():
         mm_dirs = {n.rstrip("/") for n in mm_files}
 
     p6_rmp = parse_rmp(p6 / "uqm.rmp")
+    base_extra = P6014_RESTORED / "base-extra.rmp"
+    if base_extra.exists():
+        for k, v in parse_rmp(base_extra).items():
+            p6_rmp.setdefault(k, v)
 
     # MegaMod's SIS/status code draws the player ship from
     # ship.flagship.graphics.flagship.*; point those at p6014's explorer art so
@@ -932,7 +993,7 @@ def main():
         typ, path = addr.split(":", 1)
         if typ not in file_types:
             return True
-        src = p6 / path
+        src = p6014_source(p6, path)
         if src.exists():
             if src.suffix == ".ani":
                 # an .ani without its first frame would draw nothing
@@ -942,7 +1003,10 @@ def main():
                     return False
                 return (src.parent / frame).exists()
             return True
-        return path in mm_files or path in hd_names
+        if path in mm_files or path in mm_dirs or path in hd_names:
+            return True
+        return (any(n.startswith(path + "/") for n in mm_files)
+                or any(n.startswith(path + "/") for n in hd_names))
 
     dropped = []
 
@@ -1002,11 +1066,26 @@ def main():
     entries = {**base_ids, **override_ids}
 
     def link_path(path):
-        src = p6 / path
+        src = p6014_source(p6, path)
         dst = out / path
         if not src.exists():
             return False
         dst.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_dir():
+            # A p6014 comm directory can be partially overridden by restored
+            # files (slaverace art); merge both trees into a real directory.
+            _materialize_dir(dst)
+            for base in (p6 / path, P6014_RESTORED / path):
+                if not base.is_dir():
+                    continue
+                for child in base.iterdir():
+                    target = dst / child.name
+                    if child.is_dir():
+                        if not target.exists() and not target.is_symlink():
+                            merge_restored_tree(child, target)
+                    elif not target.exists() and not target.is_symlink():
+                        os.symlink(child.resolve(), target)
+            return True
         if not dst.exists() and not dst.is_symlink():
             os.symlink(src.resolve(), dst)
         # .ani files reference sibling frame images; link those too, otherwise
@@ -1124,7 +1203,30 @@ def main():
         two.mkdir(parents=True, exist_ok=True)
         rmp2 = (p62 / "hires2x.rmp").read_text()
         rmp2 = rmp2.replace("addons/hires2x/", "addons/p6014-2x/")
+        # Drop entries whose p6014 file is missing (they are leftovers from
+        # deleted assets); falling back to the SD/base id is correct.
+        def rmp2_ok(line):
+            if "=" not in line or line.lstrip().startswith("#"):
+                return True
+            _, value = line.split("=", 1)
+            value = value.strip()
+            if ":" not in value:
+                return True
+            typ, path = value.split(":", 1)
+            if typ not in {"GFXRES", "FONTRES", "MUSICRES", "SOUNDRES",
+                           "BINTAB", "STRTAB", "CONVERSATION", "SCRIPT",
+                           "COLORMAP"}:
+                return True
+            if path.startswith("addons/p6014-2x/"):
+                rel = path[len("addons/p6014-2x/"):]
+                return ((p62 / rel).exists()
+                        or (P6014_RESTORED / "addons" / "hires2x" / rel).exists())
+            return True
+        rmp2 = "".join(line for line in rmp2.splitlines(True) if rmp2_ok(line))
         (two / "p6014-2x.rmp").write_text(rmp2)
+        merge_restored_rmp(two / "p6014-2x.rmp",
+                           P6014_RESTORED / "addons" / "hires2x" / "hires2x-extra.rmp",
+                           "addons/hires2x/", "addons/p6014-2x/")
         for entry in p62.iterdir():
             if entry.name == "hires2x.rmp":
                 continue
@@ -1142,6 +1244,7 @@ def main():
                 continue
             if not dst.exists() and not dst.is_symlink():
                 os.symlink(entry.resolve(), dst)
+        merge_restored_tree(P6014_RESTORED / "addons" / "hires2x", two)
 
     # --- p6014 4x art addon ---
     # Loaded last in HD builds (see setup.c): covers campaign-specific 4x art
@@ -1214,6 +1317,9 @@ def main():
 
         rmp = "".join(line for line in rmp.splitlines(True) if hd_has(line))
         (hd2 / "p6014-hd.rmp").write_text(rmp)
+        merge_restored_rmp(hd2 / "p6014-hd.rmp",
+                           P6014_RESTORED / "addons" / "hires4x" / "hires4x-extra.rmp",
+                           "addons/hires4x/", "addons/p6014-hd/")
         mm_hd_zip = hd
         mmod = {}
         if mm_hd_zip.exists():
@@ -1403,6 +1509,7 @@ def main():
                             os.symlink(child.resolve(), target)
 
                 merge(entry, dst)
+        merge_restored_tree(P6014_RESTORED / "addons" / "hires4x", hd2)
 
     if dropped:
         print(f"fallback to MegaMod for {len(dropped)} unresolved ids: "

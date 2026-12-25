@@ -1,0 +1,5 @@
+comm.slaverace.colortable = BINTAB:base/comm/commander/commander.ct
+comm.slaverace.dialogue = CONVERSATION:base/comm/slaverace/slaverace.txt
+comm.slaverace.font = FONTRES:base/fonts/commander.fon
+comm.slaverace.graphics = GFXRES:base/comm/slaverace/slaverace.ani
+comm.slaverace.music = MUSICRES:base/comm/commander/commander.mod

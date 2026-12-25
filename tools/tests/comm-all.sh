@@ -45,6 +45,12 @@ for race in $RACES; do
 
 	raw "comm $race"
 	raw "await comm 15000"
+	# Wait for the actual conversation to load its locale (a dropped id logs
+	# frame=0x0 later, not immediately); then let the screen settle.
+	for _ in $(seq 1 60); do
+		grep -aq "Comm: HailAlien font=" "$LOG" && break
+		sleep 0.5
+	done
 	sleep 3
 	raw "state"
 	sleep 1
@@ -70,10 +76,12 @@ for race in $RACES; do
 
 	hail=$(tail -n +"$((mark + 1))" "$LOG" 2>/dev/null | grep -a "Comm: HailAlien" |
 		tr '\n' ' ')
-	frame=$(printf '%s' "$hail" | grep -c "frame=")
-	font=$(printf '%s' "$hail" | grep -c "font=")
-	phrases=$(printf '%s' "$hail" | grep -c "phrases=")
-	music=$(printf '%s' "$hail" | grep -c "music=")
+	# Require a non-NULL pointer, not merely the substring: a dropped
+	# content id logs e.g. "frame=0x0" and used to pass this check.
+	frame=$(printf '%s' "$hail" | grep -Ec "frame=0x[0-9a-fA-F]*[1-9a-fA-F]")
+	font=$(printf '%s' "$hail" | grep -Ec "font=0x[0-9a-fA-F]*[1-9a-fA-F]")
+	phrases=$(printf '%s' "$hail" | grep -Ec "phrases=0x[0-9a-fA-F]*[1-9a-fA-F]")
+	music=$(printf '%s' "$hail" | grep -Ec "music=0x[0-9a-fA-F]*[1-9a-fA-F]")
 	files=$(tail -n +"$((emark + 1))" "$(dirname "$LOG")/engine.log" 2>/dev/null |
 		grep -ai "comm/" | sed -E "s/.*'([^']+)'.*/\1/" | sort -u | tr '\n' ' ')
 	nfiles=$(printf '%s' "$files" | wc -w | tr -d ' ')
@@ -93,6 +101,7 @@ for race in $RACES; do
 	# engine, now runs through HailAlien/DoCommunication and sets screen=comm.
 	status=PASS
 	[ "$frame" -ge 1 ] && [ "$phrases" -ge 1 ] || status=FAIL
+	if grep -aq "CRASH signal" "$LOG"; then status=FAIL; fi
 	{ [ "$nfiles" -ge 1 ] || [ "$music" -ge 1 ]; } || status=FAIL
 	# the resource ids are the authoritative "content loaded" evidence (the
 	# engine log rotates at 16 KB, so the file list can be incomplete)

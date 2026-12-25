@@ -1790,6 +1790,12 @@ InitCommunication (CONVERSATION which_comm)
 		CommData = *LocDataPtr;
 	}
 
+	/* Test harness ("comm <race>"): some race init functions arm the
+	 * attack segue even when hailing, which would stop at InitEncounter's
+	 * CONVERSE/ATTACK menu instead of reaching the conversation. */
+	if (p6014_control_force_hail ())
+		SET_GAME_STATE (BATTLE_SEGUE, 0);
+
 	if (GET_GAME_STATE (BATTLE_SEGUE) == 0)
 	{
 		// Not offered the chance to attack.

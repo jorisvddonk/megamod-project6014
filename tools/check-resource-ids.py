@@ -84,7 +84,13 @@ def check(dirs, entries, files):
         headers = list(root.rglob("resinst.h")) + list(root.rglob("iresrc.h"))
         seen = set()
         for h in headers:
-            for m in ID_RE.finditer(h.read_text(errors="ignore")):
+            text = h.read_text(errors="ignore")
+            # Strip #include directives/comments so quoted header names such as
+            # "icode.h" are not mistaken for resource ids.
+            text = "\n".join(
+                line for line in text.splitlines()
+                if not line.lstrip().startswith(("#include", "//", "/*", "*")))
+            for m in ID_RE.finditer(text):
                 rid = m.group(1)
                 if rid in seen or "." not in rid:
                     continue
@@ -97,6 +103,10 @@ def check(dirs, entries, files):
                     continue
                 rtype, path = value.split(":", 1)
                 path = path.strip()
+                # CONVERSATION values can append voice/ts paths with colons:
+                # CONVERSATION:base/comm/x/x.txt:addons/voice/x/:x.ts
+                if rtype == "CONVERSATION" and ":" in path:
+                    path = path.split(":", 1)[0].strip()
                 if rtype in FILE_TYPES and not (
                         path in files
                         or any(f.startswith(path + "/") for f in files)):

@@ -68,6 +68,32 @@ refuses it (`valgrind: Linux is required for this software`) and Valgrind does
 not support arm64 macOS; `/usr/bin/leaks` and clang's address sanitizer are the
 local alternatives. Add a check here if a new analyzer tool becomes available.
 
+### Full verifier rerun (2026-12-25)
+
+After rebasing onto upstream v0.8.6 and updating the content install, all
+verifiers pass:
+
+- `ninja -C build-p6014` and `ninja -C build-mm`: green.
+- `tools/tests/clang-analyzer.py`: `analyzed 125 files, 0 finding(s)`.
+- `python3 tools/audit-hd-content.py`: exit 0, `483 campaign art ids, 377 HD,
+  0 SD-in-HD, 96 allow-listed, 0 without an HD counterpart`.
+- `python3 tools/compare-solsys.py ...` (p6014 vs campaign, 1x):
+  `502/502 systems identical`, `2018/2018 planet surface records identical`.
+- `python3 tools/validate-campaign-map.py ~/projects/StarmapJS/src/data/map_p6014.js`:
+  499/499 exact coordinate matches, 0 missing.
+- `python3 tools/check-resource-ids.py --content ~/projects/megamod-content-p6014
+  src/uqm/campaign6014 src/uqm/ships/sis_ship`: all ids resolve (1336 ids).
+- Assembler idempotency on fresh output dirs: 5896 entries identical.
+- `tools/tests/comm-all.sh` all 36 campaign aliens: PASS with the strict
+  non-NULL check (`~/.tmp/p6014-run-verify-comm2-g1..g4`; reports under
+  `~/.tmp/comm-all-13927033`, `-13499657`, `-13735530`, `-8732822`).
+- `tools/tests/convpack-yehat.sh`: 8/8 PASS in 4x/2x/SD
+  (`~/.tmp/p6014-run-verify-convyehat-{4x,2x,sd}`).
+- `tools/tests/pkunk-conversation.sh`: 7/7 PASS
+  (`~/.tmp/p6014-run-verify-pkunk`).
+- Save/load: `~/.tmp/p6014-run-verify-saveload2` loads
+  `Detected save game state rev 8: Project 6014 campaign states`.
+
 ## 2. Content gate (agent, ~1 min)
 
 ```sh
@@ -80,6 +106,11 @@ python3 tools/assemble-campaign-content.py \
 * Must exit 0 and end with `content assembled at ...`.
 * Must be **idempotent**: run it twice, `diff -r` a snapshot of the output
   directory taken between the runs (or compare file hashes). Any diff is a bug.
+* Missing p6014 files still referenced by `uqm.rmp` are restored from
+  `assets/p6014-restored/` (Androsynth art/text/music and the unused
+  SlaveRace shell; see `assets/p6014-restored/README.md`). The assembler
+  overlays them without editing the p6014 checkout, and drops stale 2x index
+  entries whose files do not exist.
 * The rebased engine is upstream v0.8.6 (`src/uqmversion.h`) and loads
   `mm-0.8.6-content.uqm` / `mm-0.8.6-hd-content.uqm`; the content pack must
   provide the 0.8.6 resources (`graphics.cursors`, updated gamestrings and
@@ -453,11 +484,18 @@ apply - `voice=0` for every race is expected until per-module wiring exists
 (TASKS.md). Exit status is non-zero if any race fails.
 
 Pass criterion is "the conversation started and its content loaded": HailAlien
-captured a frame and phrases, and the report's `content:` line names the
-conversation's resources (frame/font/colortable/dialogue/music ids, logged by
-`Comm: content ...` in the debug log). That line is the authoritative evidence:
-the engine log rotates at 16 KB, so the `files:` list can be incomplete for
-races whose loads happen later in the run. `comm=` is now `yes` for every race including pkunk: the p6014 conversation
+captured a **non-NULL** frame, font, phrases and music (the check rejects
+`frame=0x0` etc.; a dropped content id used to pass merely because the
+substring existed), the run logged no `CRASH signal`, and the report's
+`content:` line names the conversation's resources (frame/font/colortable/
+dialogue/music ids, logged by `Comm: content ...` in the debug log). The
+script waits for `Comm: HailAlien font=` before the screenshot, and the
+harness `comm <race>` path clears `BATTLE_SEGUE` after `init_race` (some race
+init functions arm the attack segue, which otherwise stops at the
+CONVERSE/ATTACK/GAME menu instead of entering the conversation). That line is
+the authoritative evidence: the engine log rotates at 16 KB, so the `files:`
+list can be incomplete for races whose loads happen later in the run.
+`comm=` is `yes` for every race including pkunk: the p6014 conversation
 engine runs through `HailAlien`/`DoCommunication`, so it pumps `DoInput` and
 sets the `screen=comm` marker. See the dedicated pkunk exchange check below.
 
@@ -889,6 +927,9 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | rebased campaign loses p6014 story/campaign state on save/load | upstream moved the save-state bitmap to Lua (`initprops.lua`, rev 6 placeholder only), dropping p6014's rev-6 C entries. Register syreen states at rev 7 (both builds) and p6014 campaign states at rev 8 in `lua/luastate.c`, with revision tags in `load.c`. Evidence: save/load logs `Detected save game state rev 8: Project 6014 campaign states` and restores the same screen/state (`~/.tmp/p6014-run-rebase-saveload-rev8`). |
 | rebased link fails on `URQUAN_DRONE_SHIP`, `eventNames`/`eventIdNumToStr`, `MouseButtonDown` | upstream renamed the probe race to `TRANSPORT_SHIP` in p6014, added ImGui event-name references, and removed the old mouse global. Map vanilla race 23 in `RaceIDSwapper` to `TRANSPORT_SHIP`; provide the campaign `eventNames`/`eventIdNumToStr` table and declare `MouseButtonDown` in `campaign6014/compat.h`. Both `ninja -C build-p6014` and `ninja -C build-mm` green. |
 | after rebase the engine expects `mm-0.8.6-*` content packages while the installed pack is 0.8.5 | `tools/assemble-campaign-content.py` now parses the version from `src/uqmversion.h` and creates version-named symlinks to the installed package when the filenames differ; tests still use a real 0.8.6 content build for full runtime checks. |
+| `comm.androsyn.*` logs `frame=0x0 font=0x0 phrases=0x0 music=0x0` and crashes in `NPCPhrase`/`luaUqm_comm_stringNeedsInterpolate` | p6014's cleanup commits removed the Androsynth comm files still referenced by `uqm.rmp`; `comm-all.sh` counted the substring `frame=` and falsely passed it. Restored the original txt/ogg/art into `assets/p6014-restored/` (HD/2x scaled to p6014 comm frame sizes), assembler overlays them, and `comm-all.sh` now requires non-NULL pointers and checks for crash signals. Evidence: `comm-all.sh androsynth` PASS 4x/2x/SD; full 36-race sweep PASS (`~/.tmp/p6014-run-verify-comm2-g*`). |
+| `comm <race>` stops at the CONVERSE/ATTACK menu and only loads the conversation after `quit` | race init functions (e.g. Androsynth/Utwig) set `BATTLE_SEGUE=1`; the harness `force_hail` path now clears it before `InitEncounter`, and `comm-all.sh` waits for `HailAlien font=` before screenshotting. |
+| `check-resource-ids.py` reports false positives on `#include "icode.h"` / `"istrtab.h"` and colon-separated `CONVERSATION:txt:voice:ts` paths, and flags restored Androsynth/SlaveRace ids | Verifier now skips quoted include/comment lines and checks only the first CONVERSATION path; restored ids are in the assembled index. `check-resource-ids.py` exits 0 (`1336 ids`). |
 | intermittent `SIGSEGV` in `TFB_SDL_ScreenShot` (`SDL_ConvertSurfaceFormat` / `SDL_CalculateBlit`) from the control-socket `shot` command during an automated run | observed once in `~/.tmp/p6014-run-convyehat-rebase-poststate` (control thread captures while the main thread renders); not reproduced on immediate rerun (`~/.tmp/p6014-run-convyehat-rebase-poststate2`, 8/8 PASS). Re-run `tools/tests/convpack-yehat.sh` after any screenshot-path change; capture the crash backtrace if it recurs. |
 
 ## 7. Failure triage
