@@ -1440,8 +1440,10 @@ GetCPodCapacity (POINT *ppt)
 		{
 			static const Color crew_rows[] = PC_EXPLORER_CREW_COLOR_TABLE;
       
-			ppt->x = (x + 2 * line_remainder) << RESOLUTION_FACTOR;
-			ppt->y = (y << RESOLUTION_FACTOR) + P6014_SIS_CASE(12,17,34);
+			ppt->x = P6014_HD_CASE (x + 2 * line_remainder,
+					(x + 2 * line_remainder) << 1,
+					(x + 2 * line_remainder) << 2);
+			ppt->y = P6014_HD_CASE (y + 12, (y << 1) + 17, (y << 2) + 34);
       
 			if (optWhichFonts == OPT_PC)
 				SetContextForeGroundColor (crew_rows[(y-7)/2]);
@@ -1599,6 +1601,11 @@ GetSBayCapacity (POINT *ppt)
 		ppt->y = (27 - rowNr) << RESOLUTION_FACTOR;
 		if (rowNr == 9)
 			ppt->x = (40 << RESOLUTION_FACTOR);
+		if (RESOLUTION_FACTOR == 2)
+		{
+			ppt->x = P6014_HD_POS (ppt->x);
+			ppt->y = P6014_HD_POS (ppt->y);
+		}
 	}
 
 	return GetStorageBayCapacity ();
@@ -1703,8 +1710,8 @@ GetFTankCapacity (POINT *ppt)
 			which_row = (COUNT)(GetFuelTotal() * EXPLORER_MAX_FUEL_BARS
 					    / (EXPLORER_FUEL_CAPACITY));
 	
-			ppt->x = (31 << RESOLUTION_FACTOR) + which_row; // JMS_GFX
-			ppt->y = P6014_SIS_CASE(22,48,97); // JMS_GFX
+			ppt->x = P6014_HD_CASE(31,31 << 1,31 << 2) + which_row; // JMS_GFX
+			ppt->y = P6014_HD_CASE(22,48,97); // JMS_GFX
 		
 			which_row = (COUNT)(GetFuelTotal() * 10 / (EXPLORER_FUEL_CAPACITY));
 			/* The table has 11 entries; a full tank would index [11]. */
