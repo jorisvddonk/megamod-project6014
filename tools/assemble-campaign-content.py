@@ -674,6 +674,98 @@ def mmod_scale_ani(srcdir, srcani, mmzipname, mm_member, outdir, outname,
     (outdir / outname).write_text("".join(out_lines))
     return outname
 
+def _scale_png_indexed(src, dst, nw, nh):
+    """Nearest-neighbour resize of an 8-bit palette PNG, palette kept.
+
+    The hangar's power lines are animated by cycling the colour map, so their
+    frame must stay a palette image; an RGBA copy would show the raw (pink)
+    palette and never move.
+    """
+    import struct, zlib
+    data = pathlib.Path(src).read_bytes()
+    i, idat, keep = 8, b"", []
+    while i < len(data):
+        ln = struct.unpack(">I", data[i:i+4])[0]
+        typ, blk = data[i+4:i+8], data[i+8:i+8+ln]
+        if typ == b"IHDR":
+            w, h, bd, ct, _, _, inter = struct.unpack(">IIBBBBB", blk)
+            assert (bd, ct, inter) == (8, 3, 0), (bd, ct, inter)
+        elif typ == b"IDAT":
+            idat += blk
+        elif typ in (b"PLTE", b"tRNS"):
+            keep.append((typ, blk))
+        i += 12 + ln
+    raw, prev, rows, pos = zlib.decompress(idat), bytearray(w), [], 0
+    for _ in range(h):
+        f, line = raw[pos], bytearray(raw[pos+1:pos+1+w])
+        pos += 1 + w
+        for x in range(w):
+            a = line[x-1] if x else 0
+            b = prev[x]
+            c = prev[x-1] if x else 0
+            if f == 1:
+                p = a
+            elif f == 2:
+                p = b
+            elif f == 3:
+                p = (a + b) >> 1
+            elif f == 4:
+                e = a + b - c
+                pa, pb, pc = abs(e - a), abs(e - b), abs(e - c)
+                p = a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+            else:
+                p = 0
+            line[x] = (line[x] + p) & 0xff
+        rows.append(line)
+        prev = line
+
+    def chunk(typ, payload):
+        return (struct.pack(">I", len(payload)) + typ + payload
+                + struct.pack(">I", zlib.crc32(typ + payload) & 0xffffffff))
+
+    out = bytearray()
+    for y in range(nh):
+        src_row = rows[min(h - 1, int((y + 0.5) * h / nh))]
+        out.append(0)
+        out += bytes(src_row[min(w - 1, int((x + 0.5) * w / nw))]
+                     for x in range(nw))
+    pathlib.Path(dst).write_bytes(
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", nw, nh, 8, 3, 0, 0, 0))
+        + b"".join(chunk(t, b) for t, b in keep)
+        + chunk(b"IDAT", zlib.compress(bytes(out), 9))
+        + chunk(b"IEND", b""))
+
+
+# p6014's HD screens are drawn for a 1074-pixel-wide SIS window, MegaMod's is
+# 972. campaign6014/compat.h converts positions with the same ratio
+# (P6014_HD_POS), so art and code line up.
+P6014_HD_RATIO = 972 / 1074
+
+
+def mmod_use_hd_frames(srcdir, srcani, outdir, outname, frames):
+    """Replace some frames of a generated '-mmod' animation by p6014's real
+    HD drawing, scaled as one block (size and hotspot) to MegaMod's window."""
+    srcdir, outdir = pathlib.Path(srcdir), pathlib.Path(outdir)
+    src = [ln.split() for ln in (srcdir / srcani).read_text().splitlines()
+           if ln.strip()]
+    ani = outdir / outname
+    lines = ani.read_text().splitlines()
+    for n in frames:
+        name, transparent, cmap, hx, hy = src[n][:5]
+        w, h = _png_dims(srcdir / name)
+        nw, nh = round(w * P6014_HD_RATIO), round(h * P6014_HD_RATIO)
+        target = lines[n].split()[0]
+        if (srcdir / name).read_bytes()[25] == 3:
+            _scale_png_indexed(srcdir / name, outdir / target, nw, nh)
+        else:
+            _scale_png(srcdir / name, outdir / target, nw, nh)
+        lines[n] = (f"{target} {transparent} {cmap} "
+                    f"{round(int(hx) * P6014_HD_RATIO)} "
+                    f"{round(int(hy) * P6014_HD_RATIO)}")
+    ani.write_text("\n".join(lines) + "\n")
+
+
 def p6014_source(p6, rel):
     """Resolve a p6014 content-relative path, allowing repo-restored files."""
     candidate = p6 / rel
@@ -1363,23 +1455,31 @@ def main():
             # its hull-pieces layout, so the campaign must keep p6014's here.
             mmod["graphics.outfit"] = (
                 "GFXRES:addons/p6014-hd/ui/outfit-mmod.ani")
-            # Rebuild from p6014's 1x art: the outfit code positions the fuel
-            # bar and lander row in 1x coordinates scaled by the resolution
-            # factor, so only a 4x rebuild of the 1x art lines up. (p6014's
-            # hires outfit art is 4.4x, which breaks those positions.)
+            # Frame 0 (the Precursor flagship) is rebuilt from p6014's 1x art.
             mmod_scale_ani(p6 / "base" / "ui", "outfit.ani", mm_hd_zip,
                            "mm-hd/ui/outfit/outfit.ani", ui,
                            "outfit-mmod.ani", 972, 748)
+            # Frame 1, the Explorer's own screen, comes from p6014's HD art.
+            mmod_use_hd_frames(p6hd / "ui", "outfit.ani", ui,
+                               "outfit-mmod.ani", (1,))
             mmod["graphics.blueprints"] = (
                 "GFXRES:addons/p6014-hd/ui/blueprints-mmod.ani")
             mmod_scale_ani(p6 / "base" / "ui", "blueprints.ani", mm_hd_zip,
                            "mm-hd/ui/blueprints.ani", ui,
                            "blueprints-mmod.ani", 40, 24)
+            # Frame 22 is the Explorer's blueprint.
+            mmod_use_hd_frames(p6hd / "ui", "blueprints.ani", ui,
+                               "blueprints-mmod.ani", (22,))
             mmod["graphics.shipyard"] = (
                 "GFXRES:addons/p6014-hd/ui/shipyard-mmod.ani")
             mmod_scale_ani(p6 / "base" / "ui", "shipyard.ani", mm_hd_zip,
                            "mm-hd/ui/shipyard/shipyard.ani", ui,
                            "shipyard-mmod.ani", 980, 622)
+            # The hangar itself, its two door halves and the power lines.
+            # (The ship names, frames 3-23, stay rebuilt from 1x: their HD
+            # versions are incomplete.)
+            mmod_use_hd_frames(p6hd / "ui", "shipyard.ani", ui,
+                               "shipyard-mmod.ani", (0, 1, 2, 24))
             # The starbase menu buttons are painted into the art, and p6014's
             # are sized for its smaller label font - at MegaMod's 4x label
             # metrics they overflow. Keep p6014's scenery (Procyon's blue

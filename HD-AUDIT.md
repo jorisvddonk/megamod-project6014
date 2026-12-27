@@ -24,7 +24,7 @@ These are reported by the tool but never fail the audit and never warn at runtim
 | allow-list pattern | ids | example (HD frame) | why it is allowed |
 | --- | --- | --- | --- |
 | `comm.*.graphics*` | 2 | `comm.androsyn.graphics` (1074x474) | p6014 comm portraits are authored at 4.4x of its 1x portraits (1074x474), which is HD for the campaign's geometry. |
-| `graphics.blueprints` | 1 | `graphics.blueprints` (40x24) | Blueprint thumbnails: rebuilt from p6014's 10x6 1x frames at 40x24, which is already larger than MegaMod's own HD art for the id (18x16) and drawn 1:1 in the shipyard list. |
+| `graphics.blueprints` | 1 | `graphics.blueprints` (40x24) | Frame 22 (the Explorer blueprint) uses p6014's real HD drawing fitted to MegaMod's window; the other ship blueprints are rebuilt from p6014's 10x6 1x frames at 40x24, which is already larger than MegaMod's own HD art for the id (18x16) and drawn 1:1 in the shipyard list. |
 | `graphics.hyperholes` | 1 | `graphics.hyperholes` (100x100) | Hyperspace portals: same reason as graphics.hyperstars - p6014's 127-frame layout (32 per type/block) is what hyper.c indexes. |
 | `graphics.hypersuns` | 1 | `graphics.hypersuns` (45x45) | Hyperspace suns: same reason as graphics.hyperstars - p6014's 575-frame layout is what hyper.c indexes. |
 | `graphics.landenemy` | 1 | `graphics.landenemy` (1x4) | Lander enemy blip: 1x4 collision marker, not visible art. |
@@ -33,10 +33,10 @@ These are reported by the tool but never fail the audit and never warn at runtim
 | `graphics.life.50` | 1 | `graphics.life.50` (60x60) | Bio-node icon: p6014's own 4x pack draws this creature at exactly 3x (60x60 from 20x20) rather than 4x. Nothing bigger exists for the id in either pack. |
 | `graphics.npcbubble` | 1 | `graphics.npcbubble` (130x130) | Hyperspace encounter bubble: drawn from the same p6014 set as the star and portal art the campaign's hyper.c expects. |
 | `graphics.orzspace` | 1 | `graphics.orzspace` (50x47) | p6014-only space; no MegaMod equivalent. |
-| `graphics.outfit` | 1 | `graphics.outfit` (972x748) | HD outfit art is a 4x rebuild of p6014's 1x outfit frames: the outfit code positions the fuel bar and lander rows from 1x coordinates scaled by the resolution factor, and p6014's own hires outfit art is 4.4x, which breaks those positions (commit 4bdedb554). Revisit if p6014 ever ships outfit art at exactly MegaMod's geometry. |
+| `graphics.outfit` | 1 | `graphics.outfit` (972x748) | The Explorer outfit frame (frame 1) uses p6014's real HD drawing fitted to MegaMod's 972px window (P6014_HD_RATIO / P6014_HD_POS); frame 0 (the Precursor flagship) and the lander bitmaps are still rebuilt from p6014's 1x frames, which is why the manifest records the 1x source. |
 | `graphics.precbattleship` | 1 | `graphics.precbattleship` (66x158) | Shofixti crash-site wreck, drawn 1:1 in the lander's PlanetSideFrame[1] slot. p6014 redrew it upright for HD (66x158 from a 42x33 1x frame), so it is 2.7x the 1x footprint rather than 4x; that is its HD art. |
 | `graphics.segue_orzspaceportal` | 1 | `graphics.segue_orzspaceportal` (-) | p6014-only transition art; no MegaMod equivalent. |
-| `graphics.shipyard` | 1 | `graphics.shipyard` (980x622) | HD shipyard art is a 4x rebuild of p6014's 1x frames for the same reason as graphics.outfit: p6014's hires layout is 4.4x and the campaign draws the shipyard at MegaMod's 980x622 frame. |
+| `graphics.shipyard` | 1 | `graphics.shipyard` (974x575) | The hangar, its two door halves and the power lines (frames 0, 1, 2, 24) use p6014's real HD drawing fitted to MegaMod's window; the ship names and blueprint thumbnails (frames 3-23) stay rebuilt from 1x because p6014's HD versions are incomplete. |
 | `planet.*` | 1 | `planet.samatra.large` (148x74) | Planet surface stamps: rendered scaled by the planet renderer, so the source art is 1x for both modes; MegaMod has no HD art for the p6014 planet types. |
 | `ship.*.graphics.captain` | 31 | `ship.androsynth.graphics.captain` (165x90) | Captain portraits: p6014's HD captain art is 165x90 where MegaMod's HD frame is 232x128 (and the player's captain is rebuilt from p6014's 58x32 1x portrait); the shipyard draws them 1:1, so they are HD for the campaign even though they are below MegaMod's frame budget. |
 | `ship.*.graphics.*` | 42 | `ship.baul.graphics.baulspray.large` (32x36) | p6014's ships are authored at its own ~3.1-4.4x scale instead of MegaMod's frame size; the battle/melee engine draws ship sprites at 1:1, so these are HD for the campaign even when they differ from MegaMod's frame budget for that ship. |
@@ -447,7 +447,7 @@ Art the assembler rescales/rebuilds into MegaMod's HD geometry. The `built from`
 | `graphics.flagship` | 52x52 | `addons/p6014-hd/nav/explorer_ip-mmod.ani` | `addons/hires4x/ships/explorer/explorer-big-000.png` (131x144) | OK |
 | `graphics.flagshipstatus` | 252x548 | `addons/p6014-hd/ui/flagshipstatus-mmod.ani` | `addons/hires4x/ui/flagshipstatus.ani` (190x548) | OK |
 | `graphics.outfit` | 972x748 | `addons/p6014-hd/ui/outfit-mmod.ani` | `base/ui/outfit.ani` (243x187) | allow-listed |
-| `graphics.shipyard` | 980x622 | `addons/p6014-hd/ui/shipyard-mmod.ani` | `base/ui/shipyard.ani` (244x155) | allow-listed |
+| `graphics.shipyard` | 974x575 | `addons/p6014-hd/ui/shipyard-mmod.ani` | `base/ui/shipyard.ani` (244x155) | allow-listed |
 | `graphics.starbase` | 1280x960 | `addons/p6014-hd/ui/starbase-mmod.ani` | - | OK |
 | `graphics.starbase_gaia` | 1280x960 | `addons/p6014-hd/ui/starbase_gaia-mmod.ani` | - | OK |
 | `graphics.starbase_procyon` | 1280x960 | `addons/p6014-hd/ui/starbase_procyon-mmod.ani` | - | OK |

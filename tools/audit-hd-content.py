@@ -151,19 +151,22 @@ ALLOWLIST = [
      "and SD mode has no art for creature 30. HD loads p6014's 47x48 4x "
      "frames, which are correct; the missing SD frame is a p6014 content bug."),
     ("graphics.outfit",
-     "HD outfit art is a 4x rebuild of p6014's 1x outfit frames: the outfit "
-     "code positions the fuel bar and lander rows from 1x coordinates scaled "
-     "by the resolution factor, and p6014's own hires outfit art is 4.4x, "
-     "which breaks those positions (commit 4bdedb554). Revisit if p6014 ever "
-     "ships outfit art at exactly MegaMod's geometry."),
+     "The Explorer outfit frame (frame 1) uses p6014's real HD drawing "
+     "fitted to MegaMod's 972px window (P6014_HD_RATIO / P6014_HD_POS); frame "
+     "0 (the Precursor flagship) and the lander bitmaps are still rebuilt "
+     "from p6014's 1x frames, which is why the manifest records the 1x "
+     "source."),
     ("graphics.shipyard",
-     "HD shipyard art is a 4x rebuild of p6014's 1x frames for the same "
-     "reason as graphics.outfit: p6014's hires layout is 4.4x and the "
-     "campaign draws the shipyard at MegaMod's 980x622 frame."),
+     "The hangar, its two door halves and the power lines (frames 0, 1, 2, "
+     "24) use p6014's real HD drawing fitted to MegaMod's window; the ship "
+     "names and blueprint thumbnails (frames 3-23) stay rebuilt from 1x "
+     "because p6014's HD versions are incomplete."),
     ("graphics.blueprints",
-     "Blueprint thumbnails: rebuilt from p6014's 10x6 1x frames at 40x24, "
-     "which is already larger than MegaMod's own HD art for the id (18x16) "
-     "and drawn 1:1 in the shipyard list."),
+     "Frame 22 (the Explorer blueprint) uses p6014's real HD drawing fitted "
+     "to MegaMod's window; the other ship blueprints are rebuilt from "
+     "p6014's 10x6 1x frames at 40x24, which is already larger than "
+     "MegaMod's own HD art for the id (18x16) and drawn 1:1 in the "
+     "shipyard list."),
 ]
 
 # Resolution-variant ids: p6014 uses RES_CASE() with '<id>', '<id>2x' and

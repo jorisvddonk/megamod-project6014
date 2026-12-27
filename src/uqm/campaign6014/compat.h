@@ -56,6 +56,14 @@ extern "C" {
 #define P6014_SIS_CASE(a,b,c) (RESOLUTION_FACTOR == 0 ? (a) \
         : (RESOLUTION_FACTOR == 1 ? (b) : ((c) * 4 / 3)))
 
+/* p6014's full-window HD screens (outfit, shipyard) are the other case: they
+ * were drawn for a 1074-pixel-wide window and MegaMod's is 972. The content
+ * assembler scales that art by the same ratio (P6014_HD_RATIO), so a position
+ * measured on p6014's HD screen goes through here. */
+#define P6014_HD_POS(c) ((c) * 972 / 1074)
+#define P6014_HD_CASE(a,b,c) (RESOLUTION_FACTOR == 0 ? (a) \
+        : (RESOLUTION_FACTOR == 1 ? (b) : P6014_HD_POS (c)))
+
 /* p6014 32-bit game-state helpers */
 /* MegaMod stores states by name; p6014's 32-bit accessors were used for
  * battle-group refs that fit in the 8-bit state anyway. */

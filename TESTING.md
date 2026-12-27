@@ -96,8 +96,8 @@ verifiers pass:
 
 ### Dec 27 fault-fix verification (2026-12-27)
 
-Applied the requested subset of `twelve-fixes.patch` (all P0; P1 5, 7, 8,
-9, 10, 11) and verified:
+Applied `twelve-fixes.patch` (all P0; P1 5, 6, 7, 8, 9, 10, 11) and
+verified:
 
 - Both ninja builds green; `tools/tests/clang-analyzer.py`: `analyzed 125
   files, 0 finding(s)` (also caught and fixed an uninitialised `positions[]`
@@ -120,6 +120,25 @@ Applied the requested subset of `twelve-fixes.patch` (all P0; P1 5, 7, 8,
   at the bottom of the picture in `~/.tmp/p6014-run-verify-bottom-text2/shots`.
   2x/SD logs use the 220/107px picture height: `px=(243,209,437)` and
   `px=(122,102,219)` (`~/.tmp/p6014-run-verify-bottom-{2x,sd}`).
+- **Outfit/shipyard HD art and positions (P1 #6):** assembler now replaces
+  outfit frame 1, blueprint frame 22 and shipyard frames 0/1/2/24 with
+  p6014's `hires4x` drawings fitted to MegaMod's 972px window
+  (`mmod_use_hd_frames`, keeping frame 24 a palette PNG so the hangar power
+  lines still animate), and `outfit.c`/`shipyard.c` use `P6014_HD_POS` /
+  `P6014_HD_CASE` for the lander boxes, fuel bar, hangar and blueprint tank
+  positions. 4x screenshots
+  (`~/.tmp/p6014-run-verify-p16-4x5/shots/…01-outfit`, `…02-shipyard`) show
+  the HD Explorer screen, lander icon inside its box, fuel bar in its housing,
+  HD Explorer blueprint and hangar with no pink lines or misplaced bays.
+  2x/SD outfit art now also fills the fuel housing correctly: the bar rect is
+  chosen per mode (`RES_CASE`) in `DrawExplorerFuelBar` so it matches p6014's
+  243x187 / 537x414 art (`~/.tmp/p6014-run-verify-p16b-{2x,sd}/shots`).
+  FUEL adjust (`Return` then Up/Down) now redraws the outfit frame before the
+  bar and suppresses `RedistributeFuel`'s p6014 column drawing; draining fuel
+  shrinks the bar and leaves no stray block (`~/.tmp/p6014-run-verify-p16-fueldrain`
+  at 4x; `~/.tmp/p6014-run-verify-p16-drain-{sd,2x}` at 170 fuel). Escape
+  returns to outfit menu (0), a second Escape returns to the starbase; no
+  hang/crash.
 - **FUEL gauge / landers:** `~/.tmp/p6014-run-verify-sis-map/shots/…01-flight-sis`
   shows FUEL and its value fully visible in the 4x SIS panel; 2x subtitle
   screenshot in `~/.tmp/p6014-run-verify-dec27-conv2x/shots` also shows FUEL.
@@ -142,7 +161,8 @@ Applied the requested subset of `twelve-fixes.patch` (all P0; P1 5, 7, 8,
   (`QuestVM: place era=PRESENT map=TRUESPACE place=HOME_SYSTEM`).
 - **Palette PNGs without sips:** assembler run with `PATH=/opt/homebrew/bin`
   (no `sips`/`swift`) exits 0 and is idempotent across fresh output dirs
-  (`5896` entries identical: `~/.tmp/assemble-idem-c/d`).
+  (`5896` entries identical; including the new HD outfit/shipyard frame
+  replacement: `~/.tmp/assemble-p16-a/b`).
 - Full `comm-all.sh` 36-race sweep PASS with strict non-NULL check
   (`~/.tmp/p6014-run-verify-comm3-g1..g4`; reports
   `~/.tmp/comm-all-8233270`, `-1975965`, `-6478749`, `-12886346`); pkunk 7/7
@@ -177,8 +197,9 @@ python3 tools/assemble-campaign-content.py \
   the missing cursor resource is guarded in `setup.c`, but runtime checks
   require the 0.8.6 content).
 * Art invariants worth eyeballing: SIS panel frame is 252x548, outfit frames
-  972x748, starbase backdrop is the **blue** Procyon art (red = slave shield,
-  wrong for Procyon).
+  972x748 (frame 1 from p6014's HD art), shipyard frame 0 is 974x575 and
+  blueprint frame 22 is 974x179 (also from p6014's HD art), starbase backdrop
+  is the **blue** Procyon art (red = slave shield, wrong for Procyon).
 * Lander scan nodes (`graphics.life.<n>`, `graphics.circles_<x>`,
   `graphics.precbattleship`) are drawn 1:1 in the lander's 4x map context, so
   `addons/p6014-hd/p6014-hd.rmp` must define **every** `graphics.life.<n>` id
@@ -1002,6 +1023,9 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | coloured lines across starmap on first open | `ActivateStarShip(SPHERE_INITIAL)` set `known_strength = -10` in MegaMod's unsigned `COUNT`, producing a map-spanning sphere. Patch uses `1`; first-open screenshot `~/.tmp/p6014-run-verify-sis-map/shots/…02-starmap-first-open`. |
 | no commander music after an F12 conversation; flying beeps after leaving overlay | Debug conversation wrote `TzoOwnsMusic` into the shared commander `LOCDATA` and left menu sounds set. Patch works on a copied `LOCDATA` and saves/restores `GetMenuSounds`; verified commander content/music after debug pack in `~/.tmp/p6014-run-verify-f12-leak`; convpack 8/8 PASS in 4x/2x/SD. |
 | full-window choice list jumps and leaves half the box empty | Old scroll hid whole choices; patch scrolls by lines, clips partial top/bottom lines and keeps selected choice visible. Evidence 4x `~/.tmp/p6014-run-verify-scroll12/shots` and 2x/SD runs. |
+| outfit/shipyard HD screens show upscaled 1x art: landers under their boxes, pink lines across the ship, new ships below their bays | The assembler rebuilt every outfit/blueprint/shipyard frame from p6014's 1x art; the HD screens are now fitted from `hires4x` (outfit frame 1, blueprint 22, shipyard 0/1/2/24) and positions converted with `P6014_HD_POS`. Frame 24 stays a palette PNG so the power-line colour cycling works. Evidence 4x/2x/SD screenshots `~/.tmp/p6014-run-verify-p16-4x5`, `~/.tmp/p6014-run-verify-p16b-{2x,sd}`. |
+| Explorer outfit fuel bar drawn in the wrong place in SD/2x or over the ship | `DrawExplorerFuelBar` used HD-only coordinates (the patch's 110,86,104,36 only fits the 972x748 frame); p6014 ships separate 243x187 and 537x414 art, so the bar rect is now `RES_CASE(31,61,110)` / `RES_CASE(22,47,86)` / `RES_CASE(21,58,104)` / `RES_CASE(6,12,36)`. Evidence 2x/SD screenshots in `~/.tmp/p6014-run-verify-p16b-{2x,sd}/shots`. |
+| draining/adjusting fuel in the outfit screen leaves old gradient cells or a stray fuel block under the capsule | `ChangeFuelQuantity` called `RedistributeFuel` unsuppressed (drawing p6014's column coords) and never redrew the capsule background; the outfit frame is now kept while the screen is up and `RedrawExplorerOutfit` stamps it, the bar and the landers after a fuel change. Evidence `~/.tmp/p6014-run-verify-p16-fueldrain` (4x, 200→160) and `~/.tmp/p6014-run-verify-p16-drain-{sd,2x}` (200→170). |
 
 ## 7. Failure triage
 

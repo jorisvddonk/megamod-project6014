@@ -97,16 +97,20 @@ DrawModuleStrings (MENU_STATE *pMS, BYTE NewModule)
 }
 
 
-/* The Explorer outfit art paints the fuel housing (art coords 110..214 by
- * 85..120 at MegaMod's 972x744 frame) with an empty bar; p6014 fills it from
- * code. Draw the fill here so it lines up with the scaled art. */
+/* The Explorer outfit art paints the fuel housing with an empty bar; p6014
+ * fills it from code. Each resolution uses its own art size, so measure the
+ * housing there: SD 243x187 (window 31,22 21x6), 2x 537x414 (61,47 58x12),
+ * HD 972x748 (110,86 104x36). */
 static void
 DrawExplorerFuelBar (void)
 {
 	DWORD fuel = GLOBAL_SIS (FuelOnBoard);
 	DWORD capacity = EXPLORER_FUEL_CAPACITY;
 	static const Color fuel_colors[] = FUEL_COLOR_TABLE;
-	const COUNT bar_x = 115, bar_y = 70, bar_w = 115, bar_h = 30;
+	const COUNT bar_x = RES_CASE (31, 61, 110);
+	const COUNT bar_y = RES_CASE (22, 47, 86);
+	const COUNT bar_w = RES_CASE (21, 58, 104);
+	const COUNT bar_h = RES_CASE (6, 12, 36);
 	COUNT i, cells;
 	CONTEXT old = SetContext (SpaceContext);
 
@@ -139,6 +143,11 @@ DrawExplorerFuelBar (void)
  * still has to redistribute the fuel state, but its own column drawing lands
  * outside the outfit art. */
 static BOOLEAN suppressFuelDraw;
+
+/* The Explorer outfit frame is kept while the screen is up so the fuel bar can
+ * be redrawn over a clean copy of the art (otherwise draining fuel leaves old
+ * gradient cells behind). */
+static FRAME explorer_outfit_frame;
 
 static void
 RedistributeFuel (void)
@@ -187,11 +196,16 @@ RedistributeFuel (void)
 #define LANDER_X (24 << RESOLUTION_FACTOR) // JMS_GFX
 #define LANDER_Y (67 << RESOLUTION_FACTOR) // JMS_GFX
 
-/* Positions measured from the 4x outfit art: the LANDERS boxes sit at
- * x 705..885, y 65..105, so the icons go underneath, centred. */
-#define EXPLORER_LANDER_X (RES_BOOL (180 << RESOLUTION_FACTOR, 775)) // JMS_GFX
-#define EXPLORER_LANDER_Y (RES_BOOL (18 << RESOLUTION_FACTOR, 112)) // JMS_GFX
+/* The LANDERS boxes of the HD outfit art: 43x50, one every 54.5 pixels from
+ * (648,62) in the 972x748 frame. */
+#define EXPLORER_LANDER_X (RES_BOOL (180 << RESOLUTION_FACTOR, 648)) // JMS_GFX
+#define EXPLORER_LANDER_Y (RES_BOOL (18 << RESOLUTION_FACTOR, 62)) // JMS_GFX
+#define EXPLORER_LANDER_BOX_W 43
+#define EXPLORER_LANDER_BOX_H 50
 #define LANDER_WIDTH (15 << RESOLUTION_FACTOR) // JMS_GFX
+#define EXPLORER_LANDER_STEP P6014_HD_CASE(15,30,60)
+#define LANDER_STEP (GET_GAME_STATE (WHICH_SHIP_PLAYER_HAS) == 0 \
+		? EXPLORER_LANDER_STEP : LANDER_WIDTH)
 
 static void
 DisplayLanders (MENU_STATE *pMS)
@@ -222,14 +236,35 @@ DisplayLanders (MENU_STATE *pMS)
 		for (i = 0; i < GLOBAL_SIS (NumLanders); ++i)
 		{
 			DrawStamp (&s);
-			s.origin.x += LANDER_WIDTH;
+			s.origin.x += LANDER_STEP;
 		}
 
 		SetContextForeGroundColor (BLACK_COLOR);
 		for (; i < MAX_LANDERS; ++i)
 		{
-			DrawFilledStamp (&s);
-			s.origin.x += LANDER_WIDTH;
+			if (IS_HD && GET_GAME_STATE (WHICH_SHIP_PLAYER_HAS) == 0)
+			{	/* MegaMod's icon is as wide as the box: wiping its shape
+				 * would eat the outline, so redraw the empty box. The art
+				 * has three; the campaign lets you buy more. */
+				RECT r;
+
+				r.corner = s.origin;
+				r.extent.width = EXPLORER_LANDER_BOX_W + 1;
+				r.extent.height = EXPLORER_LANDER_BOX_H;
+				SetContextForeGroundColor (i < 3
+						? BUILD_COLOR_RGBA (0x00, 0x10, 0xAA, 0xFF)
+						: BLACK_COLOR);
+				DrawFilledRectangle (&r);
+				r.corner.x += 3;
+				r.corner.y += 3;
+				r.extent.width -= 6;
+				r.extent.height -= 6;
+				SetContextForeGroundColor (BLACK_COLOR);
+				DrawFilledRectangle (&r);
+			}
+			else
+				DrawFilledStamp (&s);
+			s.origin.x += LANDER_STEP;
 		}
 	}
 }
@@ -560,7 +595,7 @@ DoInstallModule (MENU_STATE *pMS)
 			if (NewState == pMS->CurState)
 			{
 				if (NewState == PLANET_LANDER || NewState == EMPTY_SLOT + 3)
-					w = LANDER_WIDTH;
+					w = LANDER_STEP;
 				else
 					w = SHIP_PIECE_OFFSET;
 
@@ -587,10 +622,10 @@ InitFlash:
 							pMS->flash_rect0.corner.x = LANDER_X - (1 << RESOLUTION_FACTOR); // JMS_GFX
 							pMS->flash_rect0.corner.y = LANDER_Y - (1 << RESOLUTION_FACTOR); // JMS_GFX
 						}
-						pMS->flash_rect0.extent.width = P6014_SIS_CASE(11 + 2,22 + 4,40 + 8); // JMS_GFX
-						pMS->flash_rect0.extent.height = P6014_SIS_CASE(13 + 2,26 + 4,48 + 8); // JMS_GFX
+						pMS->flash_rect0.extent.width = RES_BOOL ((11 + 2) << RESOLUTION_FACTOR, 43 + 8); // JMS_GFX
+						pMS->flash_rect0.extent.height = RES_BOOL ((13 + 2) << RESOLUTION_FACTOR, 50 + 8); // JMS_GFX
 
-						w = LANDER_WIDTH;
+						w = LANDER_STEP;
 						break;
 					case FUSION_THRUSTER:
 					case EMPTY_SLOT + 0:
@@ -635,7 +670,22 @@ InitFlash:
 }
 
 static void
-ChangeFuelQuantity (void)
+RedrawExplorerOutfit (MENU_STATE *pMS)
+{
+	if (explorer_outfit_frame)
+	{
+		STAMP s;
+
+		s.origin.x = s.origin.y = 0;
+		s.frame = explorer_outfit_frame;
+		DrawStamp (&s);
+	}
+	DrawExplorerFuelBar ();
+	DisplayLanders (pMS);
+}
+
+static void
+ChangeFuelQuantity (MENU_STATE *pMS)
 {
 	RECT r;
 	
@@ -648,8 +698,12 @@ ChangeFuelQuantity (void)
 		if (GetFTankCapacity (&r.corner) > GLOBAL_SIS (FuelOnBoard)
 			&& GLOBAL_SIS (ResUnits) >= (DWORD)GLOBAL (FuelCost))
 		{
+			suppressFuelDraw = TRUE;
 			RedistributeFuel();
+			suppressFuelDraw = FALSE;
 			DeltaSISGauges (0, FUEL_TANK_SCALE, -GLOBAL (FuelCost));
+			if (GET_GAME_STATE (WHICH_SHIP_PLAYER_HAS) == CHMMR_EXPLORER_SHIP)
+				RedrawExplorerOutfit (pMS);
 			SetContext (StatusContext);
 			GetGaugeRect (&r, FALSE);
 			SetFlashRect (&r, FALSE);
@@ -668,7 +722,11 @@ ChangeFuelQuantity (void)
 		{
 			DeltaSISGauges (0, -FUEL_TANK_SCALE,
 				GLOBAL (FuelCost));
+			suppressFuelDraw = TRUE;
 			RedistributeFuel();
+			suppressFuelDraw = FALSE;
+			if (GET_GAME_STATE (WHICH_SHIP_PLAYER_HAS) == CHMMR_EXPLORER_SHIP)
+				RedrawExplorerOutfit (pMS);
 		}
 		else
 		{	// no fuel left to drain
@@ -722,6 +780,7 @@ DoOutfit (MENU_STATE *pMS)
 			if (GET_GAME_STATE(WHICH_SHIP_PLAYER_HAS) == CHMMR_EXPLORER_SHIP)
 			  {
 				s.frame = SetAbsFrameIndex(s.frame, 1);
+				explorer_outfit_frame = s.frame;
 			  }
 
 			LockMutex (GraphicsLock);
@@ -734,7 +793,8 @@ DoOutfit (MENU_STATE *pMS)
 			SetContext (SpaceContext);
 
 			DrawStamp (&s);
-			DestroyDrawable (ReleaseDrawable (s.frame));
+			if (!explorer_outfit_frame)
+				DestroyDrawable (ReleaseDrawable (s.frame));
 
 			if (GET_GAME_STATE(WHICH_SHIP_PLAYER_HAS) == CHMMR_EXPLORER_SHIP)
 			{
@@ -832,6 +892,11 @@ DoOutfit (MENU_STATE *pMS)
 		else
 		{
 ExitOutfit:
+			if (explorer_outfit_frame)
+			{
+				DestroyDrawable (ReleaseDrawable (explorer_outfit_frame));
+				explorer_outfit_frame = 0;
+			}
 			DestroyDrawable (ReleaseDrawable (pMS->CurFrame));
 			pMS->CurFrame = 0;
 			DestroyDrawable (ReleaseDrawable (pMS->ModuleFrame));
@@ -899,7 +964,7 @@ ExitOutfit:
 
 		if (pMS->CurState == OUTFIT_DOFUEL)
 		{
-			ChangeFuelQuantity ();
+			ChangeFuelQuantity (pMS);
 			SleepThread (ONE_SECOND / 30);
 		}
 		else
