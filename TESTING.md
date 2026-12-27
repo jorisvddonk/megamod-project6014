@@ -126,7 +126,10 @@ verified:
   (`mmod_use_hd_frames`, keeping frame 24 a palette PNG so the hangar power
   lines still animate), and `outfit.c`/`shipyard.c` use `P6014_HD_POS` /
   `P6014_HD_CASE` for the lander boxes, fuel bar, hangar and blueprint tank
-  positions. 4x screenshots
+  positions; `sis.c`'s `GetCPodCapacity`/`GetSBayCapacity`/`GetFTankCapacity`
+  follow the same HD scale for blueprint crew/storage/fuel dots (verified 4x
+  shipyard blueprint: `~/.tmp/p6014-run-verify-p16-sis-hunks4x/shots`).
+  4x screenshots
   (`~/.tmp/p6014-run-verify-p16-4x5/shots/…01-outfit`, `…02-shipyard`) show
   the HD Explorer screen, lander icon inside its box, fuel bar in its housing,
   HD Explorer blueprint and hangar with no pink lines or misplaced bays.
