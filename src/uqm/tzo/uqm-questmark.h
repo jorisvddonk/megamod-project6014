@@ -50,6 +50,10 @@ const char *questmarkDebugContextDiffLine (int index);
 
 LOCDATA *init_questmark_comm (const char *bytecodeFile);
 
+/* Apply the comm presentation (shell, font, text layout) that was staged when
+ * the given subtitle page was emitted. Safe to call with NULL. */
+BOOLEAN questmarkApplyPagePresentation (const void *data);
+
 /* Real conversation-player playback for the debug-tools convpack menu.
  * Wraps a compiled script in the same starbase LOCDATA shell used by
  * content overrides and returns it ready for the comm pipeline; sandbox

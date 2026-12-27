@@ -26,6 +26,7 @@ struct tfb_soundchunk
 	int tag_me;                 // set for chunks with subtitles
 	uint32 track_num;           // logical track #, comm code needs this
 	UNICODE *text;              // subtitle text
+	void *data;                 // optional per-page caller data
 	CallbackFunction callback;  // comm callback, executed on chunk start
 	struct tfb_soundchunk *next;
 };

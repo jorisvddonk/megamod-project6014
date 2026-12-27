@@ -132,6 +132,7 @@ static ENCOUNTER_STATE *pCurInputState;
 static BOOLEAN clear_subtitles;
 static BOOLEAN next_page = FALSE;
 static TEXT SubtitleText;
+static const void *last_page_presentation = NULL;
 static const UNICODE *last_subtitle;
 
 static CONTEXT TextCacheContext;
@@ -1924,6 +1925,7 @@ HailAlien (void)
 
 	SetUpCommData ();
 
+	last_page_presentation = NULL;
 	SubtitleText.baseline.x = RES_SCALE (CommData.AlienTextBaseline.x);
 	SubtitleText.baseline.y = RES_SCALE (CommData.AlienTextBaseline.y);
 	SubtitleText.align = CommData.AlienTextAlign;
@@ -2439,6 +2441,7 @@ ClearSubtitles (void)
 {
 	clear_subtitles = TRUE;
 	last_subtitle = NULL;
+	last_page_presentation = NULL;
 	SubtitleText.pStr = NULL;
 	SubtitleText.CharCount = 0;
 }
@@ -2471,6 +2474,8 @@ static void
 CheckSubtitles (BOOLEAN really)
 {
 	const UNICODE *pStr;
+	const void *page_pres;
+	BOOLEAN pres_changed;
 	POINT baseline;
 	TEXT_ALIGN align;
 	COUNT num;
@@ -2483,11 +2488,35 @@ CheckSubtitles (BOOLEAN really)
 	}
 
 	pStr = GetTrackSubtitle ();
+	page_pres = GetTrackSubtitleData ();
+	pres_changed = (page_pres != last_page_presentation);
+	if (pres_changed)
+	{
+		BOOLEAN shell_changed = FALSE;
+
+		if (page_pres != NULL)
+			shell_changed = questmarkApplyPagePresentation (page_pres);
+		last_page_presentation = page_pres;
+		if (shell_changed)
+		{
+			CONTEXT old_context;
+			RECT clear_rect;
+
+			old_context = SetContext (AnimContext);
+			GetContextClipRect (&clear_rect);
+			clear_rect.corner.x = clear_rect.corner.y = 0;
+			SetContextForeGroundColor (BLACK_COLOR);
+			DrawFilledRectangle (&clear_rect);
+			SetColorMap (GetColorMapAddress (CommData.AlienColorMap));
+			InitCommAnimations ();
+			SetContext (old_context);
+		}
+	}
 	baseline.x = RES_SCALE (CommData.AlienTextBaseline.x);
 	baseline.y = RES_SCALE (CommData.AlienTextBaseline.y);
 	align = CommData.AlienTextAlign;
 
-	if (pStr != SubtitleText.pStr ||
+	if (pStr != SubtitleText.pStr || pres_changed ||
 		SubtitleText.baseline.x != baseline.x ||
 		SubtitleText.baseline.y != baseline.y ||
 		SubtitleText.align != align)

@@ -53,6 +53,10 @@ extern void FastReverse_Page (void);
 extern void FastForward_Page (void);
 
 extern void SpliceTrack (UNICODE *filespec, UNICODE *textspec, UNICODE *TimeStamp, CallbackFunction cb);
+/* Like SpliceTrack, with an opaque pointer attached to every subtitle page
+ * the call queues; retrieve the current page's pointer with
+ * GetTrackSubtitleData(). */
+extern void SpliceTrackData (UNICODE *filespec, UNICODE *textspec, UNICODE *TimeStamp, CallbackFunction cb, void *pageData);
 extern void SpliceMultiTrack (UNICODE *TrackNames[], UNICODE *TrackText);
 
 extern int GetTrackPosition (int in_units);
@@ -64,6 +68,7 @@ extern SUBTITLE_REF GetNextTrackSubtitle (SUBTITLE_REF LastRef);
 extern const UNICODE *GetTrackSubtitleText (SUBTITLE_REF SubRef);
 
 extern const UNICODE *GetTrackSubtitle (void);
+extern const void *GetTrackSubtitleData (void);
 extern COUNT GetSubtitleNumberByTrack (COUNT track);
 extern DWORD RecalculateDelay (DWORD numChars, BOOLEAN talk);
 

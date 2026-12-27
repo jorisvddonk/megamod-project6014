@@ -186,6 +186,7 @@ static ENCOUNTER_STATE *pCurInputState;
 
 static BOOLEAN clear_subtitles;
 static TEXT SubtitleText;
+static const void *last_page_presentation = NULL;
 static const UNICODE *last_subtitle;
 
 
@@ -1585,6 +1586,7 @@ HailAlien (void)
 		TFB_SeedRandom(tmpseed);
 	
 	
+	last_page_presentation = NULL;
 	SubtitleText.baseline = CommData.AlienTextBaseline;
 	SubtitleText.align = CommData.AlienTextAlign;
 
@@ -2065,6 +2067,7 @@ ClearSubtitles (void)
 {
 	clear_subtitles = TRUE;
 	last_subtitle = NULL;
+	last_page_presentation = NULL;
 	SubtitleText.pStr = NULL;
 	SubtitleText.CharCount = 0;
 }
@@ -2073,21 +2076,50 @@ static void
 CheckSubtitles (void)
 {
 	const UNICODE *pStr;
+	const void *page_pres;
+	BOOLEAN pres_changed;
 
 	pStr = GetTrackSubtitle ();
+	page_pres = GetTrackSubtitleData ();
+	pres_changed = (page_pres != last_page_presentation);
+	if (pres_changed)
+	{
+		BOOLEAN shell_changed = FALSE;
 
-	if (pStr != SubtitleText.pStr)
+		if (page_pres != NULL)
+			shell_changed = questmarkApplyPagePresentation (page_pres);
+		last_page_presentation = page_pres;
+		if (shell_changed)
+		{
+			CONTEXT old_context;
+			RECT clear_rect;
+
+			old_context = SetContext (AnimContext);
+			GetContextClipRect (&clear_rect);
+			clear_rect.corner.x = clear_rect.corner.y = 0;
+			SetContextForeGroundColor (BLACK_COLOR);
+			DrawFilledRectangle (&clear_rect);
+			SetColorMap (GetColorMapAddress (CommData.AlienColorMap));
+			InitCommAnimations ();
+			SetContext (old_context);
+		}
+	}
+
+	if (pStr != SubtitleText.pStr || pres_changed)
 	{	// Subtitles changed
 		clear_subtitles = TRUE;
-		// Baseline may be updated by the ZFP
+		// Baseline may be updated by the ZFP or a page's presentation
 		SubtitleText.baseline = CommData.AlienTextBaseline;
 		SubtitleText.align = CommData.AlienTextAlign;
-		SubtitleText.pStr = pStr;
-		// may have been cleared too
-		if (pStr)
-			SubtitleText.CharCount = (COUNT)~0;
-		else
-			SubtitleText.CharCount = 0;
+		if (pStr != SubtitleText.pStr)
+		{
+			SubtitleText.pStr = pStr;
+			// may have been cleared too
+			if (pStr)
+				SubtitleText.CharCount = (COUNT)~0;
+			else
+				SubtitleText.CharCount = 0;
+		}
 	}
 }
 

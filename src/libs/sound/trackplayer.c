@@ -441,7 +441,7 @@ SpliceMultiTrack (UNICODE *TrackNames[], UNICODE *TrackText)
 
 // XXX: This code and the entire trackplayer are begging to be overhauled
 void
-SpliceTrack (UNICODE *TrackName, UNICODE *TrackText, UNICODE *TimeStamp, CallbackFunction cb)
+SpliceTrackData (UNICODE *TrackName, UNICODE *TrackText, UNICODE *TimeStamp, CallbackFunction cb, void *pageData)
 {
 	static UNICODE last_track_name[128] = "";
 	static unsigned long dec_offset = 0;
@@ -496,6 +496,7 @@ SpliceTrack (UNICODE *TrackName, UNICODE *TrackText, UNICODE *TimeStamp, Callbac
 			if (next_sub)
 			{	// nodes prepared by previous call, just fill in the subs
 				next_sub->text = pages[page];
+				next_sub->data = pageData;
 				last_sub = next_sub;
 			}
 			else
@@ -513,6 +514,7 @@ SpliceTrack (UNICODE *TrackName, UNICODE *TrackText, UNICODE *TimeStamp, Callbac
 				chunks_tail->tag_me = 1;
 				chunks_tail->track_num = track_count - 1;
 				chunks_tail->text = pages[page];
+				chunks_tail->data = pageData;
 				chunks_tail->callback = cb;
 				// TODO: We may have to tag only one page with a callback
 				//cb = NULL;
@@ -610,6 +612,7 @@ SpliceTrack (UNICODE *TrackName, UNICODE *TrackText, UNICODE *TimeStamp, Callbac
 					chunks_tail->text = pages[page];
 					last_sub = chunks_tail;
 				}
+				chunks_tail->data = pageData;
 				chunks_tail->callback = cb;
 				// TODO: We may have to tag only one page with a callback
 				//cb = NULL;
@@ -617,6 +620,12 @@ SpliceTrack (UNICODE *TrackName, UNICODE *TrackText, UNICODE *TimeStamp, Callbac
 			no_page_break = 0;
 		}
 	}
+}
+
+void
+SpliceTrack (UNICODE *TrackName, UNICODE *TrackText, UNICODE *TimeStamp, CallbackFunction cb)
+{
+	SpliceTrackData (TrackName, TrackText, TimeStamp, cb, NULL);
 }
 
 // This function figures out the chunk that should be playing based on
@@ -888,6 +897,22 @@ GetTrackSubtitle (void)
 	UnlockMutex (soundSource[SPEECH_SOURCE].stream_mutex);
 
 	return cur_sub;
+}
+
+const void *
+GetTrackSubtitleData (void)
+{
+	const void *data = NULL;
+
+	if (!sound_sample)
+		return NULL; // not playing anything
+
+	LockMutex (soundSource[SPEECH_SOURCE].stream_mutex);
+	if (cur_sub_chunk)
+		data = cur_sub_chunk->data;
+	UnlockMutex (soundSource[SPEECH_SOURCE].stream_mutex);
+
+	return data;
 }
 
 COUNT

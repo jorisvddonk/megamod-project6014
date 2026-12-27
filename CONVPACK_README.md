@@ -135,13 +135,21 @@ Presentation is driven by explicit Tzo signals in the script, not by inferring
 things from convpack JSON metadata or speaker names. Put initial setup in the
 setup block (the instructions before the `__start` label, e.g. at the start of
 the Tzo program; this runs on every meeting, including return visits) and
-repeat the same signals later to change presentation at runtime. Signals are underscore-prefixed optional host hooks: their handlers
-peek at stack arguments without popping them, so the script/compiler emits the
-matching `pop`s. Unresolved `_` signals are no-ops in plain Tzo hosts.
+repeat the same signals later to change presentation at runtime. Settings are
+staged and captured **per emitted page**: when `emit` (or `_npcPhrase`)
+queues a page, the current shell, font and text layout are attached to that
+page and applied when the comm screen displays it. Signals emitted between
+pages therefore change each page independently even though the VM runs ahead
+of playback. Signals are underscore-prefixed optional host hooks: their
+handlers peek at stack arguments without popping them, so the script/compiler
+emits the matching `pop`s. Unresolved `_` signals are no-ops in plain Tzo
+hosts.
 
 - `"<race>" _setSpeaker` (alias/legacy `_showPortrait`): selects an explicit
-  p6014 comm race shell — portrait/animation, font, colour map, and base music
-  (unless pack music owns music). Accepted keys are the p6014 race modules
+  p6014 comm race shell for the following page(s) — portrait/animation, font,
+  colour map, and base music (unless pack music owns music). A shell change
+  between pages clears the frame area and reinitialises the comm animations
+  for the new portrait. Accepted keys are the p6014 race modules
   (`yehat`, `pkunk`, `spathi`, `zoq`/`zoqfotpik`, `syreen`, `vux`, `orz`, ...),
   case-insensitive, with optional `race:`/`alien:` prefix; `pik` is accepted
   as an alias for `pkunk`. No automatic speaker-name guessing: an unknown key
@@ -149,14 +157,14 @@ matching `pop`s. Unresolved `_` signals are no-ops in plain Tzo hosts.
   Starbase shell).
 - `<x> <y> <width> "<halign>" "<valign>" _setSpeakerTextLayout`: sets the
   speaker text anchor/width and alignment (`left`/`center`/`right`,
-  `top`/`middle`/`bottom`); `x`, `y` and `width` are normalized `0..1` over
-  the comm picture (converted to engine pixels with the 242-wide SIS scale).
+  `top`/`middle`/`bottom`); `x` and `width` are normalized `0..1` over the
+  picture width, `y` over the picture height of the page's portrait.
   Call `pop` five times after the signal.
-- `"<font-name>" _setFont`: loads and swaps the host game's font by resource
-  name, e.g. `"comm.yehat.font" _setFont pop`. Fonts are not TTF/OTF/WOFF2
+- `"<font-name>" _setFont`: selects the host game's font by resource name,
+  e.g. `"comm.yehat.font" _setFont pop`. Fonts are not TTF/OTF/WOFF2
   files: the pack format's `display.font.file` (and per-speaker `font`) carry
   the game font name, and the compiler emits `_setFont` in the setup block and
-  per page.
+  per page; each page uses the font in force when it was emitted.
 - `"<music-path>" _playMod`: existing music signal (loads a supported audio
   file, e.g. OGG; no MP3 support). Emitted by the compiler at `__start` when
   `display.music` is set.

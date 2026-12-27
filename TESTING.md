@@ -731,15 +731,31 @@ setup block before `__start` (the VM now starts at instruction 0 on every
 meeting, so setup signals run again when `meetingCount > 0`), and the same
 underscore signals may be called dynamically later. `_setSpeaker`/`_showPortrait` switch the comm race shell
 explicitly (no metadata speaker-name guessing), `_setSpeakerTextLayout` sets
-normalized `x y width halign valign` (0..1 over the comm picture), `_setFont` swaps a font resource, and `_playMod`
-remains music. Check: prepending `"yehat" _setSpeaker pop`, `0.5 0.25 0.75
+normalized `x y width halign valign` (0..1 over the comm picture; y over
+picture height), `_setFont` selects a font resource, and `_playMod` remains
+music. Settings are captured per emitted page (`SpliceTrackData` tag on the
+subtitle chunk) and applied in `CheckSubtitles()` when that page displays, so
+calls between pages change shell/font/layout page by page; a shell swap also
+clears the picture area, sets the new colour map and reinitialises comm
+animations. Check: prepending `"yehat" _setSpeaker pop`, `0.5 0.25 0.75
 "center" "bottom" _setSpeakerTextLayout pop pop pop pop pop`,
 `"comm.yehat.font" _setFont pop` before `__start` logs `debug portrait race
-'yehat' for speaker 'yehat'`, `Comm: content frame=comm.yehat.graphics ...`,
-`QuestVM: speaker text x=0.5 y=0.25 width=0.75 h=1 v=2 px=(486,119,729)` and
-`QuestVM: font 'comm.yehat.font'` (run `~/.tmp/p6014-run-310042`,
-screenshot `setup-signals-normalized`); `tools/tests/convpack-yehat.sh` still
-passes all 8 checks.
+'yehat' for speaker 'yehat'`, `Comm: content frame=comm.yehat.graphics ...`
+and `QuestVM: speaker text x=0.5 y=0.25 width=0.75 h=1 v=2 px=(486,119,729)`
+(an explicit font different from the shell's own logs `QuestVM: font '...'`;
+run `~/.tmp/p6014-run-310042`, screenshot `setup-signals-normalized`).
+Multi-page/multi-speaker check: `~/.tmp/fault-checks/pageswitch3` emits a
+Yehat page at y=0.12 (top, `center`/`top`) then a Spathi page with
+`comm.yehat.font` and y=0.9 (bottom, `center`/`bottom`): log shows
+`debug portrait race 'yehat'` + `px=(486,57,836)`, then
+`debug portrait race 'spathi'`, `font 'comm.yehat.font'` and
+`px=(486,385,797)`; screenshots show page 1 with the Yehat portrait/top text
+and page 2 with the Spathi portrait/bottom text
+(`~/.tmp/p6014-run-verify-pagepres-3page`), switching back to Yehat after a
+response works (`~/.tmp/p6014-run-verify-pagepres-switchback`), and 4x/2x/SD
+have no old-portrait ghosting or crash
+(`~/.tmp/p6014-run-verify-pagepres2-{4x,2x,sd}`). `tools/tests/convpack-yehat.sh`
+still passes all 8 checks (`~/.tmp/p6014-run-verify-pagepres-yehat2`).
 
 Homeworlds: `PLACE` falls back to the pack's compiled `home` entry for the
 current `ERA` (with `"*"` as wildcard) when no named place matches: the
@@ -819,11 +835,12 @@ Pre-rebase evidence: `~/.tmp/p6014-run-convyehat-1798077525` (shots
 `== GLOBAL SETTINGS ==` section listing `state.YEHAT_CONTACT_SAMPLE_SEEN = 1`
 and `$convpack.*` mirrored state, with Enter returning to the current screen.
 
-Known convpack gaps: `_showPortrait` only traces the speaker in Quick check
-and the real debug player selects the race graphics shell from the pack's
-default speaker at load time (per-page switching is not implemented yet);
+Known convpack gaps: in Quick check `_setSpeaker`/`_setFont`/`_setSpeakerTextLayout`
+only add trace entries (the terminal shell does not draw portraits/subtitles);
 `_convpackPage`/`_convpackChoice`/`_convpackText` are optional presentation
-metadata and intentionally not required for play.
+metadata and intentionally not required for play. Per-page presentation is
+captured from the signals in force when each page is emitted, not parsed from
+the `_convpackPage` JSON metadata.
 
 ### Debug tools overlay (F12)
 
@@ -1028,7 +1045,9 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | full-window choice list jumps and leaves half the box empty | Old scroll hid whole choices; patch scrolls by lines, clips partial top/bottom lines and keeps selected choice visible. Evidence 4x `~/.tmp/p6014-run-verify-scroll12/shots` and 2x/SD runs. |
 | outfit/shipyard HD screens show upscaled 1x art: landers under their boxes, pink lines across the ship, new ships below their bays | The assembler rebuilt every outfit/blueprint/shipyard frame from p6014's 1x art; the HD screens are now fitted from `hires4x` (outfit frame 1, blueprint 22, shipyard 0/1/2/24) and positions converted with `P6014_HD_POS`. Frame 24 stays a palette PNG so the power-line colour cycling works. Evidence 4x/2x/SD screenshots `~/.tmp/p6014-run-verify-p16-4x5`, `~/.tmp/p6014-run-verify-p16b-{2x,sd}`. |
 | Explorer outfit fuel bar drawn in the wrong place in SD/2x or over the ship | `DrawExplorerFuelBar` used HD-only coordinates (the patch's 110,86,104,36 only fits the 972x748 frame); p6014 ships separate 243x187 and 537x414 art, so the bar rect is now `RES_CASE(31,61,110)` / `RES_CASE(22,47,86)` / `RES_CASE(21,58,104)` / `RES_CASE(6,12,36)`. Evidence 2x/SD screenshots in `~/.tmp/p6014-run-verify-p16b-{2x,sd}/shots`. |
-| draining/adjusting fuel in the outfit screen leaves old gradient cells or a stray fuel block under the capsule | `ChangeFuelQuantity` called `RedistributeFuel` unsuppressed (drawing p6014's column coords) and never redrew the capsule background; the outfit frame is now kept while the screen is up and `RedrawExplorerOutfit` stamps it, the bar and the landers after a fuel change. Evidence `~/.tmp/p6014-run-verify-p16-fueldrain` (4x, 200→160) and `~/.tmp/p6014-run-verify-p16-drain-{sd,2x}` (200→170). |
+| draining/adjusting fuel in the outfit screen leaves old gradient cells or a stray fuel block under the capsule | `ChangeFuelQuantity` called `RedistributeFuel` unsuppressed (drawing p6014's column coords) and never redrew the capsule background; the outfit frame is now kept while the screen is up and `RedrawExplorerOutfit` stamps it, the bar and the landers after a fuel change. Evidence `~/.tmp/p6014-run-verify-p16-fueldrain` (4x, 200→160) and `~/.tmp/p6014-run-verify-p16-drain-{sd,2x}` (200→170). || a reply with multiple pages/speakers uses the last page's portrait/font/layout for every page | Tzo runs the whole reply before playback and the signal handlers wrote straight to global `CommData`; signals now stage a presentation state, `emit`/`_npcPhrase` snapshot it onto each queued subtitle page (`SpliceTrackData` tag), and `comm.c:CheckSubtitles()` applies that page's snapshot when it becomes active. Evidence `~/.tmp/p6014-run-verify-pagepres-3page` and `-switchback`. |
+| switching comm shell between pages crashes in `ProcessCommAnimations` or leaves the old portrait behind shorter/new art | The comm animation sequences and colour map were still sized/keyed for the previous shell and the picture area was not cleared. On shell change the comm screen now clears the AnimContext clip rect, sets the new colour map, reinitialises animations and full-redraws the new frame. Evidence 4x/2x/SD screenshots `~/.tmp/p6014-run-verify-pagepres2-{4x,2x,sd}`. |
+
 
 ## 7. Failure triage
 

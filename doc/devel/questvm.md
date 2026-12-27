@@ -33,9 +33,14 @@ is tool/compiler output, not the in-game interface.
   another Tzo host. Never `_pop` inside a signal handler.
 - **Initial setup goes in the setup block**, i.e. the init code before the
   `__start` label (executed once when the VM starts), and the same signals can
-  be called again at runtime to change presentation dynamically. Do not use
-  context keys for presentation state (they would pollute game state/saves
-  and the context diff); use signals.
+  be called again at runtime to change presentation dynamically. Because the
+  VM runs ahead of the comm screen, settings are staged in `uqm-questmark.c`
+  and snapshotted onto each page queued by `emit`/`_npcPhrase`
+  (`SpliceTrackData` page tag); `comm.c:CheckSubtitles()` applies that page's
+  snapshot when the subtitle becomes active (shell swap + colour map +
+  `InitCommAnimations` + clear frame area on a shell change, then font/layout).
+  Do not use context keys for presentation state (they would pollute
+  game state/saves and the context diff); use signals.
 - **Music already works this way:** `_playMod` is an existing Tzo signal
   (`playModSignal` loads with `LoadMusicFile`, owns comm music, falls back to
   base music). Do not add MP3 support; packs use a format the engine can load
@@ -58,9 +63,10 @@ is tool/compiler output, not the in-game interface.
   defaults on load. Old bytecode using `getContext`/`setContext` for flags
   must be recompiled.
 - **Presentation signals implemented:** `_setSpeaker` (also used for legacy
-  `_showPortrait`), `_setSpeakerTextLayout` (normalized `x y width halign valign`, 0..1), `_setFont`
+  `_showPortrait`), `_setSpeakerTextLayout` (normalized `x y width halign valign`, 0..1; y over picture height), `_setFont`
   (font resource name), and existing `_playMod`. All are peek-only signals;
-  the emitter pops their arguments.
+  the emitter pops their arguments. Shell, font and layout take effect per
+  emitted page; `_playMod` remains conversation-level.
 - **Preflight signals:** compiler emits `_requireFlag` and `_requireAction`
   in the setup block from the pack interface; the game warns when a flag or
   action is not implemented but still plays the pack.
