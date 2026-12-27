@@ -11,15 +11,8 @@
 /* MegaMod's starbase screen uses this HD fuel frame handle. */
 FRAME hdFuelFrame;
 
-void
-PreUpdateFlashRect (void)
-{
-}
-
-void
-PostUpdateFlashRect (void)
-{
-}
+/* PreUpdateFlashRect() and PostUpdateFlashRect() are in sis.c, beside the
+ * flash task: text typed in a flashing box needs them. */
 
 void
 SetAdditionalRect (const RECT *pRect, COUNT number)

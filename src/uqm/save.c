@@ -444,7 +444,17 @@ SaveNamedState (uio_Stream *fh)
 	write_32 (fh, NAMED_STATE_TAG);
 	write_32 (fh, (DWORD) (buf.len + 4));
 	write_32 (fh, buf.count);
-	write_a8 (fh, buf.data, (COUNT) buf.len);
+	{	/* write_a8() counts in 16 bits: a big chunk goes out in pieces */
+		size_t done = 0;
+		while (done < buf.len)
+		{
+			size_t piece = buf.len - done;
+			if (piece > 0x8000)
+				piece = 0x8000;
+			write_a8 (fh, buf.data + done, (COUNT) piece);
+			done += piece;
+		}
+	}
 	free (buf.data);
 	return io_ok;
 }

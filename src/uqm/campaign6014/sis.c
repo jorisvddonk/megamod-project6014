@@ -831,10 +831,19 @@ DrawLanders (void)
 	i = GLOBAL_SIS (NumLanders);
 	r.corner.x = (STATUS_WIDTH >> 1) - r.corner.x;
 	s.origin.x = r.corner.x - (((r.extent.width * i) + (2 * (i - 1))) >> 1);
-	s.origin.y = RES_STAT_SCALE(29); // JMS_GFX
+	s.origin.y = RES_STAT_SCALE(29) - RES_BOOL (0, 3); // JMS_GFX
 
 	width = r.extent.width + 2;
-	r.extent.width = (r.extent.width * MAX_LANDERS) + (2 * (MAX_LANDERS - 1)) + 2;
+	if (IS_HD)
+	{	/* Clear the black column, or one lander more than there are (one
+		 * may just have been sold). The width of ten landers cut into the
+		 * blue grid on both sides. */
+		r.extent.width = (r.extent.width * (i + 1)) + (2 * i) + 2;
+		if (r.extent.width < RES_STAT_SCALE(26))
+			r.extent.width = RES_STAT_SCALE(26);
+	}
+	else
+		r.extent.width = (r.extent.width * MAX_LANDERS) + (2 * (MAX_LANDERS - 1)) + 2;
 	r.corner.x -= r.extent.width >> 1;
 	r.corner.y += s.origin.y;
 	SetContextForeGroundColor (BLACK_COLOR);
@@ -935,13 +944,18 @@ DrawStorageBays (BOOLEAN Refresh)
 	SetContext (OldContext);
 }
 
+#define FUEL_GAUGE_DROP (IS_HD ? 4 : 0)
+
 void
 GetGaugeRect (RECT *pRect, BOOLEAN IsCrewRect)
 {
 	pRect->extent.width = RES_STAT_SCALE(24) - P6014_SIS_CASE(0,6,6); // JMS_GFX
 	pRect->corner.x = (STATUS_WIDTH >> 1) - (pRect->extent.width >> 1) + RESOLUTION_FACTOR * 2;
 	pRect->extent.height = RES_STAT_SCALE(5); // JMS_GFX
-	pRect->corner.y = RES_STAT_SCALE((IsCrewRect ? 117 : 38)) + RESOLUTION_FACTOR * 3; // JMS_GFX
+	/* HD: the lander icons and MegaMod's taller letters do not both fit above
+	 * 38, so FUEL and its number sit FUEL_GAUGE_DROP lower. */
+	pRect->corner.y = RES_STAT_SCALE((IsCrewRect ? 117 : 38 + FUEL_GAUGE_DROP))
+			+ RESOLUTION_FACTOR * 3; // JMS_GFX
 }
 
 static void
@@ -966,8 +980,8 @@ DrawPC_SIS (void)
 	t.pStr = GAME_STRING (STATUS_STRING_BASE + 3); // "FUEL"
 	font_DrawText (&t);
 
-	r.corner.y += RES_STAT_SCALE(79) + (RESOLUTION_FACTOR == 1 ? 2 : 0); // JMS_GFX
-	t.baseline.y += RES_STAT_SCALE(79) - RES_SCALE (1); // JMS_GFX
+	r.corner.y += RES_STAT_SCALE(79 - FUEL_GAUGE_DROP) + (RESOLUTION_FACTOR == 1 ? 2 : 0); // JMS_GFX
+	t.baseline.y += RES_STAT_SCALE(79 - FUEL_GAUGE_DROP) - RES_SCALE (1); // JMS_GFX
 
 	SetContextFontEffect (SetAbsFrameIndex (FontGradFrame, 2));
 	t.pStr = GAME_STRING (STATUS_STRING_BASE + 4); // "CREW"
@@ -2098,6 +2112,57 @@ SetFlashRect (const RECT *pRect, BOOLEAN purple)
 	SetContext (OldContext);
 }
 
+
+/* MegaMod's screens draw inside a flashing rectangle between these two (the
+ * name of a save, the captain's name, ...). The flash task draws from a copy
+ * of the rectangle, so the copy has to follow, or the typed text never shows.
+ * The task is kept out while the caller draws. */
+static int flash_update_depth = 0;
+static BOOLEAN flash_update_held = FALSE;
+
+void
+PreUpdateFlashRect (void)
+{
+	if (flash_update_depth++ > 0)
+		return;
+	flash_update_held = (flash_mutex && flash_task && flash_rect.extent.width);
+	if (!flash_update_held)
+		return;
+
+	LockMutex (flash_mutex);
+	flash_changed = 1;
+			// a draw already under way stops here
+	if (flash_screen_frame)
+	{	// put the original contents back, not a brightened version of it
+		STAMP s;
+		CONTEXT OldContext = SetContext (ScreenContext);
+
+		s.origin = flash_rect.corner;
+		s.frame = flash_screen_frame;
+		DrawStamp (&s);
+		SetContext (OldContext);
+	}
+}
+
+void
+PostUpdateFlashRect (void)
+{
+	CONTEXT OldContext;
+
+	if (flash_update_depth == 0 || --flash_update_depth > 0
+			|| !flash_update_held)
+		return;
+	flash_update_held = FALSE;
+
+	OldContext = SetContext (ScreenContext);
+	if (flash_screen_frame)
+		DestroyDrawable (ReleaseDrawable (flash_screen_frame));
+	flash_screen_frame =
+			CaptureDrawable (LoadDisplayPixmap (&flash_rect, (FRAME)0));
+	flash_changed = 1;
+	SetContext (OldContext);
+	UnlockMutex (flash_mutex);
+}
 
 /* MegaMod-only SIS helpers used by confirm.c / gameopt.c, which the
  * campaign still builds. */

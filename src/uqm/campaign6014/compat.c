@@ -179,7 +179,10 @@ ActivateStarShip (COUNT which_ship, SIZE state)
 				which_ship = FleetPtr->known_strength;
 			else if (state == SPHERE_INITIAL)
 			{
-				FleetPtr->known_strength = -10;
+				/* p6014 had -10 here, in a signed field. MegaMod's is a
+				 * COUNT: -10 is a sphere wider than the map, drawn as
+				 * lines across it the first time the map opens. */
+				FleetPtr->known_strength = 1;
 				FleetPtr->known_loc = FleetPtr->loc;
 			}
 			else if (FleetPtr->actual_strength == 0)

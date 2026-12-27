@@ -2010,7 +2010,10 @@ quest_engine_choose_known_value (const char *id, const char *preferred,
     struct json_array_s *values = quest_enum_values (id);
     struct json_array_element_s *elem;
 
-    snprintf (out, outSize, "%s", preferred != NULL ? preferred : "");
+    /* `preferred` may be `out` itself (PLACE): snprintf() from a buffer to
+     * itself empties it with glibc. */
+    if (preferred != out)
+        snprintf (out, outSize, "%s", preferred != NULL ? preferred : "");
     if (values == NULL)
         return;
     for (elem = values->start; elem != NULL; elem = elem->next) {
@@ -3982,16 +3985,16 @@ quest_stack_align_v (const Value *value)
 }
 
 /* Speaker text layout values in Tzo are normalized 0..1 over the comm
- * picture (the 242-wide logical frame used by RES_SIS_SCALE), for both axes
- * and width.  Convert to the engine's SIS_SCREEN_WIDTH pixel space here. */
+ * picture: x and width of its width, y of its height.  Convert to the engine's
+ * pixels here. */
 static int
-quest_norm_to_pixels (double fraction)
+quest_norm_to_pixels (double fraction, int whole)
 {
     if (fraction < 0.0)
         fraction = 0.0;
     if (fraction > 1.0)
         fraction = 1.0;
-    return (int) (fraction * SIS_SCREEN_WIDTH + 0.5);
+    return (int) (fraction * whole + 0.5);
 }
 
 static void
@@ -4000,6 +4003,8 @@ quest_signal_set_text_layout (TzoVM *vmPtr)
     int top;
     Value *xVal, *yVal, *wVal, *hVal, *vVal;
     double nx, ny, nw;
+    RECT picture;
+    int height = RES_SIS_SCALE (107);
 
     if (vmPtr == NULL || vmPtr->stackSize < 5)
         return;
@@ -4017,9 +4022,16 @@ quest_signal_set_text_layout (TzoVM *vmPtr)
                 nx, ny, nw, asString (*hVal), asString (*vVal));
         return;
     }
-    CommData.AlienTextBaseline.x = (SWORD) quest_norm_to_pixels (nx);
-    CommData.AlienTextBaseline.y = (COORD) quest_norm_to_pixels (ny);
-    CommData.AlienTextWidth = (COUNT) quest_norm_to_pixels (nw);
+    /* y is a fraction of the picture's height, x and width of its width */
+    if (CommData.AlienFrame != NULL
+            && GetFrameRect (CommData.AlienFrame, &picture))
+        height = picture.extent.height;
+    CommData.AlienTextBaseline.x =
+            (SWORD) quest_norm_to_pixels (nx, SIS_SCREEN_WIDTH);
+    CommData.AlienTextBaseline.y =
+            (COORD) quest_norm_to_pixels (ny, height);
+    CommData.AlienTextWidth =
+            (COUNT) quest_norm_to_pixels (nw, SIS_SCREEN_WIDTH);
     CommData.AlienTextAlign = (TEXT_ALIGN) quest_stack_align_h (hVal);
     CommData.AlienTextValign = (TEXT_VALIGN) quest_stack_align_v (vVal);
     quest_trace ("speaker text x=%g y=%g width=%g h=%d v=%d px=(%d,%d,%d)",
@@ -4349,6 +4361,15 @@ init_questmark_debug_conversation (const char *bytecodeFile, BOOLEAN sandbox)
     }
     if (base->AlienTextBaseline.y == 0)
         base->AlienTextBaseline.y = RES_SIS_SCALE (75);
+    /* The shell is the Starbase commander's own description. Work on a copy:
+     * what a quick check writes in it (music handled by the pack, computer
+     * text, entry and exit functions) stayed there, and the next real talk
+     * with the commander had no music. */
+    {
+        static LOCDATA shell;
+        shell = *base;
+        base = &shell;
+    }
     base->TzoOwnsMusic = ownsMusic;
 #ifdef P6014_CAMPAIGN
     base->TzoDebugComputerTokens = quest_loaded_computer_tokens;

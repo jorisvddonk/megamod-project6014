@@ -153,7 +153,7 @@ def _read_png(src):
     import struct, zlib
     data = pathlib.Path(src).read_bytes()
     assert data[:8] == b"\x89PNG\r\n\x1a\n"
-    i, idat = 8, b""
+    i, idat, plte, trns = 8, b"", b"", b""
     sw = sh = None
     while i < len(data):
         ln = struct.unpack(">I", data[i:i+4])[0]
@@ -161,13 +161,17 @@ def _read_png(src):
         blk = data[i+8:i+8+ln]
         if typ == b"IHDR":
             sw, sh, bd, ct, _, _, inter = struct.unpack(">IIBBBBB", blk)
-            assert bd == 8 and inter == 0 and ct in (2, 6), (bd, ct, inter)
+            assert bd == 8 and inter == 0 and ct in (2, 3, 6), (bd, ct, inter)
         elif typ == b"IDAT":
             idat += blk
+        elif typ == b"PLTE":
+            plte = blk
+        elif typ == b"tRNS":
+            trns = blk
         elif typ == b"IEND":
             break
         i += 12 + ln
-    ch = 4 if ct == 6 else 3
+    ch = {2: 3, 3: 1, 6: 4}[ct]
     stride = sw * ch
     raw = zlib.decompress(idat)
     prev = bytearray(stride)
@@ -197,6 +201,11 @@ def _read_png(src):
                 line[x] = (line[x] + pr) & 0xff
         rows.append(line)
         prev = line
+    if ch == 1:
+        # Palette: one RGBA colour per index, opaque unless tRNS says so.
+        colours = [plte[n:n+3] + (trns[n // 3:n // 3 + 1] or b"\xff")
+                   for n in range(0, len(plte), 3)]
+        rows = [bytearray(b"".join(colours[c] for c in r)) for r in rows]
     if ch == 3:
         rows = [bytearray(b"".join(bytes(r[x*3:x*3+3]) + b"\xff"
                                     for x in range(sw))) for r in rows]

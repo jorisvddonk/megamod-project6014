@@ -174,6 +174,9 @@ typedef struct encounter_state
 	BYTE num_responses;
 	BYTE cur_response;
 	BYTE top_response;
+			// (BYTE)~0: the menu was not drawn yet
+	COORD scroll_y;
+			// how far down the list of choices is scrolled
 	RESPONSE_ENTRY response_list[MAX_RESPONSES];
 
 	UNICODE phrase_buf[1024];
@@ -223,6 +226,9 @@ _count_lines (TEXT *pText)
 
 	return numLines;
 }
+
+/* The first line of the choices' window: those above are scrolled out. */
+static COORD response_min_y;
 
 // status == -1: draw highlighted player dialog option
 // status == -2: draw non-highlighted player dialog option
@@ -295,7 +301,8 @@ add_text (int status, TEXT *pTextIn)
 		locText.baseline.x -= (8 << RESOLUTION_FACTOR) - 4 * RESOLUTION_FACTOR; // JMS_GFX
 		locText.CharCount = (COUNT)~0;
 		locText.pStr = STR_BULLET;
-		if (!((status == -2 || status == -1) && pTextIn->baseline.y >= SIS_SCREEN_HEIGHT))
+		if (!((status == -2 || status == -1) && (pTextIn->baseline.y + RESPONSE_EXTRA_Y >= SIS_SCREEN_HEIGHT
+				|| pTextIn->baseline.y < response_min_y)))
 			font_DrawText (&locText);
 
 		locText = *pTextIn;
@@ -334,7 +341,9 @@ add_text (int status, TEXT *pTextIn)
 		{
 			// Player dialog option or (status == -4) other non-alien
 			// text.
-			if ((pText->baseline.y + RESPONSE_EXTRA_Y) < SIS_SCREEN_HEIGHT)
+			if ((pText->baseline.y + RESPONSE_EXTRA_Y) < SIS_SCREEN_HEIGHT
+					&& !((status == -2 || status == -1)
+						&& pText->baseline.y < response_min_y))
 				font_DrawText (pText);
 
 			if (status < -4 && pText->baseline.y >= -status - 10)
@@ -614,67 +623,76 @@ comm_response_line_count (TEXT *pTextIn)
 	return lines;
 }
 
-/* Return the first response that does not fit after `top`. */
-static BYTE
-comm_fit_responses (ENCOUNTER_STATE *pES, BYTE top, SIZE leading)
-{
-	COORD y = comm_response_start_y ();
-	BYTE response;
+/* The list of choices scrolls by lines, not by choices: a long choice that
+ * does not fit whole shows the lines that do, instead of leaving half of the
+ * window empty. Positions are those of the baselines, 0 for the first line
+ * of the list; pES->scroll_y is the position at the top of the window. */
 
-	for (response = top; response < pES->num_responses; ++response)
-	{
-		int lines = comm_response_line_count (
-				&pES->response_list[response].response_text);
-		COORD extra_y = (response == top ? 0 : RESPONSE_EXTRA_Y);
-		COORD last_baseline = y + leading + extra_y
-				+ (lines > 0 ? lines - 1 : 0) * leading;
-
-		if (last_baseline + RESPONSE_EXTRA_Y >= SIS_SCREEN_HEIGHT)
-		{
-			/* Keep a too-tall selected response visible (clipped), rather
-			 * than making the list impossible to navigate. */
-			if (response == top && top == pES->cur_response)
-				return (BYTE) (response + 1);
-			break;
-		}
-		y = last_baseline;
-	}
-	return response;
+static COORD
+comm_response_view_height (SIZE leading)
+{	/* the last position that still shows, as add_text() decides it */
+	return SIS_SCREEN_HEIGHT - RESPONSE_EXTRA_Y - 1
+			- comm_response_start_y () - leading;
 }
 
 static void
-comm_scroll_responses (ENCOUNTER_STATE *pES, SIZE leading)
+comm_scroll_responses (ENCOUNTER_STATE *pES, SIZE leading,
+		COORD *positions, COORD *last)
 {
-	BYTE top = pES->top_response;
+	COORD view = comm_response_view_height (leading);
+	COORD y = 0;
+	COORD sel_top = 0;
+	COORD sel_bottom = 0;
+	COORD wanted;
+	BYTE response;
 
-	if (pES->num_responses == 0)
-		return;
-	if (top >= pES->num_responses)
-		top = (BYTE) (pES->num_responses - 1);
-	if (pES->cur_response < top)
-		top = pES->cur_response;
-
-	for (;;)
+	for (response = 0; response < pES->num_responses; ++response)
 	{
-		BYTE end = comm_fit_responses (pES, top, leading);
+		int lines = comm_response_line_count (
+				&pES->response_list[response].response_text);
 
-		if (pES->cur_response >= top && pES->cur_response < end)
-			break;
-		if (top >= pES->cur_response)
+		positions[response] = y;
+		*last = y + (lines > 0 ? lines - 1 : 0) * leading;
+		if (response == pES->cur_response)
 		{
-			top = pES->cur_response;
-			break;
+			sel_top = y;
+			sel_bottom = *last;
 		}
-		++top;
+		y = *last + leading + RESPONSE_EXTRA_Y;
 	}
-	pES->top_response = top;
+
+	/* Move as little as possible to show the whole selected choice; its
+	 * beginning if it is taller than the window. */
+	wanted = pES->scroll_y;
+	if (sel_bottom > wanted + view)
+		wanted = sel_bottom - view;
+	if (sel_top < wanted)
+		wanted = sel_top;
+	if (wanted != pES->scroll_y && wanted != sel_top)
+	{	/* start on a whole line */
+		for (response = 0; response < pES->num_responses; ++response)
+		{
+			COORD end = (response + 1 < pES->num_responses ?
+					positions[response + 1] - RESPONSE_EXTRA_Y : *last + 1);
+
+			for (y = positions[response]; y < end && y < wanted; y += leading)
+				;
+			if (y < end)
+			{
+				wanted = y;
+				break;
+			}
+		}
+	}
+	pES->scroll_y = wanted;
 }
 
 static void
 RefreshResponses (ENCOUNTER_STATE *pES)
 {
-	COORD y;
-	BYTE response, end;
+	COORD positions[MAX_RESPONSES] = { 0 };
+	COORD last = 0;
+	BYTE response;
 	SIZE leading;
 	STAMP s;
 
@@ -682,26 +700,24 @@ RefreshResponses (ENCOUNTER_STATE *pES)
 	GetContextFontLeading (&leading);
 	BatchGraphics ();
 
-	comm_scroll_responses (pES, leading);
-	end = comm_fit_responses (pES, pES->top_response, leading);
+	comm_scroll_responses (pES, leading, positions, &last);
 	DrawSISComWindow ();
-	y = comm_response_start_y ();
-	for (response = pES->top_response; response < end; ++response)
+	response_min_y = comm_response_start_y () + leading;
+	for (response = 0; response < pES->num_responses; ++response)
 	{
-		COORD extra_y = (response == pES->top_response ? 0 : RESPONSE_EXTRA_Y);
+		TEXT *text = &pES->response_list[response].response_text;
 
-		pES->response_list[response].response_text.baseline.x = TEXT_X_OFFS + (8 << RESOLUTION_FACTOR)
+		text->baseline.x = TEXT_X_OFFS + (8 << RESOLUTION_FACTOR)
 				+ COMM_TEXT_INDENT; // JMS_GFX
-		pES->response_list[response].response_text.baseline.y = y + leading + extra_y; // JMS_GFX
-		pES->response_list[response].response_text.align = ALIGN_LEFT;
+		text->baseline.y = response_min_y + positions[response]
+				- pES->scroll_y;
+		text->align = ALIGN_LEFT;
 
-		if (response == pES->cur_response)
-			y = add_text (-1, &pES->response_list[response].response_text);
-		else
-			y = add_text (-2, &pES->response_list[response].response_text);
+		/* add_text() leaves out the lines above and below the window */
+		add_text (response == pES->cur_response ? -1 : -2, text);
 	}
 
-	if (pES->top_response)
+	if (pES->scroll_y > 0)
 	{
 		RECT r;
 
@@ -711,7 +727,7 @@ RefreshResponses (ENCOUNTER_STATE *pES)
 		s.origin.x = SIS_SCREEN_WIDTH - r.extent.width - 1;
 		DrawStamp (&s);
 	}
-	if (end < pES->num_responses)
+	if (last > pES->scroll_y + comm_response_view_height (leading))
 	{
 		RECT r;
 
@@ -1313,6 +1329,7 @@ PlayerResponseInput (ENCOUNTER_STATE *pES)
 	if (pES->top_response == (BYTE)~0)
 	{
 		pES->top_response = 0;
+		pES->scroll_y = 0;
 		RefreshResponses (pES);
 	}
 
@@ -1469,6 +1486,13 @@ DoResponsePhrase (RESPONSE_REF R, RESPONSE_FUNC response_func,
 
 	if (GLOBAL (CurrentActivity) & CHECK_ABORT)
 		return;
+
+	if (pES->num_responses >= MAX_RESPONSES)
+	{
+		log_add (log_Warning, "Comm: more than %d choices, one is left out",
+				MAX_RESPONSES);
+		return;
+	}
 			
 	if (pES->num_responses == 0)
 	{
@@ -1657,6 +1681,7 @@ DebugPlayConversation (const char *bytecodeFile, BOOLEAN sandbox)
 	ACTIVITY savedLastActivity;
 	BYTE savedBattleSegue;
 	BYTE savedFlagsAndData;
+	MENU_SOUND_FLAGS savedSound0, savedSound1;
 
 	if (pCurInputState != NULL || CommData.ConversationPhrasesRes != 0)
 	{
@@ -1676,6 +1701,7 @@ DebugPlayConversation (const char *bytecodeFile, BOOLEAN sandbox)
 	savedLastActivity = LastActivity;
 	savedBattleSegue = GET_GAME_STATE (BATTLE_SEGUE);
 	savedFlagsAndData = GET_GAME_STATE (GLOBAL_FLAGS_AND_DATA);
+	GetMenuSounds (&savedSound0, &savedSound1);
 
 	P6014_LOG ("Comm: DebugPlayConversation start '%s' [%s]",
 			bytecodeFile, sandbox ? "sandbox" : "LIVE");
@@ -1688,6 +1714,8 @@ DebugPlayConversation (const char *bytecodeFile, BOOLEAN sandbox)
 	LastActivity = savedLastActivity;
 	SET_GAME_STATE (BATTLE_SEGUE, savedBattleSegue);
 	SET_GAME_STATE (GLOBAL_FLAGS_AND_DATA, savedFlagsAndData);
+	/* or flying keeps the beeps of the choices */
+	SetMenuSounds (savedSound0, savedSound1);
 	P6014_SCREEN (P6014_SCREEN_SOLARSYS);
 	return TRUE;
 }

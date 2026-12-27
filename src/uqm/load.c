@@ -149,9 +149,9 @@ read_a8s (void *fp, char *ar, COUNT count)
 }
 
 static inline size_t
-skip_8 (void *fp, COUNT count)
+skip_8 (void *fp, DWORD count)
 {
-	int i;
+	DWORD i;
 	for (i = 0; i < count; ++i)
 	{
 		if (read_8(fp, NULL) != 1)
@@ -567,7 +567,7 @@ LoadNamedState (uio_Stream *fh, DWORD chunkSize)
 
 	if (chunkSize < 4 || read_32 (fh, &count) != 1) {
 		if (chunkSize > 0)
-			skip_8 (fh, (COUNT) chunkSize);
+			skip_8 (fh, chunkSize);
 		return;
 	}
 	chunkSize -= 4;
@@ -641,7 +641,7 @@ LoadNamedState (uio_Stream *fh, DWORD chunkSize)
 		HFree (key);
 	}
 	if (chunkSize > 0)
-		skip_8 (fh, (COUNT) chunkSize);
+		skip_8 (fh, chunkSize);
 }
 
 static BOOLEAN

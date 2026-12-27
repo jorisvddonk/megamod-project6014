@@ -94,6 +94,62 @@ verifiers pass:
 - Save/load: `~/.tmp/p6014-run-verify-saveload2` loads
   `Detected save game state rev 8: Project 6014 campaign states`.
 
+### Dec 27 fault-fix verification (2026-12-27)
+
+Applied the requested subset of `twelve-fixes.patch` (all P0; P1 5, 7, 8,
+9, 10, 11) and verified:
+
+- Both ninja builds green; `tools/tests/clang-analyzer.py`: `analyzed 125
+  files, 0 finding(s)` (also caught and fixed an uninitialised `positions[]`
+  warning in the line-scroll change).
+- **Large named-state save (>65,535 bytes):** `~/.tmp/fault-checks/big_save`
+  sets 3,000 flags; `save 0` wrote a 100,702-byte save containing all 3,000
+  `BIG_SAVE_*` keys (`strings | grep -c` = 3000); `load 0` restored them and
+  re-playing the script logged `QuestVM debug: 1` for `BIG_SAVE_2999`
+  (`~/.tmp/p6014-run-verify-bigsave`).
+- **>10 response choices:** `~/.tmp/fault-checks/scroll12` has 12 choices;
+  the game logged exactly 10 `C response` lines for choices 1-10, did not
+  crash, and rendered/scrolled the list (`~/.tmp/p6014-run-verify-scroll12`;
+  also 2x/SD `~/.tmp/p6014-run-verify-scroll12-{2x,sd}`).
+- **Line-by-line choice scrolling:** screenshots in
+  `~/.tmp/p6014-run-verify-scroll12/shots` show options 1-4 at top, 6-9 mid,
+  and 8-10 at bottom with partial boundary lines and up/down arrows.
+- **Speaker text bottom alignment:** `~/.tmp/fault-checks/bottom_text` with
+  `_setSpeakerTextLayout 0.5 0.95 0.9 center bottom` logged
+  `px=(486,450,875)` (picture height 474, not width 972); subtitle is visible
+  at the bottom of the picture in `~/.tmp/p6014-run-verify-bottom-text2/shots`.
+  2x/SD logs use the 220/107px picture height: `px=(243,209,437)` and
+  `px=(122,102,219)` (`~/.tmp/p6014-run-verify-bottom-{2x,sd}`).
+- **FUEL gauge / landers:** `~/.tmp/p6014-run-verify-sis-map/shots/…01-flight-sis`
+  shows FUEL and its value fully visible in the 4x SIS panel; 2x subtitle
+  screenshot in `~/.tmp/p6014-run-verify-dec27-conv2x/shots` also shows FUEL.
+- **First-open starmap:** `~/.tmp/p6014-run-verify-sis-map/shots/…02-starmap-first-open`
+  shows normal known SoI circles and no oversized `-10` sphere lines.
+- **F12 conversation state leak:** a pack with `display.music` followed by
+  real `comm commander` logged commander `Comm: content ... music=comm.commander.music`
+  and non-NULL `HailAlien music` (`~/.tmp/p6014-run-verify-f12-leak`);
+  `convpack-yehat.sh` 8/8 PASS in 4x/2x/SD
+  (`~/.tmp/p6014-run-verify-dec27-conv{4x,2x,sd}`). Menu-sound restore is
+  code-reviewed (silent harness has no sound output).
+- **Save-name redraw (`Pre/PostUpdateFlashRect`):** `~/.tmp/p6014-run-verify-savename`
+  shows the save-name field and existing name rendered; automated keyboard
+  text injection is not available through the control socket (SDL2-compat
+  synthetic `SDL_TEXTINPUT` crashed in `SDL_PushEvent`), so live typing was
+  not scripted.
+- **Linux-only PLACE overlap fix:** self-copy guard applied; cannot reproduce
+  glibc `snprintf` behavior on macOS and no Docker/Linux runner is installed
+  here. The fixed path was exercised on macOS via `~/.tmp/convpack-home-test`
+  (`QuestVM: place era=PRESENT map=TRUESPACE place=HOME_SYSTEM`).
+- **Palette PNGs without sips:** assembler run with `PATH=/opt/homebrew/bin`
+  (no `sips`/`swift`) exits 0 and is idempotent across fresh output dirs
+  (`5896` entries identical: `~/.tmp/assemble-idem-c/d`).
+- Full `comm-all.sh` 36-race sweep PASS with strict non-NULL check
+  (`~/.tmp/p6014-run-verify-comm3-g1..g4`; reports
+  `~/.tmp/comm-all-8233270`, `-1975965`, `-6478749`, `-12886346`); pkunk 7/7
+  PASS (`~/.tmp/p6014-run-verify-dec27-pkunk`); compare-solsys 502/502 and
+  2018/2018 surfaces; resource id check ok (1336 ids); HD audit exit 0 (483
+  ids, 377 HD, 0 SD-in-HD, 96 allow-listed); validate map 499/499.
+
 ## 2. Content gate (agent, ~1 min)
 
 ```sh
@@ -576,14 +632,19 @@ selected row, often leaving one response and no down arrow). Pressing Space
 subtitles; pressing Space again closes it and returns to the same response
 selection.
 
-Check with a temporary convpack containing 10 wrapped responses and a 3-page
-greeting (fixture under `~/.tmp/convpack-scroll-test`): move Down through all
-10 rows and Up back; screenshots must show each selected row reachable with
-both arrows where appropriate, and Space must show all three greeting pages,
-then return to the response list. Evidence (2026-12-24):
+Long choices that do not fit whole are now scrolled line by line rather than
+hidden whole; lines above/below the window are clipped and the chosen response
+is kept visible. Check with a temporary convpack containing 10-12 wrapped
+responses and a 3-page greeting (fixture under `~/.tmp/convpack-scroll-test`,
+12-choice variant under `~/.tmp/fault-checks/scroll12`): move Down through all
+rows and Up back; screenshots must show the long options without half-empty
+gaps, the selected row reachable with both arrows, and Space must show all
+three greeting pages then return to the response list. Evidence (2026-12-24):
 `~/.tmp/p6014-run-4152735/shots` (`scroll-opt1`..`scroll-opt10`,
 `summary-1`, `summary-2-closed`, `scroll-up-to-9`); 2x check
-`~/.tmp/p6014-run-convscroll-2x/shots`.
+`~/.tmp/p6014-run-convscroll-2x/shots`; 2026-12-27 line-scroll evidence:
+`~/.tmp/p6014-run-verify-scroll12/shots` and
+`~/.tmp/p6014-run-verify-scroll12-{2x,sd}/shots`.
 
 ### QuestVM Conversation Packs (`questmark-convpack`, format 1.0)
 
@@ -651,7 +712,7 @@ remains music. Check: prepending `"yehat" _setSpeaker pop`, `0.5 0.25 0.75
 "center" "bottom" _setSpeakerTextLayout pop pop pop pop pop`,
 `"comm.yehat.font" _setFont pop` before `__start` logs `debug portrait race
 'yehat' for speaker 'yehat'`, `Comm: content frame=comm.yehat.graphics ...`,
-`QuestVM: speaker text x=0.5 y=0.25 width=0.75 h=1 v=2 px=(486,243,729)` and
+`QuestVM: speaker text x=0.5 y=0.25 width=0.75 h=1 v=2 px=(486,119,729)` and
 `QuestVM: font 'comm.yehat.font'` (run `~/.tmp/p6014-run-310042`,
 screenshot `setup-signals-normalized`); `tools/tests/convpack-yehat.sh` still
 passes all 8 checks.
@@ -931,6 +992,16 @@ Signatures to re-check whenever UI code moves. All of these were real bugs.
 | `comm <race>` stops at the CONVERSE/ATTACK menu and only loads the conversation after `quit` | race init functions (e.g. Androsynth/Utwig) set `BATTLE_SEGUE=1`; the harness `force_hail` path now clears it before `InitEncounter`, and `comm-all.sh` waits for `HailAlien font=` before screenshotting. |
 | `check-resource-ids.py` reports false positives on `#include "icode.h"` / `"istrtab.h"` and colon-separated `CONVERSATION:txt:voice:ts` paths, and flags restored Androsynth/SlaveRace ids | Verifier now skips quoted include/comment lines and checks only the first CONVERSATION path; restored ids are in the assembled index. `check-resource-ids.py` exits 0 (`1336 ids`). |
 | intermittent `SIGSEGV` in `TFB_SDL_ScreenShot` (`SDL_ConvertSurfaceFormat` / `SDL_CalculateBlit`) from the control-socket `shot` command during an automated run | observed once in `~/.tmp/p6014-run-convyehat-rebase-poststate` (control thread captures while the main thread renders); not reproduced on immediate rerun (`~/.tmp/p6014-run-convyehat-rebase-poststate2`, 8/8 PASS). Re-run `tools/tests/convpack-yehat.sh` after any screenshot-path change; capture the crash backtrace if it recurs. |
+| named-state save silently truncates past 65,535 bytes (only 65 of 480 test flags survived) | `SaveNamedState` passed `size_t buf.len` through 16-bit `COUNT` to `write_a8`; `load.c` `skip_8` was 16-bit too. Patch writes chunks of 32 KiB and uses `DWORD` for skip; verified 100,702-byte save with 3,000 keys round-trips (`~/.tmp/p6014-run-verify-bigsave`). |
+| more than 10 conversation choices write past `response_list[MAX_RESPONSES]` | `DoResponsePhrase` lacked a bound check; patch ignores extras and logs a warning. Verified with 12-choice pack: 10 responses posted, no crash (`~/.tmp/p6014-run-verify-scroll12`). |
+| Linux `PLACE` empty when a pack has no named place | `quest_engine_choose_known_value` called `snprintf(out, outSize, "%s", out)` (`preferred == out`); patch skips the self-copy. Linux not runnable here; mac path exercised by home probe (`~/.tmp/fault-checks`/`convpack-home-test`). |
+| Linux content assembly fails without `sips` on palette PNGs | `_read_png` only accepted RGB/RGBA; patch decodes indexed PNG + tRNS. Verified full pure-Python assembly (`PATH=/opt/homebrew/bin`, no `sips`/`swift`) is idempotent. |
+| speaker text at bottom of picture is clipped / y scaled by width | `_setSpeakerTextLayout` multiplied normalized y by `SIS_SCREEN_WIDTH`; patch uses loaded frame height. Verified `px=(486,450,875)` at y=0.95 4x and subtitle visible at picture bottom (`~/.tmp/p6014-run-verify-bottom-text2`), plus 2x/SD logs. |
+| top of FUEL hidden in HD SIS panel / landers overlapping | Patch lowers FUEL gauge/text by 4 in HD and adjusts lander icon row/clear width; screenshots `~/.tmp/p6014-run-verify-sis-map` and `~/.tmp/p6014-run-verify-dec27-conv2x` show FUEL fully visible. |
+| save name unreadable while typing | `PreUpdateFlashRect`/`PostUpdateFlashRect` were no-op stubs in `sis_mm_compat.c`, so the flash task kept restoring its old copy. Patch implements redraw/capture in `sis.c`; name-field screenshot `~/.tmp/p6014-run-verify-savename`; live text injection unavailable through socket (SDL2-compat `SDL_TEXTINPUT` push limitation). |
+| coloured lines across starmap on first open | `ActivateStarShip(SPHERE_INITIAL)` set `known_strength = -10` in MegaMod's unsigned `COUNT`, producing a map-spanning sphere. Patch uses `1`; first-open screenshot `~/.tmp/p6014-run-verify-sis-map/shots/…02-starmap-first-open`. |
+| no commander music after an F12 conversation; flying beeps after leaving overlay | Debug conversation wrote `TzoOwnsMusic` into the shared commander `LOCDATA` and left menu sounds set. Patch works on a copied `LOCDATA` and saves/restores `GetMenuSounds`; verified commander content/music after debug pack in `~/.tmp/p6014-run-verify-f12-leak`; convpack 8/8 PASS in 4x/2x/SD. |
+| full-window choice list jumps and leaves half the box empty | Old scroll hid whole choices; patch scrolls by lines, clips partial top/bottom lines and keeps selected choice visible. Evidence 4x `~/.tmp/p6014-run-verify-scroll12/shots` and 2x/SD runs. |
 
 ## 7. Failure triage
 
